@@ -6,6 +6,14 @@
   <title>虚拟伴侣 · 桌面</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+  /* ===== 字体库：默认字体（内置于 /fonts/，相对路径加载） ===== */
+  @font-face{ font-family:"KingHwaOldSong"; src:url("fonts/kinghwa-oldsong.ttf") format("truetype"); font-display:swap; }
+  @font-face{ font-family:"CHI Corrosion G Heavy"; src:url("fonts/chi-corrosion-g-heavy.ttf") format("truetype"); font-display:swap; }
+  @font-face{ font-family:"Nanodyongchyangsong CN24"; src:url("fonts/nanodyongchyangsong-cn24.ttf") format("truetype"); font-display:swap; }
+  @font-face{ font-family:"Festive"; src:url("fonts/festive-regular.ttf") format("truetype"); font-display:swap; }
+  :root{ --app-font: "PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif; }
+  /* 换字体时全站用 --app-font；.font-song 用 --app-song（默认跟 --app-font 一致） */
+  :root{ --app-song: var(--app-font); }
   /* ===== 基础与降级样式（CDN 不可用时仍保持粉白毛玻璃观感） ===== */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; padding:0; height:100%; }
@@ -16,7 +24,7 @@
     transition:background .8s ease;
   }
   body{
-    font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    font-family:var(--app-font);
     color:#5A4A52;
     background:
       radial-gradient(80% 60% at 10% -10%, rgba(255, 240, 245, 0.9) 0%, rgba(255, 255, 255, 0) 75%),
@@ -25,7 +33,7 @@
       linear-gradient(180deg, #FFFFFF 0%, #FFF8FA 50%, #FDF2F5 100%);
     overflow:hidden;
   }
-  .font-song{ font-family:"Noto Serif SC","Songti SC",STSong,SimSun,serif; letter-spacing: 0.5px; }
+  .font-song{ font-family:var(--app-song); letter-spacing: 0.5px; }
   /* 碎玻璃/极光玻璃质感：更薄、更透、边缘带呼吸光 */
   .glass{
     background:linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.45) 100%);
@@ -91,7 +99,7 @@
   .tree-node:active .avatar { transform: scale(0.95); }
   
   .avatar-wrap { position: relative; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; }
-  .avatar { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #FFF, #FFEBF2); display: flex; align-items: center; justify-content: center; color: #D47B95; font-size: 1.2rem; font-weight: bold; font-family: "Songti SC", serif; box-shadow: 0 8px 16px rgba(245, 185, 200, 0.4), inset 0 2px 4px rgba(255,255,255,0.9); border: 3px solid white; transition: all 0.3s ease; }
+  .avatar { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #FFF, #FFEBF2); display: flex; align-items: center; justify-content: center; color: #D47B95; font-size: 1.2rem; font-weight: bold; font-family:var(--app-song); box-shadow: 0 8px 16px rgba(245, 185, 200, 0.4), inset 0 2px 4px rgba(255,255,255,0.9); border: 3px solid white; transition: all 0.3s ease; }
   .msg-dot { position: absolute; top: 0; right: 0; width: 12px; height: 12px; background: #FF5A79; border: 2px solid white; border-radius: 50%; z-index: 3; box-shadow: 0 0 8px rgba(255, 90, 121, 0.6); animation: pulse-red 2s infinite; }
   @keyframes pulse-red { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
   
@@ -256,12 +264,91 @@
   .typing i{ display:inline-block; width:5px; height:5px; margin:0 2px; border-radius:999px; background:#E293B1; animation:blink 1.2s infinite; }
   .typing i:nth-child(2){ animation-delay:.2s; } .typing i:nth-child(3){ animation-delay:.4s; }
 
-  /* ===== 拍立得 ===== */
-  .polaroid{ background:#fff; padding:5px 5px 14px; border-radius:6px; box-shadow:0 6px 16px rgba(160,120,140,.18); transition:transform .3s ease; }
-  .polaroid:active{ transform:scale(.96); }
-  .polaroid .ph{ width:100%; aspect-ratio:1/1.05; border-radius:3px; }
+  /* ===== 拍立得（横向胶片卷） ===== */
+  .pola-strip{
+    display:flex; gap:14px; overflow-x:auto; overflow-y:visible;
+    padding:14px 6px 16px 6px;
+    scroll-snap-type:x mandatory;
+    -webkit-overflow-scrolling:touch;
+  }
+  .pola-strip::-webkit-scrollbar{ display:none; }
+  .pola-strip{ scrollbar-width:none; }
+  .polaroid{
+    position:relative; flex:0 0 auto; width:128px;
+    background:#fff; padding:5px 5px 12px 5px; border-radius:4px;
+    box-shadow:0 8px 20px rgba(160,120,140,.20), 0 2px 5px rgba(160,120,140,.12);
+    transition:transform .3s ease, box-shadow .3s ease;
+    scroll-snap-align:center;
+    transform-origin:center bottom;
+  }
+  .polaroid:nth-child(3n+1){ transform:rotate(-2.4deg); }
+  .polaroid:nth-child(3n+2){ transform:rotate(1.8deg) translateY(6px); }
+  .polaroid:nth-child(3n+3){ transform:rotate(-0.8deg) translateY(-4px); }
+  .polaroid:active{ transform:scale(.96) rotate(0deg); }
+  .polaroid .ph{ width:100%; aspect-ratio:1/1.05; border-radius:2px; overflow:hidden; }
+  .polaroid .pola-tape{
+    position:absolute; top:-7px; left:50%; width:36px; height:14px;
+    transform:translateX(-50%) rotate(-6deg);
+    background:rgba(246,204,220,.55);
+    border-left:1px dashed rgba(255,255,255,.7);
+    border-right:1px dashed rgba(255,255,255,.7);
+    box-shadow:0 1px 2px rgba(160,120,140,.15);
+  }
 
-  /* ===== 滚动条隐藏 ===== */
+  /* ===== 桌面（自由拖拽网格） ===== */
+  .desk{ position:relative; width:100%; min-height:420px; }
+  .desk-item{ position:absolute; display:flex; flex-direction:column; align-items:center; gap:6px;
+              transition:left .18s ease, top .18s ease; }
+  .desk-item.dragging{ transition:none; z-index:30; }
+  .desk-item.dragging .app-icon,
+  .desk-item.dragging .wm-box,
+  .desk-item.dragging .desk-img{ transform:scale(1.08); opacity:.92; box-shadow:0 12px 28px rgba(226,147,177,.34); }
+  .desk-item .desk-del{ position:absolute; top:-6px; left:-6px; width:20px; height:20px; border-radius:999px;
+              background:#F06A87; color:#fff; font-size:12px; display:none; align-items:center; justify-content:center;
+              box-shadow:0 2px 6px rgba(240,106,135,.5); z-index:3; }
+  .desk-item.floating .desk-del{ display:flex; }
+  .desk-item.floating .app-icon,
+  .desk-item.floating .wm-box{ animation:deskWiggle .28s ease-in-out infinite alternate; }
+  @keyframes deskWiggle{ from{ transform:rotate(-1.4deg); } to{ transform:rotate(1.4deg); } }
+  .desk-img{ background:#fff; border-radius:14px; padding:4px; box-shadow:0 4px 12px rgba(226,147,177,.2); overflow:hidden; }
+  .desk-img img{ display:block; width:100%; height:100%; object-fit:cover; border-radius:10px; }
+  .desk-item .wm-box{ width:100%; height:100%; box-sizing:border-box; min-height:0; }
+  /* 第 1 屏 desk 内 widget 宽（2 列 = 半屏） */
+  .desk-item .wm-box.span2{ grid-column:auto; }
+
+  /* ===== 小组件库 ===== */
+  /* 名片 widget：把原票根卡放大占两列 */
+  .wm-usercard-wrap{ grid-column:span 2; }
+  .wm-usercard-wrap #cardWrap{ width:100%; height:100%; box-sizing:border-box; overflow:hidden; }
+  .desk-item .wm-usercard-wrap{ width:100%; height:100%; }
+  /* 便签 widget */
+  .wm-note{ min-height:auto; padding:12px 14px; }
+  .wm-note .wm-title{ letter-spacing:0; font-size:11px; color:#A08B95; }
+  .wm-grid{ align-items:start; }
+  .wg-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  .wg-card{ background:#fff; border-radius:18px; padding:10px 10px 8px; box-shadow:0 4px 12px rgba(226,147,177,.13); display:flex; flex-direction:column; gap:8px; }
+  .wg-prev{ height:84px; border-radius:14px; background:linear-gradient(150deg,#FFF5F8,#FFE6EF); display:flex; flex-direction:column; justify-content:center; align-items:center; overflow:hidden; }
+  .wg-name{ font-size:12px; color:#5A4A52; font-weight:bold; }
+  .wg-size{ font-size:10px; color:#B39CA5; }
+  .wg-add{ font-size:11px; color:#D2708F; border:1px solid rgba(226,147,177,.5); border-radius:10px; padding:4px 0; text-align:center; }
+  .wg-added-row{ display:flex; align-items:center; gap:10px; background:#fff; border-radius:16px; padding:10px 12px; box-shadow:0 4px 10px rgba(226,147,177,.12); margin-bottom:8px; }
+  .wg-added-name{ font-size:13px; color:#43323B; font-weight:bold; }
+  .wg-added-size{ font-size:10px; color:#B39CA5; }
+  .wg-rm{ flex:none; width:30px; height:30px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:rgba(246,204,220,.5); color:#B36D82; }
+  /* 主屏上的小组件区 */
+  .wm-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  .wm-box{ border-radius:22px; padding:12px 14px; background:linear-gradient(150deg,rgba(255,255,255,.85),rgba(255,235,243,.65)); border:1px solid rgba(255,255,255,.9); box-shadow:0 6px 18px rgba(226,147,177,.14); display:flex; flex-direction:column; gap:4px; min-height:86px; }
+  .wm-box.span2{ grid-column:span 2; }
+  .wm-box.wm-polaflow{ padding:10px 10px 6px; gap:6px; }
+  .wm-polaflow #polaroidBg{ margin:0 -2px; }
+  .wm-polaflow .pola-strip{ padding:10px 4px 12px; gap:10px; }
+  .wm-polaflow .polaroid{ width:104px; }
+  .wm-title{ font-size:10px; color:#B39CA5; letter-spacing:1px; }
+  .wm-big{ font-family:var(--app-song); font-size:30px; color:#5A4A52; line-height:1.15; letter-spacing:1px; }
+  .wm-sub{ font-size:11px; color:#A08B95; }
+  .wm-quote{ font-size:14px; color:#5A4A52; line-height:1.5; font-family:var(--app-song); }
+  .wm-bar{ height:8px; border-radius:99px; background:rgba(226,147,177,.22); overflow:hidden; margin-top:4px; }
+  .wm-bar i{ display:block; height:100%; background:linear-gradient(90deg,#F6CCDC,#EFAFC7); border-radius:99px; }
   .no-bar::-webkit-scrollbar{ display:none; } .no-bar{ scrollbar-width:none; }
 
   /* ===== 图标 ===== */
@@ -273,7 +360,7 @@
     width:56px; height:56px;
     border-radius:16px;                     /* iOS 圆角方块 */
     display:flex; align-items:center; justify-content:center;
-    background:linear-gradient(160deg,#FFF5F8 0%,#FFE6EF 45%,#F9D2E0 100%);
+    background:linear-gradient(160deg, var(--accent-bg1, #FFF5F8) 0%, var(--accent-bg2, #FFE6EF) 45%, var(--accent-bg2, #F9D2E0) 100%);
     box-shadow:
       inset 0 1.5px 1px rgba(255,255,255,.95),   /* 顶部高光 */
       inset 0 -2px 3px rgba(226,147,177,.20),    /* 底部内阴影 */
@@ -296,12 +383,12 @@
     filter:blur(1px);
     pointer-events:none;
   }
-  .app-icon .ic{ color:#D2708F; position:relative; z-index:1; }
+  .app-icon .ic{ color:var(--accent-line, #D2708F); position:relative; z-index:1; }
   .app-tile{
     display:flex; flex-direction:column; align-items:center; gap:6px;
     padding:0; background:transparent; border:none; box-shadow:none;
   }
-  .app-tile .app-name{ font-size:11px; color:#6B5560; letter-spacing:.5px; line-height:1; }
+  .app-tile .app-name{ font-size:9px; color:#6B5560; letter-spacing:.5px; line-height:1; }
   .app-tile:active .app-icon{ transform:scale(.92); box-shadow:inset 0 2px 4px rgba(226,147,177,.30), 0 2px 6px rgba(226,147,177,.18); }
   /* 第二屏的小胶囊图标也统一成同样的软糖质感（略小一点） */
   .app-icon.sm{ width:48px; height:48px; border-radius:14px; }
@@ -463,7 +550,7 @@
     color:#5A4A52; font-size:15px; font-weight:bold;
     clip-path:url(#heart-clip);
     -webkit-clip-path:url(#heart-clip);
-    font-family:"Songti SC",serif;
+    font-family:var(--app-song);
   }
   .heart-ava .heart-shape.him{
     background:linear-gradient(135deg,#FFF,#FFEBF2);
@@ -558,7 +645,7 @@
     transform: translateY(20px) scale(0.95); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .custom-confirm-overlay.show .custom-confirm-box { transform: translateY(0) scale(1); }
-  .custom-confirm-title { font-size: 1.1rem; color: #5A4A52; font-family: "Songti SC", serif; font-weight: bold; margin-bottom: 12px; }
+  .custom-confirm-title { font-size: 1.1rem; color: #5A4A52; font-family:var(--app-song); font-weight: bold; margin-bottom: 12px; }
   .custom-confirm-msg { font-size: 0.9rem; color: #8F7A85; line-height: 1.5; margin-bottom: 24px; }
   .custom-confirm-btns { display: flex; gap: 12px; }
   .custom-confirm-btn {
@@ -763,154 +850,24 @@
       <div id="dateLine" class="font-song text-sm mt-2 tracking-wider" style="color:#A08B95">--</div>
       <div id="greeting" class="font-song text-sm mt-1.5" style="color:#6B5560">--</div>
      </header>
-     <!-- 中部：名片（票据 / 票根版式，点头像可编辑） -->
-     <div class="card-veil ticket rounded-[28px] soft-shadow" id="cardWrap" style="background:linear-gradient(135deg,#F6CCDC 0%,#FCE3EC 45%,#F4D6E2 100%)">
-      <div class="ticket-perf" style="top:132px"></div>
-      <div class="ticket-stub">ADMIT ONE · NO.001</div>
-      <!-- 上联：心形头像 + 昵称 + 个签 -->
-      <div class="relative flex items-center gap-4 px-6 pt-7 pb-5">
-       <div id="avatarBox" class="floaty relative shrink-0 w-[92px] h-[92px] tap" role="button" tabindex="0" aria-label="更换头像">
-        <span class="heart-ring"></span>
-        <div id="avatar" class="heart-clip relative w-full h-full flex items-center justify-center font-song text-2xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889;background-size:cover;background-position:center">柚</div>
-       </div>
-       <div class="flex-1 min-w-0">
-        <div id="nickName" class="card-ink floaty font-song text-2xl leading-snug truncate" style="color:#4A2F3B">小柚</div>
-        <div class="card-ink text-[10px] mt-1 tracking-[.18em]" style="color:#B0919E">COMPANION PASS</div>
-        <div id="signature" class="card-ink floaty-d2 text-[12px] mt-2 leading-relaxed" style="color:#6B5560">“做我宇宙里最亮的那颗”</div>
-       </div>
-      </div>
-      <!-- 下联存根：坐标 IP + 条码 -->
-      <div class="relative flex flex-col items-center gap-2.5 pt-6 pb-6 card-clear">
-       <span class="pill inline-flex items-center gap-1.5 px-4 py-1.5 text-[12px]" style="background:rgba(255,255,255,.82);color:#8A6B78;border:1px solid rgba(255,255,255,.9)"> 
-        <svg class="ic" style="width:13px;height:13px">
-         <use href="#i-map-pin" />
-        </svg> 
-        <span id="ipLoc" class="card-ink">上海 · 31.23°N, 121.47°E</span> 
-       </span>
-       <div class="flex items-center gap-2.5">
-        <span class="ticket-barcode"></span> <span id="ticketNo" class="card-ink text-[9px] tracking-[.2em]" style="color:#B0919E">0520 · 1314</span> <span class="ticket-barcode"></span>
-       </div>
-      </div>
-     </div>
-     <!-- 便签预览横条 -->
-     <button id="noteStrip" class="glass rounded-2xl px-4 py-3.5 flex items-center gap-3 tap text-left">
-      <svg class="ic shrink-0" style="color:#E293B1">
-       <use href="#i-file" />
-      </svg>
-      <div class="flex-1 min-w-0">
-       <div class="text-[11px]" style="color:#A08B95">随手随记</div>
-       <div id="notePreview" class="text-[13px] truncate" style="color:#6B5560">周三 19:00 一起看海，记得带相机和三脚架</div>
-      </div>
-      <svg class="ic shrink-0" style="width:16px;height:16px;color:#C9A8B4">
-       <use href="#i-plus" />
-      </svg>
-     </button>
-     <!-- 6 宫格功能入口（iOS 风 app 图标） -->
-     <nav class="grid grid-cols-3 gap-x-2 gap-y-4 justify-items-center" aria-label="核心功能">
-      <button data-open="partner" class="app-tile tap">
-       <span class="app-icon">
-        <svg class="ic"><use href="#i-heart" /></svg>
-       </span>
-       <span class="app-name">伴侣</span>
-      </button>
-      <button data-open="phonecheck" class="app-tile tap">
-       <span class="app-icon">
-        <svg class="ic"><use href="#i-search" /></svg>
-       </span>
-       <span class="app-name">查手机</span>
-      </button>
-      <button data-open="bond" class="app-tile tap">
-       <span class="app-icon">
-        <svg class="ic"><use href="#i-link" /></svg>
-       </span>
-       <span class="app-name">心动羁绊</span>
-      </button>
-      <button data-open="worldbook" class="app-tile tap">
-       <span class="app-icon">
-        <svg class="ic"><use href="#i-offline" /></svg>
-       </span>
-       <span class="app-name">线下模式</span>
-      </button>
-      <button data-open="persona" class="app-tile tap">
-       <span class="app-icon">
-        <svg class="ic"><use href="#i-user" /></svg>
-       </span>
-       <span class="app-name">人设书</span>
-      </button>
-      <button data-open="memory" class="app-tile tap">
-       <span class="app-icon">
-        <svg class="ic"><use href="#i-brain" /></svg>
-       </span>
-       <span class="app-name">偏好记忆</span>
-      </button>
-     </nav>
+     <!-- 第一屏的桌面（可拖拽项：app / widget / 图片） -->
+     <div id="desk1" class="desk" data-desk-page="1"></div>
     </div>
    </section>
    <!-- ========== 第二屏 ========== -->
    <section id="page2" class="page-panel no-bar">
     <div class="min-h-full flex flex-col px-5 pt-[calc(54px+env(safe-area-inset-top,0px))] pb-32 gap-7">
-     <header class="px-1">
-      <h2 class="font-song text-xl tracking-widest" style="color:#43323B">生活舱</h2>
-      <p class="text-[12px] mt-1" style="color:#A08B95">把日常，交给喜欢的事物</p>
-     </header>
-     <!-- 5 个功能入口（iOS 风 app 图标 · 小号） -->
-     <div class="grid grid-cols-3 gap-x-2 gap-y-4 justify-items-center">
-      <button data-open="theater" class="app-tile tap">
-       <span class="app-icon sm"><svg class="ic"><use href="#i-play" /></svg></span>
-       <span class="app-name">小剧场</span>
-      </button>
-      <button data-open="soon" data-name="组件" class="app-tile tap">
-       <span class="app-icon sm"><svg class="ic"><use href="#i-grid" /></svg></span>
-       <span class="app-name">组件</span>
-      </button>
-      <button data-open="soon" data-name="游戏厅" class="app-tile tap">
-       <span class="app-icon sm"><svg class="ic"><use href="#i-game" /></svg></span>
-       <span class="app-name">游戏厅</span>
-      </button>
-      <button data-open="soon" data-name="点外卖" class="app-tile tap">
-       <span class="app-icon sm"><svg class="ic"><use href="#i-bag" /></svg></span>
-       <span class="app-name">点外卖</span>
-      </button>
-      <button data-open="theme" class="app-tile tap">
-       <span class="app-icon sm"><svg class="ic"><use href="#i-palette" /></svg></span>
-       <span class="app-name">美化主题</span>
-      </button>
-      <div class="app-tile" style="opacity:.65">
-       <span class="app-icon sm" style="background:transparent;border:1.5px dashed rgba(226,147,177,.45);box-shadow:none;">
-        <svg class="ic" style="color:rgba(226,147,177,.6)"><use href="#i-plus" /></svg>
-       </span>
-       <span class="app-name" style="color:rgba(160,139,149,.8)">敬请期待</span>
-      </div>
-     </div>
-     <!-- 拍立得小组件 4x3 -->
-     <div class="glass rounded-[26px] p-4">
-      <div class="flex items-center justify-between px-1 pb-3">
-       <div class="flex items-center gap-2">
-        <svg class="ic" style="width:16px;height:16px;color:#E293B1">
-         <use href="#i-camera" />
-        </svg>
-        <span class="text-[13px]" style="color:#6B5560">我们的胶卷</span>
-       </div>
-       <div class="flex items-center gap-3">
-        <span class="text-[10px]" style="color:#C9A8B4">长按换图</span>
-        <button id="polaroidShuffle" class="flex items-center gap-1 text-[11px] tap" style="color:#A08B95">
-         <svg class="ic" style="width:13px;height:13px">
-          <use href="#i-sparkles" />
-         </svg>
-         换一批
-        </button>
-       </div>
-      </div>
-      <div id="polaroidBg" class="rounded-2xl p-3 transition-all duration-500" data-bg="0" style="background:linear-gradient(135deg,#FFF3F7,#FDE8F0)">
-       <div id="polaroidGrid" class="grid grid-cols-4 gap-2"></div>
-      </div>
-     </div>
+     <!-- 第二屏的桌面（可拖拽项） -->
+     <div id="desk2" class="desk" data-desk-page="2"></div>
     </div>
    </section>
   </div>
   <!-- ================= 分页指示点 ================= -->
-  <div class="fixed left-0 right-0 flex justify-center gap-2" style="bottom:104px;z-index:40" aria-label="分页指示">
+  <div class="fixed left-0 right-0 flex justify-center items-center gap-2" style="bottom:104px;z-index:40" aria-label="分页指示">
    <span class="dot active" data-dot="0"></span> <span class="dot" data-dot="1"></span>
+   <button id="appLibBtn" class="tap" aria-label="App 库" style="margin-left:6px;width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:#F3A4B8;box-shadow:0 0 8px rgba(243,164,184,0.6);color:#fff;border:none;">
+    <svg class="ic" style="width:12px;height:12px"><use href="#i-folder" /></svg>
+   </button>
   </div>
   <!-- ================= 底部 Dock ================= -->
   <nav class="fixed left-1/2 -translate-x-1/2 z-50" style="bottom:18px;width:min(88%,380px);z-index:50" aria-label="Dock">
@@ -1676,6 +1633,76 @@
     </div>
    </div>
   </div>
+  <!-- ================= 覆盖层：美化主题（配色 / 字体 / 壁纸） ================= -->
+  <div class="overlay" id="ov-theme">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
+    </button>
+    <div class="flex-1">
+     <div class="text-[15px] font-bold" style="color:#5A4A52">美化主题</div>
+     <div class="text-[11px]" style="color:#A08B95">配色 · 字体 · 壁纸</div>
+    </div>
+   </div>
+   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-5 mt-2">
+    <div>
+     <div class="text-[11px] px-1 pb-2" style="color:#A08B95">配色</div>
+     <div id="themeColorRow" class="grid grid-cols-3 gap-3"></div>
+    </div>
+    <div>
+     <div class="flex items-center justify-between px-1 pb-2">
+      <div class="text-[11px]" style="color:#A08B95">字体</div>
+      <button id="fontImportBtn" class="media-btn tap" style="padding:4px 10px;font-size:11px;">导入 ttf 字体</button>
+     </div>
+     <div id="fontList" class="flex flex-col gap-2"></div>
+     <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;">
+    </div>
+    <div>
+     <div class="text-[11px] px-1 pb-2" style="color:#A08B95">壁纸</div>
+     <div id="wallpaperRow" class="grid grid-cols-3 gap-3"></div>
+     <button id="wallpaperPick" class="media-btn tap" style="margin-top:10px;">从相册选一张壁纸</button>
+     <input id="wallpaperFile" type="file" accept="image/*" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;">
+     <button id="wallpaperClear" class="media-btn tap" style="margin-top:8px;">清除壁纸（恢复默认）</button>
+    </div>
+   </div>
+  </div>
+  <!-- ================= 覆盖层：App 库 ================= -->
+  <div class="overlay" id="ov-applib">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
+    </button>
+    <div class="flex-1">
+     <div class="text-[15px] font-bold" style="color:#5A4A52">App 库</div>
+     <div class="text-[11px]" style="color:#A08B95">收起来的 App 在这里，点一下放回桌面</div>
+    </div>
+   </div>
+   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3 mt-2">
+    <div id="appLibList" class="wm-grid"></div>
+   </div>
+  </div>
+  <!-- ================= 覆盖层：小组件库 ================= -->
+  <div class="overlay" id="ov-widgets">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
+    </button>
+    <div class="flex-1">
+     <div class="text-[15px] font-bold" style="color:#5A4A52">小组件库</div>
+     <div class="text-[11px]" style="color:#A08B95">挑几个组件，摆到任意一屏</div>
+    </div>
+   </div>
+   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-4 mt-2">
+    <div>
+     <div class="text-[11px] px-1 pb-2" style="color:#A08B95">已添加</div>
+     <div id="wgAddedList"></div>
+    </div>
+    <div>
+     <div class="text-[11px] px-1 pb-2" style="color:#A08B95">可添加的小组件</div>
+     <div id="wgLibrary" class="wg-grid"></div>
+    </div>
+   </div>
+  </div>
   <!-- ================= 覆盖层：通用模块 ================= -->
   <div class="overlay" id="ov-generic">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
@@ -1972,6 +1999,9 @@
     if (id === 'call') startCallTimer();
     if (id === 'persona-card') renderPersonaCardOverlay();
     if (id === 'worldbook') renderWorldbookPage();
+    if (id === 'widgets') renderWidgetsPage();
+    if (id === 'applib') renderAppLib();
+    if (id === 'theme') renderThemePage();
   }
   // 把 openOverlay 暴露到全局，供模板里的 inline onclick 使用
   window.openOverlay = openOverlay;
@@ -4784,43 +4814,44 @@
   });
   $('#theaterRestart').addEventListener('click', function () { storyNode = 'start'; storyLog = []; renderStory(); });
 
-  /* ---------- 拍立得 4x3 ---------- */
+  /* ---------- 拍立得胶卷（已改为可添加的小组件） ---------- */
   var POLA_CAPS = ['初见', '海', '雪', '晚风', '天台', '夜市', '猫', '日落', '信', '花', '云', '雨'];
   var POLA_GRADS = ['FFE9F0,#F6CCDC', 'FCE3EC,#F4D6E2', 'F4D6E2,#FFE9F0', 'F6CCDC,#FCE3EC', 'FDE8F0,#F6CCDC', 'FFE9F0,#F4D6E2'];
   var POLA_IMAGES = [];
-  var POLA_BGS = [
-    'linear-gradient(135deg,#FFF3F7,#FDE8F0)',
-    'linear-gradient(135deg,#FDF0F5,#F6CCDC)',
-    'linear-gradient(135deg,#FFFFFF,#FFE9F0)',
-    'linear-gradient(135deg,#FCE3EC,#FFF7F9)'
-  ];
+  var POLA_BG_URL = '';    // 胶卷背景图（IndexedDB: polabg）
   function renderPolaroids() {
-    var grid = $('#polaroidGrid');
+    var grid = document.getElementById('polaroidGrid');
     if (!grid) return;
     var html = '';
     for (var i = 0; i < 12; i++) {
       var g = POLA_GRADS[i % POLA_GRADS.length];
       var inner = POLA_IMAGES[i]
-        ? '<img src="' + POLA_IMAGES[i] + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:3px">'
-        : icon('image', 16, 'rgba(180,120,137,.55)');
+        ? '<img src="' + POLA_IMAGES[i] + '" alt="" style="width:100%;height:100%;object-fit:cover;">'
+        : '<div style="width:100%;height:100%;background:linear-gradient(150deg,#' + g + ');display:flex;align-items:center;justify-content:center">' + icon('image', 18, 'rgba(180,120,137,.50)') + '</div>';
       html += '<div class="polaroid tap" data-pola="' + i + '">' +
-        '<div class="ph" style="background:linear-gradient(150deg,#' + g + ');display:flex;align-items:center;justify-content:center;overflow:hidden">' +
-        inner + '</div>' +
-        '<div class="text-center text-[9px] pt-1.5" style="color:#A08B95">' + POLA_CAPS[i] + '</div></div>';
+        '<span class="pola-tape"></span>' +
+        '<div class="ph">' + inner + '</div></div>';
     }
     grid.innerHTML = html;
+    // 背景图（用户上传的）应用
+    var bgEl = document.getElementById('polaroidBg');
+    if (bgEl && POLA_BG_URL) {
+      bgEl.style.background = 'url(' + POLA_BG_URL + ') center/cover no-repeat';
+    }
   }
-  renderPolaroids();
-  /* 点击拍立得：已设图则换图，否则更换图题 */
-  $('#polaroidGrid').addEventListener('click', function (e) {
+  /* 拍立得交互：事件委托到 document，避免依赖某个具体 id 的存在 */
+  document.addEventListener('click', function (e) {
     var p = e.target.closest('[data-pola]');
-    if (!p) return;
-    var i = parseInt(p.getAttribute('data-pola'), 10);
-    if (POLA_IMAGES[i]) { pickPolaroid(i); return; }
-    POLA_CAPS[i] = POLA_CAPS[(i + 3) % POLA_CAPS.length];
-    renderPolaroids();
+    if (p) {
+      var i = parseInt(p.getAttribute('data-pola'), 10);
+      if (POLA_IMAGES[i]) { pickPolaroid(i); return; }
+      if (p.classList.contains('polaroid')) { pickPolaroid(i); return; }
+    }
+    // 换胶卷背景图按钮
+    var bgBtn = e.target.closest('[data-pola-bg-pick]');
+    if (bgBtn) { pickPolaBg(); return; }
   });
-  /* 长按拍立得：选择本地图片 */
+  /* 长按拍立得换图 */
   var polaPressTimer = null, polaPicker = null;
   function pickPolaroid(i) {
     if (!polaPicker) {
@@ -4837,11 +4868,35 @@
       var reader = new FileReader();
       reader.onload = function () {
         POLA_IMAGES[i] = String(reader.result);
+        imgDBSave('pola:' + i, POLA_IMAGES[i]);
         renderPolaroids();
       };
       reader.readAsDataURL(f);
     };
     polaPicker.click();
+  }
+  /* 换胶卷背景图：存到 IndexedDB（key: polabg） */
+  var polabgPicker = null;
+  function pickPolaBg() {
+    if (!polabgPicker) {
+      polabgPicker = document.createElement('input');
+      polabgPicker.type = 'file';
+      polabgPicker.accept = 'image/*';
+      polabgPicker.style.display = 'none';
+      document.body.appendChild(polabgPicker);
+    }
+    polabgPicker.onchange = function () {
+      var f = polabgPicker.files && polabgPicker.files[0];
+      polabgPicker.value = '';
+      if (!f) return;
+      readImage(f, 1000, 0.8, function (url) {
+        POLA_BG_URL = url;
+        imgDBSave('polabg', url);
+        renderPolaroids();
+        toast('胶卷背景已更新');
+      });
+    };
+    polabgPicker.click();
   }
   function polaPressStart(i) {
     polaPressTimer = setTimeout(function () { polaPressTimer = null; pickPolaroid(i); }, 600);
@@ -4849,37 +4904,714 @@
   function polaPressEnd() {
     if (polaPressTimer) { clearTimeout(polaPressTimer); polaPressTimer = null; }
   }
-  $('#polaroidGrid').addEventListener('touchstart', function (e) {
+  document.addEventListener('touchstart', function (e) {
     var p = e.target.closest('[data-pola]');
     if (!p) return;
     polaPressStart(parseInt(p.getAttribute('data-pola'), 10));
   }, { passive: true });
-  $('#polaroidGrid').addEventListener('touchend', polaPressEnd);
-  $('#polaroidGrid').addEventListener('touchmove', polaPressEnd);
-  $('#polaroidGrid').addEventListener('touchcancel', polaPressEnd);
-  $('#polaroidBg').addEventListener('dblclick', function () {
-    var bg = $('#polaroidBg');
-    var k = (parseInt(bg.getAttribute('data-bg'), 10) + 1) % POLA_BGS.length;
-    bg.setAttribute('data-bg', k);
-    bg.style.background = POLA_BGS[k];
-  });
-  $('#polaroidShuffle').addEventListener('click', function () {
-    var bg = $('#polaroidBg');
-    var k = (parseInt(bg.getAttribute('data-bg'), 10) + 1) % POLA_BGS.length;
-    bg.setAttribute('data-bg', k);
-    bg.style.background = POLA_BGS[k];
-    POLA_CAPS.sort(function () { return Math.random() - 0.5; });
-    renderPolaroids();
+  document.addEventListener('touchend', polaPressEnd);
+  document.addEventListener('touchmove', polaPressEnd);
+  document.addEventListener('touchcancel', polaPressEnd);
+
+  /* ---------- 桌面（自由拖拽：app / widget / 图片 都在这） ---------- */
+  var DESK_KEY = 'phone.desk';
+  var DESK_INIT_KEY = 'phone.desk.init';
+  var DESK = [];            // [{ id, kind:'app'|'widget'|'img', type, page, col, row, w, h, ... }]
+  var APP_DEFS = {
+    partner:    { name: '伴侣',      icon: 'i-heart',   open: 'partner',   page: 1, order: 1 },
+    phonecheck: { name: '查手机',    icon: 'i-search',  open: 'phonecheck', page: 1, order: 2 },
+    bond:       { name: '心动羁绊',  icon: 'i-link',    open: 'bond',      page: 1, order: 3 },
+    worldbook:  { name: '线下模式',  icon: 'i-offline', open: 'worldbook', page: 1, order: 4 },
+    persona:    { name: '人设书',    icon: 'i-user',    open: 'persona',   page: 1, order: 5 },
+    memory:     { name: '偏好记忆',  icon: 'i-brain',   open: 'memory',    page: 1, order: 6 },
+    theater:    { name: '小剧场',    icon: 'i-play',    open: 'theater',   page: 2, order: 1 },
+    widgets:    { name: '小组件',    icon: 'i-grid',    open: 'widgets',   page: 2, order: 2 },
+    game:       { name: '游戏厅',    icon: 'i-game',    open: 'soon',      page: 2, order: 3, dataName: '游戏厅' },
+    takeout:    { name: '点外卖',    icon: 'i-bag',     open: 'soon',      page: 2, order: 4, dataName: '点外卖' },
+    theme:      { name: '美化主题',  icon: 'i-palette', open: 'theme',     page: 2, order: 5 }
+  };
+  var APP_ORDER = ['partner', 'phonecheck', 'bond', 'worldbook', 'persona', 'memory',
+                   'theater', 'widgets', 'game', 'takeout', 'theme'];
+  // 被收纳进 App 库的 app（id 列表）
+  var APP_HIDDEN_KEY = 'phone.apphidden';
+  var HIDDEN_APPS = [];
+
+  function deskUid(prefix) { return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function deskLoad() {
+    try {
+      var raw = localStorage.getItem(DESK_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Object.prototype.toString.call(arr) === '[object Array]') DESK = arr;
+      }
+      var rh = localStorage.getItem(APP_HIDDEN_KEY);
+      if (rh) { HIDDEN_APPS = JSON.parse(rh) || []; }
+    } catch (e) { DESK = []; HIDDEN_APPS = []; }
+
+    if (!localStorage.getItem(DESK_INIT_KEY)) {
+      if (!DESK.length) {
+        DESK = deskDefaultLayout();
+        localStorage.setItem(DESK_KEY, JSON.stringify(DESK));
+      }
+      localStorage.setItem(DESK_INIT_KEY, '4');
+    } else if (localStorage.getItem(DESK_INIT_KEY) === '1') {
+      // v1 → v2 迁移：第一屏默认布局调整 —— 删掉 page1 的 note，名片 3→2 行，app 紧跟到名片下方
+      var changed = false;
+      DESK = DESK.filter(function (d) {
+        if (d.page === 1 && d.kind === 'widget' && d.type === 'note') { changed = true; return false; }
+        return true;
+      });
+      var p1Apps = [];
+      DESK.forEach(function (d) {
+        if (d.page !== 1) return;
+        if (d.kind === 'widget' && d.type === 'usercard' && d.h > 2) { d.h = 2; changed = true; }
+        if (d.kind === 'app') p1Apps.push(d);
+      });
+      // 按当前顺序把 6 个 app 排成 4 列（row 2 起）
+      p1Apps.sort(function (a, b) { return (a.row - b.row) || (a.col - b.col); });
+      p1Apps.forEach(function (d, i) {
+        var nc = i % 4, nr = 2 + Math.floor(i / 4);
+        if (d.col !== nc || d.row !== nr) { d.col = nc; d.row = nr; changed = true; }
+      });
+      if (changed) deskSave();
+      localStorage.setItem(DESK_INIT_KEY, '2');
+    }
+    // v2 → v3：恢复名片原尺寸（h=3）+ app 回到下方留 1 行空隙（原先 h=2 会把名片压扁、爱心头像被裁坏）
+    if (localStorage.getItem(DESK_INIT_KEY) === '2') {
+      var changed2 = false;
+      DESK.forEach(function (d) {
+        if (d.page !== 1) return;
+        if (d.kind === 'widget' && d.type === 'usercard' && d.h < 3) { d.h = 3; changed2 = true; }
+      });
+      // 把 page1 的 app 排回到 row 4 起（上方留一行）
+      var p1a = DESK.filter(function (d) { return d.page === 1 && d.kind === 'app'; });
+      p1a.sort(function (a, b) { return (a.row - b.row) || (a.col - b.col); });
+      p1a.forEach(function (d, i) {
+        var nc = i % 4, nr = 4 + Math.floor(i / 4);
+        if (d.col !== nc || d.row !== nr) { d.col = nc; d.row = nr; changed2 = true; }
+      });
+      if (changed2) deskSave();
+      localStorage.setItem(DESK_INIT_KEY, '3');
+    }
+    // v3 → v4：app 上移一行，紧贴名片下方（此前 row 4 → 与名片之间空了一整行，太远）
+    if (localStorage.getItem(DESK_INIT_KEY) === '3') {
+      var changed3 = false;
+      var p1a2 = DESK.filter(function (d) { return d.page === 1 && d.kind === 'app' && d.row >= 1; });
+      p1a2.sort(function (a, b) { return (a.row - b.row) || (a.col - b.col); });
+      p1a2.forEach(function (d, i) {
+        var nc = i % 4, nr = 3 + Math.floor(i / 4);
+        if (d.col !== nc || d.row !== nr) { d.col = nc; d.row = nr; changed3 = true; }
+      });
+      if (changed3) deskSave();
+      localStorage.setItem(DESK_INIT_KEY, '4');
+    }
+    // 兼容：老 WIDGETS（无 col/row）→ 迁移到 DESK
+    migrateOldWidgets();
+    // 修正被写坏的坐标（col/row 为 null / NaN 等）→ 重新自动排位
+    var fixed = false;
+    DESK.forEach(function (d) {
+      var bad = !(typeof d.col === 'number' && isFinite(d.col)) ||
+                !(typeof d.row === 'number' && isFinite(d.row)) ||
+                d.col < 0 || d.row < 0 || d.col > 4;
+      if (bad) { d.col = 0; d.row = 0; deskPlaceAuto(d); fixed = true; }
+      if (!d.w) d.w = 1;
+      if (!d.h) d.h = 1;
+    });
+    if (fixed) deskSave();
+  }
+  function migrateOldWidgets() {
+    try {
+      var raw = localStorage.getItem(WIDGET_KEY);
+      if (!raw) return;
+      var arr = JSON.parse(raw);
+      if (!arr || !arr.length) return;
+      // 老 widgets 若 DESK 里还没有 widget → 迁移过来（给个默认位置）
+      var hasW = DESK.some(function (d) { return d.kind === 'widget'; });
+      if (hasW) { localStorage.removeItem(WIDGET_KEY); return; }
+      arr.forEach(function (w) {
+        var it = { id: deskUid('w'), kind: 'widget', type: w.type, page: w.page || 2, col: 0, row: 0, w: 2, h: 1 };
+        if (w.seed != null) it.seed = w.seed;
+        if (w.days != null) it.days = w.days;
+        if (w.value != null) it.value = w.value;
+        if (w.polaIdx != null) it.polaIdx = w.polaIdx;
+        deskPlaceAuto(it);
+        DESK.push(it);
+      });
+      deskSave();
+      localStorage.removeItem(WIDGET_KEY);
+    } catch (e) {}
+  }
+  function deskDefaultLayout() {
+    var items = [];
+    // 第一屏：名片 widget（原样尺寸，h=3）+ 6 个 app（下方留 1 行空隙）
+    items.push({ id: deskUid('w'), kind: 'widget', type: 'usercard', page: 1, col: 0, row: 0, w: 4, h: 3 });
+    var p1apps = ['partner', 'phonecheck', 'bond', 'worldbook', 'persona', 'memory'];
+    p1apps.forEach(function (aid, i) {
+      items.push({ id: deskUid('a'), kind: 'app', type: aid, page: 1, col: i % 4, row: 3 + Math.floor(i / 4), w: 1, h: 1 });
+    });
+    // 第二屏：5 个 app
+    var p2apps = ['theater', 'widgets', 'game', 'takeout', 'theme'];
+    p2apps.forEach(function (aid, i) {
+      items.push({ id: deskUid('a'), kind: 'app', type: aid, page: 2, col: i % 4, row: Math.floor(i / 4), w: 1, h: 1 });
+    });
+    return items;
+  }
+  function deskSave() {
+    try {
+      localStorage.setItem(DESK_KEY, JSON.stringify(DESK));
+      localStorage.setItem(APP_HIDDEN_KEY, JSON.stringify(HIDDEN_APPS));
+    } catch (e) {}
+  }
+
+  /* ---------- 网格换算 & 占位 ---------- */
+  function deskMetrics() {
+    // 注意：另一屏是 display:none（page-panel:not(.active)），它的 clientWidth 会变成 0 → 不能拿它算。
+    // 用当前激活屏的 .desk；找不到就回退到 window.innerWidth - 40（左右各 20px padding）。
+    var el = document.querySelector('.page-panel.active .desk') || document.getElementById('desk1');
+    var w = el ? el.clientWidth : 0;
+    if (!w) w = (window.innerWidth || 360) - 40;
+    var colW = w / 4;
+    var rowH = 96;
+    return { w: w, colW: colW, rowH: rowH };
+  }
+  function deskCellsOccupied(item, ignoreId) {
+    var cells = {};
+    for (var r = 0; r < (item.h || 1); r++) {
+      for (var c = 0; c < (item.w || 1); c++) {
+        cells[(item.col + c) + ',' + (item.row + r)] = true;
+      }
+    }
+    if (ignoreId) {
+      // 需要忽略"另一个 item"的？—— 外部用法不一样，这里保留简单实现
+    }
+    return cells;
+  }
+  function deskCellTaken(page, col, row, w, h, exceptId) {
+    for (var i = 0; i < DESK.length; i++) {
+      var d = DESK[i];
+      if (d.page !== page) continue;
+      if (d.id === exceptId) continue;
+      var dw = d.w || 1, dh = d.h || 1;
+      // 矩形相交
+      if (col < d.col + dw && col + w > d.col && row < d.row + dh && row + h > d.row) return d;
+    }
+    return null;
+  }
+  function deskPlaceAuto(item) {
+    var page = item.page || 2;
+    var w = item.w || 1, h = item.h || 1;
+    for (var row = 0; row < 40; row++) {
+      for (var col = 0; col <= 4 - w; col++) {
+        if (!deskCellTaken(page, col, row, w, h, item.id)) {
+          item.col = col; item.row = row;
+          return;
+        }
+      }
+    }
+    item.col = 0; item.row = 0;
+  }
+  // 找桌面上当前最大的 row（判断高度）
+  function deskMaxRow(page) {
+    var m = 0;
+    for (var i = 0; i < DESK.length; i++) {
+      var d = DESK[i];
+      if (d.page !== page) continue;
+      var b = (d.row || 0) + (d.h || 1);
+      if (b > m) m = b;
+    }
+    return m;
+  }
+
+
+  var WIDGET_KEY = 'phone.widgets';
+  var WIDGET_INIT_KEY = 'phone.widgets.init';
+  var WIDGETS = [];   // 已添加： [{ type, page: 1|2, ... }]
+  var WIDGET_DEFS = [
+    { type: 'clock',  name: '时钟',     size: '2x1', label: '大号时钟 + 日期' },
+    { type: 'quote',  name: '今日一句', size: '2x1', label: '每天一句温柔的话' },
+    { type: 'days',   name: '纪念日',   size: '1x1', label: '在一起第几天 / 倒计时' },
+    { type: 'polaflow', name: '我们的胶卷', size: '2x2', label: '横向胶片 · 拍立得 · 长按换图' },
+    { type: 'pola',   name: '拍立得',   size: '1x1', label: '胶卷里的某一张' },
+    { type: 'heart',  name: '心动值',   size: '2x1', label: '羁绊进度' },
+    { type: 'usercard', name: '名片',   size: '2x2', label: '票根名片 · 点头像可编辑' },
+    { type: 'note',   name: '便签',     size: '2x1', label: '随手随记' },
+    { type: 'img',    name: '图片',     size: '1x1', label: '从相册选一张图' }
+  ];
+  var QUOTES = [
+    '风很软，像你说晚安时的语气。',
+    '今天也想被你想起。',
+    '你在的时候，时间才刚开始。',
+    '把今天过好，明天也有我。',
+    '你笑一下，我就能开心很久。'
+  ];
+  function widgetLoad() {
+    try {
+      var raw = localStorage.getItem(WIDGET_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Object.prototype.toString.call(arr) === '[object Array]') WIDGETS = arr;
+      }
+    } catch (e) { WIDGETS = []; }
+    // 说明：首屏「名片 + 便签」的默认安装已由 deskLoad 的默认布局负责，这里不再预装
+    WIDGETS.forEach(function (w) { if (!w.page) w.page = 2; });
+  }
+  function widgetPersist() {
+    try { localStorage.setItem(WIDGET_KEY, JSON.stringify(WIDGETS)); } catch (e) {}
+  }
+  function widgetTypeById(t) {
+    for (var i = 0; i < WIDGET_DEFS.length; i++) if (WIDGET_DEFS[i].type === t) return WIDGET_DEFS[i];
+    return null;
+  }
+  // 渲染一个小组件卡片（主屏 + 预览复用）
+  function widgetCardHtml(w, isPreview) {
+    var def = widgetTypeById(w.type);
+    if (!def) return '';
+    var span2 = def.size === '2x1' || def.size === '2x2' ? ' span2' : '';
+    if (w.type === 'polaflow') {
+      return '<div class="wm-box span2 wm-polaflow" data-wm-polaflow="1">' +
+        '<div class="flex items-center justify-between" style="margin-bottom:2px">' +
+          '<div class="wm-title" style="display:flex;align-items:center;gap:5px">' +
+            '<svg class="ic" style="width:13px;height:13px;color:#E293B1"><use href="#i-camera" /></svg>我们的胶卷' +
+          '</div>' +
+          '<button class="wm-pola-bg-btn tap" data-pola-bg-pick="1" style="font-size:10px;color:#D2708F;border:1px solid rgba(226,147,177,.5);border-radius:10px;padding:3px 8px;">换背景图</button>' +
+        '</div>' +
+        '<div id="polaroidBg" class="rounded-2xl" style="background:linear-gradient(135deg,#FFF3F7,#FDE8F0)">' +
+          '<div id="polaroidGrid" class="pola-strip"></div>' +
+        '</div>' +
+      '</div>';
+    }
+    if (w.type === 'usercard') {
+      return '<div class="wm-usercard-wrap span2">' + userCardHtml() + '</div>';
+    }
+    if (w.type === 'note') {
+      return '<div class="wm-box span2 wm-note" data-wm-note="1">' +
+        '<button class="tap" data-wm-note-open="1" style="display:flex;align-items:center;gap:10px;text-align:left;width:100%;background:none;border:none;padding:0;cursor:pointer;">' +
+          '<svg class="ic shrink-0" style="color:#E293B1;width:18px;height:18px"><use href="#i-file" /></svg>' +
+          '<span class="flex-1 min-w-0">' +
+            '<span class="wm-title" style="display:block">随手随记</span>' +
+            '<span id="notePreview" class="block truncate" style="font-size:13px;color:#6B5560;">周三 19:00 一起看海，记得带相机和三脚架</span>' +
+          '</span>' +
+          '<svg class="ic shrink-0" style="width:14px;height:14px;color:#C9A8B4"><use href="#i-plus" /></svg>' +
+        '</button>' +
+      '</div>';
+    }
+    var title = '<div class="wm-title">' + def.name + '</div>';
+    var body = '';
+    if (w.type === 'clock') {
+      body = '<div class="wm-big" data-wm-clock>--:--</div><div class="wm-sub" data-wm-date></div>';
+    } else if (w.type === 'quote') {
+      body = '<div class="wm-quote">“' + QUOTES[(w.seed || 0) % QUOTES.length] + '”</div>';
+    } else if (w.type === 'days') {
+      var d = w.days || 0;
+      body = '<div class="wm-big">' + d + '</div><div class="wm-sub">' + (d >= 0 ? '在一起第 ' + d + ' 天' : '还有 ' + (-d) + ' 天') + '</div>';
+    } else if (w.type === 'pola') {
+      var pidx = w.polaIdx || 0;
+      var img = POLA_IMAGES[pidx];
+      body = '<div style="width:100%;height:60px;border-radius:10px;background:linear-gradient(135deg,#FFE9F0,#F6CCDC);display:flex;align-items:center;justify-content:center;overflow:hidden">' +
+        (img ? '<img src="' + img + '" style="width:100%;height:100%;object-fit:cover">' : '<span style="color:#B47889;font-size:13px;font-family:var(--app-song);">拍立得</span>') + '</div>';
+    } else if (w.type === 'heart') {
+      var v = w.value != null ? w.value : 66;
+      body = '<div class="wm-sub">心动值 ' + v + '%</div><div class="wm-bar"><i style="width:' + v + '%"></i></div>';
+    }
+    return '<div class="wm-box' + span2 + '">' + title + body + '</div>';
+  }
+  // 名片 widget 的 HTML（原 #cardWrap 票根名片）
+  function userCardHtml() {
+    return '<div class="card-veil ticket rounded-[28px] soft-shadow" id="cardWrap" style="background:linear-gradient(135deg,#F6CCDC 0%,#FCE3EC 45%,#F4D6E2 100%)">' +
+      '<div class="ticket-perf" style="top:132px"></div>' +
+      '<div class="ticket-stub">ADMIT ONE · NO.001</div>' +
+      '<div class="relative flex items-center gap-4 px-6 pt-7 pb-5">' +
+        '<div id="avatarBox" class="floaty relative shrink-0 w-[92px] h-[92px] tap" role="button" tabindex="0" aria-label="更换头像">' +
+          '<span class="heart-ring"></span>' +
+          '<div id="avatar" class="heart-clip relative w-full h-full flex items-center justify-center font-song text-2xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889;background-size:cover;background-position:center">柚</div>' +
+        '</div>' +
+        '<div class="flex-1 min-w-0">' +
+          '<div id="nickName" class="card-ink floaty font-song text-2xl leading-snug truncate" style="color:#4A2F3B">小柚</div>' +
+          '<div class="card-ink text-[10px] mt-1 tracking-[.18em]" style="color:#B0919E">COMPANION PASS</div>' +
+          '<div id="signature" class="card-ink floaty-d2 text-[12px] mt-2 leading-relaxed" style="color:#6B5560">“做我宇宙里最亮的那颗”</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="relative flex flex-col items-center gap-2.5 pt-6 pb-6 card-clear">' +
+        '<span class="pill inline-flex items-center gap-1.5 px-4 py-1.5 text-[12px]" style="background:rgba(255,255,255,.82);color:#8A6B78;border:1px solid rgba(255,255,255,.9)">' +
+          '<svg class="ic" style="width:13px;height:13px"><use href="#i-map-pin" /></svg>' +
+          '<span id="ipLoc" class="card-ink">上海 · 31.23°N, 121.47°E</span>' +
+        '</span>' +
+        '<div class="flex items-center gap-2.5">' +
+          '<span class="ticket-barcode"></span> <span id="ticketNo" class="card-ink text-[9px] tracking-[.2em]" style="color:#B0919E">0520 · 1314</span> <span class="ticket-barcode"></span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  // ===== 桌面渲染（app / widget / img 全部绝对定位 + 网格） =====
+  function renderHomeWidgets() {
+    var mt = deskMetrics();
+    for (var pg = 1; pg <= 2; pg++) {
+      var box = document.getElementById('desk' + pg);
+      if (!box) continue;
+      var list = DESK.filter(function (d) { return (d.page || 2) === pg; });
+      // 让容器高度足够（最大 row + 1 行）
+      var maxRow = 0;
+      list.forEach(function (d) { var b = (d.row || 0) + (d.h || 1); if (b > maxRow) maxRow = b; });
+      box.style.minHeight = Math.max(300, maxRow * mt.rowH + 12) + 'px';
+      box.innerHTML = list.map(function (d) { return deskItemHtml(d, mt); }).join('');
+    }
+    // 收尾
+    if (document.getElementById('polaroidGrid')) renderPolaroids();
+    refreshUserCardDom();
+    syncWidgetClocks();
+    bindDeskDrag();
+  }
+  window.renderDesk = renderHomeWidgets;
+
+  // 单个 desk item 的 HTML（带绝对定位）
+  function deskItemHtml(d, mt) {
+    var left = (d.col || 0) * mt.colW;
+    var top = (d.row || 0) * mt.rowH;
+    // app 前面有个 widget 时，向下挪一点点，避免和 widget 贴得太死
+    if (d.kind === 'app') top += 10;
+    var css = 'left:' + left.toFixed(0) + 'px; top:' + top.toFixed(0) + 'px; width:' + (mt.colW * (d.w || 1)) + 'px; height:' + (mt.rowH * (d.h || 1)) + 'px;';
+    var inner = '';
+    if (d.kind === 'app') {
+      var app = APP_DEFS[d.type];
+      if (!app) return '';
+      inner = '<span class="app-icon' + ((d.page === 2) ? ' sm' : '') + '">' +
+        '<svg class="ic"><use href="#' + app.icon + '" /></svg></span>' +
+        '<span class="app-name">' + app.name + '</span>';
+    } else if (d.kind === 'widget') {
+      inner = widgetCardHtml(d, false);
+    } else if (d.kind === 'img') {
+      inner = deskImgHtml(d);
+    }
+    return '<div class="desk-item" data-desk-id="' + d.id + '" data-desk-kind="' + d.kind + '" style="' + css + '">' +
+      '<span class="desk-del" data-desk-del="1">×</span>' +
+      inner +
+    '</div>';
+  }
+
+  // 图片 widget 内容
+  function deskImgHtml(d) {
+    var src = d.src || '';
+    return '<div class="desk-img" style="width:100%;height:100%;">' +
+      (src ? '<img src="' + src + '" alt="">' : '<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#B47889;font-size:12px">图片</div>') +
+    '</div>';
+  }
+
+  // ===== 桌面拖拽（长按浮起 → 拖 → 吸附 / 交换） =====
+  var deskDrag = { timer: null, item: null, el: null, startX: 0, startY: 0, moved: false, floating: false, offX: 0, offY: 0 };
+  function deskFindItem(id) {
+    for (var i = 0; i < DESK.length; i++) if (DESK[i].id === id) return DESK[i];
+    return null;
+  }
+  function deskFloatOn(el) {
+    el.classList.add('floating');
+    deskDrag.floating = true;
+  }
+  function deskFloatOff() {
+    document.querySelectorAll('.desk-item.floating').forEach(function (x) { x.classList.remove('floating'); });
+    deskDrag.floating = false;
+  }
+  function bindDeskDrag() {
+    // 只在 document 上绑一次（用 flag）
+    if (window._deskDragBound) return;
+    window._deskDragBound = true;
+
+    function pointOf(e) {
+      if (e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      if (e.changedTouches && e.changedTouches[0]) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+      return { x: e.clientX, y: e.clientY };
+    }
+    function onDown(e) {
+      var el = e.target.closest && e.target.closest('.desk-item');
+      if (!el) return;
+      if (e.target.closest('[data-desk-del]')) return; // 删除按钮
+      var id = el.getAttribute('data-desk-id');
+      var it = deskFindItem(id);
+      if (!it) return;
+      deskDrag.item = it; deskDrag.el = el;
+      var p = pointOf(e);
+      deskDrag.startX = p.x; deskDrag.startY = p.y;
+      deskDrag.moved = false;
+      // 开始 400ms 长按计时
+      if (deskDrag.timer) clearTimeout(deskDrag.timer);
+      deskDrag.timer = setTimeout(function () {
+        deskDrag.timer = null;
+        deskFloatOn(el);
+        if (navigator.vibrate) try { navigator.vibrate(12); } catch (err) {}
+      }, 400);
+      // 记录 element 相对手指的偏移
+      var rect = el.getBoundingClientRect();
+      deskDrag.offX = p.x - rect.left;
+      deskDrag.offY = p.y - rect.top;
+    }
+    function onMove(e) {
+      if (!deskDrag.item) return;
+      var p = pointOf(e);
+      var dx = p.x - deskDrag.startX, dy = p.y - deskDrag.startY;
+      if (!deskDrag.floating) {
+        // 未浮起前移太远 → 取消长按计时（让用户滑屏）
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+          if (deskDrag.timer) { clearTimeout(deskDrag.timer); deskDrag.timer = null; }
+          deskDrag.item = null;
+        }
+        return;
+      }
+      // 浮起后：拖拽
+      e.preventDefault && e.preventDefault();
+      deskDrag.moved = true;
+      var deskEl = deskDrag.el.parentElement;
+      var deskRect = deskEl.getBoundingClientRect();
+      var nx = p.x - deskRect.left - deskDrag.offX;
+      var ny = p.y - deskRect.top - deskDrag.offY;
+      deskDrag.el.style.left = nx.toFixed(0) + 'px';
+      deskDrag.el.style.top = ny.toFixed(0) + 'px';
+      deskDrag.el.style.transition = 'none';
+    }
+    function onUp(e) {
+      if (deskDrag.timer) { clearTimeout(deskDrag.timer); deskDrag.timer = null; }
+      if (!deskDrag.item) return;
+      var it = deskDrag.item, el = deskDrag.el;
+      if (!deskDrag.floating) { deskDrag.item = null; deskDrag.el = null; return; }
+      // 松手 → 吸附到最近 grid cell；若有占用 → 交换
+      var mt = deskMetrics();
+      var lx = parseFloat(el.style.left) || 0;
+      var ly = parseFloat(el.style.top) || 0;
+      var col = Math.round(lx / mt.colW);
+      var row = Math.round(ly / mt.rowH);
+      var w = it.w || 1, h = it.h || 1;
+      // 夹紧到屏幕内
+      if (col < 0) col = 0;
+      if (col > 4 - w) col = 4 - w;
+      if (row < 0) row = 0;
+      // 占用检查
+      var occ = deskCellTaken(it.page, col, row, w, h, it.id);
+      if (occ) {
+        // 交换：occ 落到 it 原来的位置
+        occ.col = it.col; occ.row = it.row;
+      }
+      it.col = col; it.row = row;
+      deskSave();
+      deskFloatOff();
+      deskDrag.item = null; deskDrag.el = null;
+      deskDrag.moved = false;
+      renderHomeWidgets();
+    }
+    document.addEventListener('touchstart', onDown, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (deskDrag.floating) {
+        // 浮起后阻止滑屏
+        if (e.cancelable) e.preventDefault();
+      }
+      onMove(e);
+    }, { passive: false });
+    document.addEventListener('touchend', onUp);
+    document.addEventListener('touchcancel', onUp);
+    // 鼠标设备
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+
+    // 任何地方点一下（非 desk item）→ 取消浮起
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.desk-item')) deskFloatOff();
+    }, true);
+  }
+
+  // 名片 widget 渲染完后，把 nick/sign/loc/avatar/背景 应用到 DOM
+  function refreshUserCardDom() {
+    var wrap = document.getElementById('cardWrap');
+    if (!wrap) return;
+    var nick = document.getElementById('nickName'); if (nick) nick.textContent = state.nick;
+    var sign = document.getElementById('signature'); if (sign) sign.textContent = state.sign;
+    var loc = document.getElementById('ipLoc'); if (loc) loc.textContent = state.loc;
+    paintAvatar(document.getElementById('avatar'));
+    if (state.cardBg) { wrap.style.background = state.cardBg; }
+    else { wrap.style.background = CARD_BGS[cardBgIndex] || DEFAULT_CARD_BG; }
+    applyCardDark(wrap);
+  }
+  function syncWidgetClocks() {
+    var clocks = document.querySelectorAll('[data-wm-clock]');
+    if (!clocks.length) return;
+    var d = new Date();
+    var hh = (d.getHours() < 10 ? '0' : '') + d.getHours();
+    var mm = (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+    clocks.forEach(function (c) { c.textContent = hh + ':' + mm; });
+    var dates = document.querySelectorAll('[data-wm-date]');
+    var MON = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    var WT = ['周日','周一','周二','周三','周四','周五','周六'];
+    dates.forEach(function (c) { c.textContent = MON[d.getMonth()] + d.getDate() + '日 · ' + WT[d.getDay()]; });
+  }
+  setInterval(syncWidgetClocks, 30000);
+
+  // 小组件预览（用于库里的缩略图）
+  function widgetPreviewHtml(type) {
+    if (type === 'img') return '<div style="width:56px;height:56px;border-radius:12px;background:linear-gradient(140deg,#FFE9F0,#F6CCDC);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:#B47889;stroke-width:1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div>';
+    if (type === 'usercard') return '<div style="width:150px;border-radius:12px;padding:8px 10px;background:linear-gradient(135deg,#F6CCDC,#FCE3EC);display:flex;align-items:center;gap:8px"><div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(150deg,#FFE9F0,#F6CCDC);border:1.5px solid rgba(255,255,255,.9)"></div><div><div style="font-family:var(--app-song);font-size:11px;color:#4A2F3B">小柚</div><div style="font-size:8px;color:#B0919E">COMPANION</div></div></div>';
+    if (type === 'note') return '<div style="width:150px;display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:#E293B1">▤</span><div style="flex:1;text-align:left"><div style="font-size:8px;color:#A08B95">随手随记</div><div style="font-size:10px;color:#6B5560">周三一起看海…</div></div></div>';
+    if (type === 'polaflow') return '<div style="display:flex;gap:6px;align-items:center">' +
+      '<div style="width:34px;height:42px;background:#fff;border-radius:2px;padding:2px 2px 8px;transform:rotate(-4deg);box-shadow:0 1px 3px rgba(160,120,140,.25)"><div style="width:100%;height:100%;background:linear-gradient(140deg,#FFE9F0,#F6CCDC)"></div></div>' +
+      '<div style="width:34px;height:42px;background:#fff;border-radius:2px;padding:2px 2px 8px;transform:rotate(3deg) translateY(3px);box-shadow:0 1px 3px rgba(160,120,140,.25)"><div style="width:100%;height:100%;background:linear-gradient(140deg,#FCE3EC,#F4D6E2)"></div></div>' +
+      '<div style="width:34px;height:42px;background:#fff;border-radius:2px;padding:2px 2px 8px;transform:rotate(-2deg);box-shadow:0 1px 3px rgba(160,120,140,.25)"><div style="width:100%;height:100%;background:linear-gradient(140deg,#F6CCDC,#FCE3EC)"></div></div>' +
+    '</div>';
+    if (type === 'clock') return '<div style="font-family:var(--app-song);font-size:22px;color:#5A4A52;letter-spacing:1px">20:30</div><div style="font-size:10px;color:#A08B95;margin-top:2px">12月21日</div>';
+    if (type === 'quote') return '<div style="font-family:var(--app-song);font-size:12px;color:#5A4A52;text-align:center;padding:0 8px;line-height:1.5">“今天也想被你想起。”</div>';
+    if (type === 'days') return '<div style="font-family:var(--app-song);font-size:22px;color:#5A4A52">128</div><div style="font-size:10px;color:#A08B95;margin-top:2px">在一起第 128 天</div>';
+    if (type === 'pola') return '<div style="width:60px;height:52px;background:#fff;border-radius:3px;padding:3px 3px 10px;box-shadow:0 2px 6px rgba(160,120,140,.2);transform:rotate(-3deg)"><div style="width:100%;height:100%;background:linear-gradient(140deg,#FFE9F0,#F6CCDC);border-radius:2px"></div></div>';
+    if (type === 'heart') return '<div style="font-size:11px;color:#A08B95">心动值 66%</div><div style="width:70px;height:6px;border-radius:99px;background:rgba(226,147,177,.22);margin-top:4px"><div style="width:66%;height:100%;border-radius:99px;background:linear-gradient(90deg,#F6CCDC,#EFAFC7)"></div></div>';
+    return '';
+  }
+
+  // 小组件库页面渲染
+  window.renderWidgetsPage = function() {
+    var lib = $('#wgLibrary'), added = $('#wgAddedList');
+    if (!lib || !added) return;
+    // 已添加：来自 DESK 中 kind='widget' 的项
+    var deskWidgets = DESK.filter(function (d) { return d.kind === 'widget'; });
+    if (!deskWidgets.length) {
+      added.innerHTML = '<div class="glass-soft rounded-2xl p-4 text-center" style="color:#8F7A85;font-size:12px;">还没有小组件，从下面挑一个吧。</div>';
+    } else {
+      added.innerHTML = deskWidgets.map(function (w) {
+        var def = widgetTypeById(w.type);
+        if (!def) return '';
+        return '<div class="wg-added-row">' +
+          '<div style="flex:1"><div class="wg-added-name">' + def.name +
+            ' <span style="font-size:10px;color:#E293B1;font-weight:normal;">屏 ' + (w.page || 2) + '</span></div>' +
+            '<div class="wg-added-size">' + def.size + ' · ' + def.label + '</div></div>' +
+          '<button class="wg-rm tap" data-wg-switch="' + w.id + '" style="font-size:10px;color:#D2708F;width:auto;padding:0 8px;height:30px;border-radius:10px;background:rgba(246,204,220,.5);border:none;">换屏</button>' +
+          '<button class="wg-rm tap" data-wg-rm="' + w.id + '">' +
+            '<svg class="ic" style="width:14px;height:14px"><use href="#i-x"/></svg>' +
+          '</button>' +
+        '</div>';
+      }).join('');
+      added.querySelectorAll('[data-wg-switch]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var did = b.getAttribute('data-wg-switch');
+          var it = deskFindItem(did);
+          if (!it) return;
+          it.page = (it.page || 2) === 1 ? 2 : 1;
+          it.col = 0; it.row = 0;
+          deskPlaceAuto(it);
+          deskSave();
+          renderWidgetsPage();
+          renderHomeWidgets();
+        });
+      });
+      added.querySelectorAll('[data-wg-rm]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var did = b.getAttribute('data-wg-rm');
+          DESK = DESK.filter(function (d) { return d.id !== did; });
+          deskSave();
+          renderWidgetsPage();
+          renderHomeWidgets();
+        });
+      });
+    }
+    // 可添加
+    lib.innerHTML = WIDGET_DEFS.map(function (def) {
+      var addedOnes = DESK.filter(function (w) { return w.kind === 'widget' && w.type === def.type; });
+      var added = addedOnes.length > 0;
+      var where = addedOnes.map(function (w) { return '屏' + (w.page || 2); }).join('、');
+      return '<div class="wg-card">' +
+        '<div class="wg-prev">' + widgetPreviewHtml(def.type) + '</div>' +
+        '<div class="wg-name">' + def.name + '</div>' +
+        '<div class="wg-size">' + def.size + ' · ' + def.label + '</div>' +
+        (added ? '<div class="wg-add" style="color:#C9A8B4;border-color:rgba(226,147,177,.25)">已添加（' + where + '）</div>' : '') +
+        '<div class="flex gap-2">' +
+          '<button class="wg-add tap" data-wg-add="' + def.type + '" data-wg-page="1" style="flex:1">加到屏 1</button>' +
+          '<button class="wg-add tap" data-wg-add="' + def.type + '" data-wg-page="2" style="flex:1">加到屏 2</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    lib.querySelectorAll('[data-wg-add]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var type = b.getAttribute('data-wg-add');
+        var page = parseInt(b.getAttribute('data-wg-page'), 10) || 1;
+        deskAddWidget(type, page);
+        renderWidgetsPage();
+        renderHomeWidgets();
+      });
+    });
+  };
+
+  /* ---------- 桌面：添加 widget 到 DESK ---------- */
+  function deskAddWidget(type, page) {
+    var def = widgetTypeById(type);
+    if (!def) return;
+    // 图片：创建 kind='img' 的项，然后立刻弹选图
+    if (type === 'img') {
+      var imgIt = { id: deskUid('i'), kind: 'img', type: 'img', page: page, col: 0, row: 0, w: 2, h: 2, src: '' };
+      deskPlaceAuto(imgIt);
+      DESK.push(imgIt);
+      deskSave();
+      renderHomeWidgets();
+      toast('已添加图片位，去选一张图吧');
+      deskPickImg(imgIt.id);
+      return;
+    }
+    var w = { id: deskUid('w'), kind: 'widget', type: type, page: page, col: 0, row: 0, w: 2, h: 1 };
+    // 尺寸换算：2x1 → 2 列 1 行；2x2 → 2 列 2 行；1x1 → 1 列 1 行；2x2 里有宽的 4 列（usercard/polaflow）
+    if (type === 'usercard') { w.w = 4; w.h = 3; }
+    else if (type === 'polaflow') { w.w = 4; w.h = 2; }
+    else if (type === 'note') { w.w = 4; w.h = 1; }
+    else if (def.size === '2x1') { w.w = 2; w.h = 1; }
+    else if (def.size === '1x1') { w.w = 1; w.h = 1; }
+    if (type === 'days') w.days = 1;
+    if (type === 'quote') w.seed = Math.floor(Math.random() * 5);
+    if (type === 'pola') w.polaIdx = Math.floor(Math.random() * 12);
+    if (type === 'heart') w.value = 66;
+    deskPlaceAuto(w);
+    DESK.push(w);
+    deskSave();
+    toast('已添加到屏 ' + page + '：' + def.name);
+  }
+
+  /* ---------- 桌面图片：选图 / 换图（IndexedDB: deskimg:<id>） ---------- */
+  var deskImgPicker = null, deskImgTargetId = null;
+  function deskPickImg(itemId) {
+    deskImgTargetId = itemId;
+    if (!deskImgPicker) {
+      deskImgPicker = document.createElement('input');
+      deskImgPicker.type = 'file';
+      deskImgPicker.accept = 'image/*';
+      deskImgPicker.style.display = 'none';
+      document.body.appendChild(deskImgPicker);
+      deskImgPicker.onchange = function () {
+        var f = deskImgPicker.files && deskImgPicker.files[0];
+        deskImgPicker.value = '';
+        if (!f || !deskImgTargetId) return;
+        var tid = deskImgTargetId;
+        readImage(f, 900, 0.82, function (url) {
+          var it = deskFindItem(tid);
+          if (it) { it.src = url; imgDBSave('deskimg:' + tid, url); deskSave(); }
+          renderHomeWidgets();
+          toast('图片已更新');
+        });
+      };
+    }
+    deskImgPicker.click();
+  }
+  // 点击桌面图片（未浮起时）→ 换图
+  document.addEventListener('click', function (e) {
+    var d = e.target.closest && e.target.closest('.desk-item[data-desk-kind="img"]');
+    if (!d) return;
+    if (deskDrag.floating) return;
+    deskPickImg(d.getAttribute('data-desk-id'));
   });
 
-  /* ---------- 便签 ---------- */
-  $('#noteStrip').addEventListener('click', function () {
-    $('#noteText').value = $('#notePreview').textContent;
+  /* ---------- 便签（点击便签 widget → 打开编辑器） ---------- */
+  document.addEventListener('click', function (e) {
+    var opener = e.target.closest && e.target.closest('[data-wm-note-open],[data-note-open]');
+    if (!opener) return;
+    var ta = document.getElementById('noteText');
+    var pv = document.getElementById('notePreview');
+    if (ta) ta.value = pv ? pv.textContent : '';
     openOverlay('note');
   });
   $('#noteSave').addEventListener('click', function () {
     var v = $('#noteText').value.trim();
-    $('#notePreview').textContent = v || '（空的便签，等一个灵感）';
+    var pv = document.getElementById('notePreview');
+    if (pv) pv.textContent = v || '（空的便签，等一个灵感）';
     closeOverlay($('#ov-note'));
   });
 
@@ -4995,10 +5727,360 @@
       if (key === 'worldbook') { renderWorldbookPage(); openOverlay('worldbook'); return; }
       // 人设书 → 人设卡管理页（ov-generic 的 persona 页面）
       if (key === 'persona') { openGeneric('人设卡', ''); renderPersonaCardsPage(); return; }
+      if (key === 'theme') { openOverlay('theme'); return; }
       if (GENERIC[key]) { openGeneric(GENERIC[key].title, GENERIC[key].body()); return; }
       openOverlay(key);
     }
+
+    /* ---------- 桌面 desk item 点击：app 打开 / × 删除收纳 ---------- */
+    var deskDel = e.target.closest && e.target.closest('[data-desk-del]');
+    if (deskDel) {
+      var dEl = deskDel.closest('.desk-item');
+      var did = dEl ? dEl.getAttribute('data-desk-id') : '';
+      var ditem = did ? deskFindItem(did) : null;
+      if (ditem) { deskRemoveItem(ditem); }
+      return;
+    }
+    var dItem = e.target.closest && e.target.closest('.desk-item[data-desk-kind="app"]');
+    if (dItem) {
+      // 浮起（拖拽中）时不触发打开
+      if (deskDrag.floating) return;
+      var aid = dItem.getAttribute('data-desk-id');
+      var aitem = deskFindItem(aid);
+      var app = aitem ? APP_DEFS[aitem.type] : null;
+      if (app) deskOpenApp(app);
+      return;
+    }
   });
+
+  /* ---------- 桌面：打开 app ---------- */
+  function deskOpenApp(app) {
+    var key = app.open;
+    if (key === 'soon') { openGeneric((app.dataName || app.name) + ' · 建设中', soonBody()); return; }
+    if (key === 'worldbook') { renderWorldbookPage(); openOverlay('worldbook'); return; }
+    if (key === 'persona') { openGeneric('人设卡', ''); renderPersonaCardsPage(); return; }
+    if (key === 'theme') { openOverlay('theme'); return; }
+    if (GENERIC[key]) { openGeneric(GENERIC[key].title, GENERIC[key].body()); return; }
+    openOverlay(key);
+  }
+
+  /* ---------- 桌面：删除 / 收纳 ---------- */
+  function deskRemoveItem(item) {
+    if (item.kind === 'app') {
+      // app → 收进 App 库
+      DESK = DESK.filter(function (d) { return d.id !== item.id; });
+      if (HIDDEN_APPS.indexOf(item.type) < 0) HIDDEN_APPS.push(item.type);
+      deskSave();
+      toast('已收进 App 库');
+    } else {
+      // widget / img → 直接删
+      DESK = DESK.filter(function (d) { return d.id !== item.id; });
+      deskSave();
+      toast('已移除');
+    }
+    deskFloatOff();
+    renderHomeWidgets();
+    if (document.getElementById('appLibList')) renderAppLib();
+  }
+
+  /* ---------- 桌面：App 库 ---------- */
+  window.renderAppLib = function() {
+    var box = document.getElementById('appLibList');
+    if (!box) return;
+    var html = HIDDEN_APPS.map(function (aid) {
+      var app = APP_DEFS[aid];
+      if (!app) return '';
+      return '<div class="desk-item app-tile tap" data-applib-add="' + aid + '" style="position:relative;left:auto;top:auto;width:auto;height:auto;">' +
+        '<span class="app-icon sm"><svg class="ic"><use href="#' + app.icon + '" /></svg></span>' +
+        '<span class="app-name">' + app.name + '</span>' +
+      '</div>';
+    }).join('');
+    if (!html) html = '<div class="glass-soft rounded-2xl p-5 text-center col-span-2" style="color:#8F7A85;font-size:12px;">App 库是空的。长按桌面上的 app，点左上角 × 就能把它收进来。</div>';
+    box.innerHTML = html;
+    box.querySelectorAll('[data-applib-add]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var aid = el.getAttribute('data-applib-add');
+        HIDDEN_APPS = HIDDEN_APPS.filter(function (x) { return x !== aid; });
+        var app = APP_DEFS[aid];
+        var it = { id: deskUid('a'), kind: 'app', type: aid, page: (app && app.page) || 1, col: 0, row: 0, w: 1, h: 1 };
+        deskPlaceAuto(it);
+        DESK.push(it);
+        deskSave();
+        renderAppLib();
+        renderHomeWidgets();
+        toast('已放回桌面：' + (app ? app.name : ''));
+      });
+    });
+  };
+
+  /* ================= 美化主题：配色 / 字体库 / 壁纸 ================= */
+  var FONT_KEY = 'phone.font';
+  var WALL_KEY = 'phone.wallpaper';
+  // 内置字体（@font-face 已在 <style> 顶部声明）
+  var FONT_DEFS = [
+    { id: 'default', name: '默认（系统）', family: 'default' },
+    { id: 'kinghwa',  name: '京华老宋体', family: 'KingHwaOldSong' },
+    { id: 'corrosion', name: 'CHI 腐蚀体 Heavy', family: 'CHI Corrosion G Heavy' },
+    { id: 'nano24',   name: '点阵宋体 24', family: 'Nanodyongchyangsong CN24' },
+    { id: 'festive',  name: 'Festive', family: 'Festive' }
+  ];
+  var FONTS = [];    // 导入的字体：{ id, name, family }（文件存 IndexedDB: font:<id>）
+  var curFontId = 'default';
+  var WALLPAPERS = [
+    { id: 'w-default', name: '粉白', css: 'linear-gradient(180deg, #FFFFFF 0%, #FFF7FA 40%, #FEF0F4 100%)', bg: '' },
+    { id: 'w-lilac',  name: '雾紫', css: 'linear-gradient(180deg,#F7F5FF 0%,#F1ECFB 50%,#EDE6FA 100%)', bg: '' },
+    { id: 'w-cream',  name: '奶油', css: 'linear-gradient(180deg,#FFFDF6 0%,#FFF8E9 50%,#FEF4DC 100%)', bg: '' }
+  ];
+  var curWallId = 'w-default';
+  var curWallImg = '';    // 用户上传的壁纸（IndexedDB: wallpaper）
+
+  function fontApply(id) {
+    var f = null;
+    for (var i = 0; i < FONT_DEFS.length; i++) if (FONT_DEFS[i].id === id) f = FONT_DEFS[i];
+    for (var j = 0; j < FONTS.length && !f; j++) if (FONTS[j].id === id) f = FONTS[j];
+    if (!f) f = FONT_DEFS[0];
+    curFontId = f.id;
+    var fam = f.family === 'default' ? '"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif' : '"' + f.family + '", "PingFang SC", sans-serif';
+    document.documentElement.style.setProperty('--app-font', fam);
+    document.documentElement.style.setProperty('--app-song', fam);
+    try { localStorage.setItem(FONT_KEY, id); } catch (e) {}
+  }
+  function fontLoad() {
+    try {
+      var raw = localStorage.getItem(WALL_KEY);
+      if (raw) { var o = JSON.parse(raw); if (o && o.id) curWallId = o.id; }
+    } catch (e) {}
+    var raw2 = null;
+    try { raw2 = localStorage.getItem('phone.fonts.imported'); } catch (e) {}
+    if (raw2) { try { FONTS = JSON.parse(raw2) || []; } catch (e) { FONTS = []; } }
+    var cur = null;
+    try { cur = localStorage.getItem(FONT_KEY); } catch (e) {}
+    if (cur) fontApply(cur);
+  }
+  function fontPersistImported() {
+    try { localStorage.setItem('phone.fonts.imported', JSON.stringify(FONTS)); } catch (e) {}
+  }
+
+  /* ---------- 壁纸：应用 / 颜色自适应 ---------- */
+  function hexToRgb(h) {
+    h = h.replace('#', '');
+    if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    return [parseInt(h.substr(0,2),16), parseInt(h.substr(2,2),16), parseInt(h.substr(4,2),16)];
+  }
+  function rgbToHsl(r,g,b){ r/=255;g/=255;b/=255;
+    var mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, h=0, s=0;
+    if (mx!==mn){ var d=mx-mn; s=l>0.5?d/(2-mx-mn):d/(mx+mn);
+      if (mx===r) h=((g-b)/d+(g<b?6:0)); else if (mx===g) h=(b-r)/d+2; else h=(r-g)/d+4; h/=6; }
+    return [h,s,l];
+  }
+  function hsl(h,s,l){ return 'hsl(' + Math.round(h*360) + ',' + Math.round(s*100) + '%,' + Math.round(l*100) + '%)'; }
+  // 把壁纸的主色调写进 CSS 变量（--accent 等），图标浅底 + SVG 深线，保证有反差
+  function applyWallpaperColorsFrom(rgb, isDark) {
+    var hslv = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+    var hue = hslv[0], sat = Math.max(0.18, Math.min(0.6, hslv[1]));
+    var root = document.documentElement.style;
+    // 图标底（浅色）：高亮
+    root.setProperty('--accent-bg1', hsl(hue, sat, 0.96));
+    root.setProperty('--accent-bg2', hsl(hue, sat, 0.88));
+    // SVG 线（深色）+ 图标描线
+    root.setProperty('--accent-line', hsl(hue, Math.min(0.55, sat + 0.1), 0.42));
+    root.setProperty('--accent-ink', hsl(hue, sat, 0.36));
+    root.setProperty('--accent-dot', hsl(hue, Math.min(0.6, sat+0.05), 0.62));
+  }
+  function wallpaperApplyItem(css) {
+    var layer = document.getElementById('themeLayer');
+    if (layer) { layer.style.background = css; }
+  }
+  window.wallpaperApplyImage = function (url) {
+    var layer = document.getElementById('themeLayer');
+    if (layer) { layer.style.background = 'url(' + url + ') center/cover no-repeat'; }
+  };
+  function wallpaperSelect(id) {
+    curWallId = id;
+    curWallImg = '';
+    var w = null;
+    for (var i = 0; i < WALLPAPERS.length; i++) if (WALLPAPERS[i].id === id) w = WALLPAPERS[i];
+    var layer = document.getElementById('themeLayer');
+    if (layer && w) layer.style.background = w.css;
+    try { localStorage.setItem(WALL_KEY, JSON.stringify({ id: id })); } catch (e) {}
+    // 恢复默认配色（当选内置壁纸时）
+    var root = document.documentElement.style;
+    root.removeProperty('--accent-bg1'); root.removeProperty('--accent-bg2');
+    root.removeProperty('--accent-line'); root.removeProperty('--accent-ink'); root.removeProperty('--accent-dot');
+    renderThemePage();
+  }
+  function wallpaperSampleImage(url, cb) {
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var c = document.createElement('canvas');
+        var w = 24, h = 24; c.width = w; c.height = h;
+        var ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+        var d = ctx.getImageData(0, 0, w, h).data;
+        var r = 0, g = 0, b = 0, n = 0, sum = 0;
+        for (var i = 0; i < d.length; i += 4) { r += d[i]; g += d[i+1]; b += d[i+2]; n++; sum += d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114; }
+        r /= n; g /= n; b /= n; sum /= n;
+        cb([Math.round(r), Math.round(g), Math.round(b)], sum < 130);
+      } catch (e) { cb([240,215,228], false); }
+    };
+    img.onerror = function () { cb([240,215,228], false); };
+    img.src = url;
+  }
+
+  /* ---------- 渲染「美化主题」页面 ---------- */
+  window.renderThemePage = function () {
+    // 配色
+    var colorRow = document.getElementById('themeColorRow');
+    if (colorRow) {
+      var themesC = [['粉白极简', 0], ['雾紫', 1], ['奶油', 2]];
+      colorRow.innerHTML = themesC.map(function (t) {
+        return '<button class="glass rounded-2xl p-2 tap" data-theme="' + t[1] + '">' +
+          '<div class="h-14 rounded-xl" style="background:' + (t[1]===0 ? 'linear-gradient(135deg,#FFF7F9,#F6CCDC)' : t[1]===1 ? 'linear-gradient(135deg,#F5F3FF,#DDD6FE)' : 'linear-gradient(135deg,#FFFBEB,#FDE68A)') + '"></div>' +
+          '<div class="text-center text-[10px] pt-1" style="color:#6B5560">' + t[0] + '</div></button>';
+      }).join('');
+      colorRow.querySelectorAll('[data-theme]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var k = parseInt(b.getAttribute('data-theme'), 10);
+          var layer = $('#themeLayer');
+          if (layer) {
+            if (k === 1) layer.style.background = 'linear-gradient(180deg,#FBFAFF,#F1ECFB)';
+            else if (k === 2) layer.style.background = 'linear-gradient(180deg,#FFFEF7,#FDF6E3)';
+            else layer.style.background = '';
+          }
+        });
+      });
+    }
+    // 字体列表
+    var fl = document.getElementById('fontList');
+    if (fl) {
+      var all = FONT_DEFS.concat(FONTS);
+      fl.innerHTML = all.map(function (f) {
+        var active = curFontId === f.id;
+        return '<div class="glass rounded-2xl p-3 flex items-center justify-between tap" data-font-id="' + f.id + '" style="' + (active ? 'border:1.5px solid #E293B1;' : '') + '">' +
+          '<div style="flex:1"><div class="text-[13px] font-bold" style="color:#5A4A52;' + (f.family && f.family !== 'default' ? 'font-family:\'' + f.family + '\', serif;' : '') + '">' + esc2(f.name) + '</div>' +
+            '<div class="text-[10px]" style="color:#A08B95">' + (active ? '当前使用中' : '点这里用这个字体') + '</div></div>' +
+          (active ? '<span style="font-size:10px;color:#E293B1;">✓</span>' : '') +
+        '</div>';
+      }).join('');
+      fl.querySelectorAll('[data-font-id]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          var id = el.getAttribute('data-font-id');
+          fontApply(id); renderThemePage(); toast('字体已切换');
+        });
+      });
+    }
+    // 壁纸列表
+    var wr = document.getElementById('wallpaperRow');
+    if (wr) {
+      wr.innerHTML = WALLPAPERS.map(function (wp) {
+        var active = (!curWallImg && curWallId === wp.id);
+        return '<button class="glass rounded-2xl p-2 tap" data-wall-id="' + wp.id + '" style="' + (active ? 'border:1.5px solid #E293B1;' : '') + '">' +
+          '<div class="h-14 rounded-xl" style="background:' + wp.css + '"></div>' +
+          '<div class="text-center text-[10px] pt-1" style="color:#6B5560">' + wp.name + '</div></button>';
+      }).join('');
+      wr.querySelectorAll('[data-wall-id]').forEach(function (b) {
+        b.addEventListener('click', function () { wallpaperSelect(b.getAttribute('data-wall-id')); });
+      });
+    }
+  };
+
+  /* ---------- 字体 / 壁纸 事件绑定（一次） ---------- */
+  (function bindThemeOnce() {
+    var fbtn = document.getElementById('fontImportBtn');
+    var ffile = document.getElementById('fontFile');
+    if (fbtn && ffile && !fbtn._b) {
+      fbtn._b = true;
+      fbtn.addEventListener('click', function () { ffile.value = ''; ffile.click(); });
+      ffile.addEventListener('change', function () {
+        var f = this.files && this.files[0]; if (!f) return;
+        var nm = f.name.replace(/\.[^.]+$/, '');
+        var reader = new FileReader();
+        reader.onload = function () {
+          var data = String(reader.result || '');
+          var fid = 'uf' + Date.now().toString(36);
+          var family = 'UserFont_' + fid;
+          // 动态注册 @font-face
+          try {
+            var ff = new FontFace(family, 'url(' + data + ')');
+            document.fonts.add(ff);
+            ff.load();
+          } catch (e) {}
+          var style = document.createElement('style');
+          style.textContent = '@font-face{font-family:"' + family + '";src:url("' + data + '");}';
+          document.head.appendChild(style);
+          FONTS.push({ id: fid, name: nm, family: family });
+          fontPersistImported();
+          imgDBSave('font:' + fid, data);
+          fontApply(fid);
+          renderThemePage();
+          toast('字体已导入并应用：' + nm);
+        };
+        reader.readAsDataURL(f);
+      });
+    }
+    var wpick = document.getElementById('wallpaperPick');
+    var wfile = document.getElementById('wallpaperFile');
+    if (wpick && wfile && !wpick._b) {
+      wpick._b = true;
+      wpick.addEventListener('click', function () { wfile.value = ''; wfile.click(); });
+      wfile.addEventListener('change', function () {
+        var f = this.files && this.files[0]; if (!f) return;
+        readImage(f, 1200, 0.82, function (url) {
+          curWallImg = url;
+          imgDBSave('wallpaper', url);
+          wallpaperApplyImage(url);
+          try { localStorage.setItem(WALL_KEY, JSON.stringify({ id: 'custom' })); } catch (e) {}
+          wallpaperSampleImage(url, function (rgb, isDark) { applyWallpaperColorsFrom(rgb, isDark); });
+          renderThemePage();
+          toast('壁纸已更新');
+        });
+      });
+    }
+    var wclr = document.getElementById('wallpaperClear');
+    if (wclr && !wclr._b) {
+      wclr._b = true;
+      wclr.addEventListener('click', function () {
+        curWallImg = ''; curWallId = 'w-default';
+        imgDBDelete('wallpaper');
+        try { localStorage.setItem(WALL_KEY, JSON.stringify({ id: 'w-default' })); } catch (e) {}
+        var layer = document.getElementById('themeLayer');
+        if (layer) layer.style.background = 'linear-gradient(180deg, #FFFFFF 0%, #FFF7FA 40%, #FEF0F4 100%)';
+        var root = document.documentElement.style;
+        root.removeProperty('--accent-bg1'); root.removeProperty('--accent-bg2');
+        root.removeProperty('--accent-line'); root.removeProperty('--accent-ink'); root.removeProperty('--accent-dot');
+        renderThemePage();
+        toast('已恢复默认壁纸');
+      });
+    }
+  })();
+
+  /* ---------- 启动：恢复字体 + 壁纸 ---------- */
+  function themeInit() {
+    fontLoad();
+    // 壁纸：如果是自定义图片
+    imgDBGet('wallpaper').then(function (url) {
+      if (url) {
+        curWallImg = url;
+        wallpaperApplyImage(url);
+        wallpaperSampleImage(url, function (rgb, isDark) { applyWallpaperColorsFrom(rgb, isDark); });
+      } else if (curWallId && curWallId !== 'w-default') {
+        for (var i = 0; i < WALLPAPERS.length; i++) if (WALLPAPERS[i].id === curWallId) {
+          var layer = document.getElementById('themeLayer'); if (layer) layer.style.background = WALLPAPERS[i].css;
+        }
+      }
+    });
+    // 导入过的字体要从 IndexedDB 读回（数据URL保持）
+    FONTS.forEach(function (f) {
+      imgDBGet('font:' + f.id).then(function (data) {
+        if (data) {
+          var st = document.createElement('style');
+          st.textContent = '@font-face{font-family:"' + f.family + '";src:url("' + data + '");}';
+          document.head.appendChild(st);
+          try { var ff = new FontFace(f.family, 'url(' + data + ')'); document.fonts.add(ff); ff.load(); } catch (e) {}
+        }
+      });
+    });
+  }
 
   /* ---------- 设置：状态栏开关 ---------- */
   var sbBtn = $('#setStatusBar');
@@ -5163,6 +6245,24 @@
         if (url) { m.avatar = url; renderPersonaCardOverlay(); renderChat(); }
       });
     });
+    // 恢复拍立得胶卷：背景图 + 12 张拍立得图
+    imgDBGet('polabg').then(function(url) {
+      if (url) { POLA_BG_URL = url; if (document.getElementById('polaroidGrid')) renderPolaroids(); }
+    });
+    for (var pi = 0; pi < 12; pi++) {
+      (function(idx) {
+        imgDBGet('pola:' + idx).then(function(url) {
+          if (url) { POLA_IMAGES[idx] = url; if (document.getElementById('polaroidGrid')) renderPolaroids(); }
+        });
+      })(pi);
+    }
+    // 恢复桌面图片（kind='img' 的 item）
+    DESK.forEach(function (d) {
+      if (d.kind !== 'img') return;
+      imgDBGet('deskimg:' + d.id).then(function (url) {
+        if (url && !d.src) { d.src = url; renderHomeWidgets(); }
+      });
+    });
   }
 
   function initial(name) {
@@ -5213,7 +6313,6 @@
   function bindMaybe(sel, fn) { var el = $(sel); if (el) el.addEventListener('click', fn); }
 
   bindMaybe('#setProfile', sheetOpen);
-  bindMaybe('#avatarBox', sheetOpen);
   bindMaybe('#profileClose', sheetClose);
   if (sheet) sheet.addEventListener('click', function (e) { if (e.target === sheet) sheetClose(); });
 
@@ -5460,9 +6559,17 @@
       cp.textContent = String(n);
     }
   }
-  $('#cardWrap').addEventListener('click', function (e) {
+  // 名片 widget 点击（除头像外）→ 换名片背景（事件委托，widget 可能不存在）
+  document.addEventListener('click', function (e) {
+    var wrap = e.target.closest && e.target.closest('#cardWrap');
+    if (!wrap) return;
     if (e.target.closest && e.target.closest('#avatarBox')) return;
     cycleCardBg();
+  });
+  // 头像 widget 点击 → 打开资料编辑（委托）
+  document.addEventListener('click', function (e) {
+    var av = e.target.closest && e.target.closest('#avatarBox');
+    if (av) sheetOpen();
   });
   $('#setNick').addEventListener('input', function () {
     state.nick = this.value.trim() || '小柚';
@@ -5470,8 +6577,10 @@
     profileRender();
   });
   $('#setClearNote').addEventListener('click', function () {
-    $('#notePreview').textContent = '（空的便签，等一个灵感）';
-    $('#noteText').value = '';
+    var np = document.getElementById('notePreview');
+    if (np) np.textContent = '（空的便签，等一个灵感）';
+    var nt = document.getElementById('noteText');
+    if (nt) nt.value = '';
   });
 
   profileLoad();
@@ -5483,8 +6592,16 @@
   maskLoad();
   worldbookLoad();
   pcardLoad();
+  widgetLoad();
+  deskLoad();
   stickerLoad();
   bindChatUi();
+  renderHomeWidgets();
+  themeInit();
+  (function bindAppLibBtn() {
+    var b = document.getElementById('appLibBtn');
+    if (b) b.addEventListener('click', function () { openOverlay('applib'); });
+  })();
 
   /* ---------- 键盘弹出适配：让输入栏贴在键盘上方 ---------- */
   (function() {
