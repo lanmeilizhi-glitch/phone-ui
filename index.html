@@ -4032,6 +4032,10 @@
     var baseH = window.innerHeight || document.documentElement.clientHeight;
     var pollTimer = null;
     var kbOn = false;
+    // 关键状态：是否在这台设备上观察到过 「视口被压缩」(= 浏览器能感知键盘)
+    // 一旦观察到过，就以视口压缩/恢复作为键盘的唯一判断依据，focus 只做辅助；
+    // 从没观察到过（webview 环境），才退回用 focus 判断。
+    var everCompressed = false;
     var kbHeightEst = Math.round((window.innerHeight || 600) * 0.40);
 
     function getViewH() {
@@ -4058,20 +4062,26 @@
       var kbH = Math.max(0, baseH - curH);
       var focused = document.activeElement === chatInput;
 
-      // 弹出判定：视口被压缩（可靠）或 输入框已聚焦（webview 兜底）
       if (kbH > 150) {
-        // 视口真实压缩：直接用精确可见高度
-        if (!kbOn || Math.abs(parseFloat(chatOv.style.getPropertyValue('--kb-visible-h') || 0) - curH) > 5) {
+        // ① 视口被压缩 → 键盘正在弹起/弹着，直接用精确高度
+        everCompressed = true;
+        if (!kbOn || Math.abs((parseFloat(chatOv.style.getPropertyValue('--kb-visible-h')) || 0) - curH) > 5) {
           setKb(true, curH);
         }
-      } else if (focused) {
-        // webview 未压缩视口但输入框聚焦：用经验值把输入栏抬到键盘上方
-        if (!kbOn) {
-          setKb(true, baseH - kbHeightEst);
-        }
-      } else {
-        // 视口没压缩 且 输入框没聚焦 → 键盘一定收起了
+        return;
+      }
+
+      // 到这里 kbH <= 150：视口没压缩
+      if (everCompressed) {
+        // ② 曾经压缩过 → 视口恢复 = 键盘收起。**无条件**清理（不看 focus）
+        //    这是修“系统键盘收起按钮 blur 没触发时输入栏悬空”的关键
         if (kbOn) setKb(false, baseH);
+      } else if (focused) {
+        // ③ 从未压缩过（webview 环境）+ 输入框聚焦 → 认为键盘弹了，用经验值
+        if (!kbOn) setKb(true, baseH - kbHeightEst);
+      } else if (kbOn) {
+        // ④ 从未压缩 + 失焦 → 键盘收起
+        setKb(false, baseH);
       }
     }
 
