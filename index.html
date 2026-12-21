@@ -1,0 +1,4153 @@
+<!doctype html>
+<html lang="zh-CN">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>虚拟伴侣 · 桌面</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+  /* ===== 基础与降级样式（CDN 不可用时仍保持粉白毛玻璃观感） ===== */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; }
+  /* 主题背景层：高定乙女风 - 极光呼吸感白粉渐变（纯净无紫） */
+  #themeLayer{
+    position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:linear-gradient(180deg, #FFFFFF 0%, #FFF7FA 40%, #FEF0F4 100%);
+    transition:background .8s ease;
+  }
+  body{
+    font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    color:#5A4A52;
+    background:
+      radial-gradient(80% 60% at 10% -10%, rgba(255, 240, 245, 0.9) 0%, rgba(255, 255, 255, 0) 75%),
+      radial-gradient(70% 60% at 90% 40%, rgba(255, 235, 242, 0.8) 0%, rgba(255, 255, 255, 0) 65%),
+      radial-gradient(90% 70% at 40% 110%, rgba(255, 228, 238, 0.6) 0%, rgba(255, 255, 255, 0) 75%),
+      linear-gradient(180deg, #FFFFFF 0%, #FFF8FA 50%, #FDF2F5 100%);
+    overflow:hidden;
+  }
+  .font-song{ font-family:"Noto Serif SC","Songti SC",STSong,SimSun,serif; letter-spacing: 0.5px; }
+  /* 碎玻璃/极光玻璃质感：更薄、更透、边缘带呼吸光 */
+  .glass{
+    background:linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.45) 100%);
+    -webkit-backdrop-filter:blur(24px) saturate(1.1);
+    backdrop-filter:blur(24px) saturate(1.1);
+    border:1px solid rgba(255,255,255,0.95);
+    border-right-color: rgba(255,255,255,0.5);
+    border-bottom-color: rgba(255,255,255,0.5);
+    box-shadow:0 12px 40px rgba(245, 185, 200, 0.15), inset 0 1px 0 rgba(255,255,255,0.7);
+  }
+  .glass-soft{
+    background:rgba(255,255,255,0.5);
+    -webkit-backdrop-filter:blur(14px);
+    backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,0.8);
+    border-right-color: rgba(255,255,255,0.4);
+    border-bottom-color: rgba(255,255,255,0.4);
+    box-shadow:0 8px 24px rgba(245, 185, 200, 0.1);
+  }
+  .pill{ border-radius:999px; }
+  .soft-shadow{ box-shadow:0 10px 30px rgba(245, 185, 200, 0.18); }
+
+  /* ===== 主屏横向滑动（当前屏占满视口，非当前屏移出文档流） ===== */
+  .page-panel{
+    position:fixed; inset:0; overflow-y:auto; overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    transform:translate3d(0,0,0);
+    transition:transform .45s cubic-bezier(.22,.9,.3,1);
+    will-change:transform; z-index:1;
+  }
+  .page-panel.active{ z-index:2; }
+  /* 非当前屏完全移出布局：不占位、不可点、不参与可见性检查 */
+  .page-panel:not(.active){ display:none; }
+  /* 拖动中临时显示相邻屏：限制在视口内，并由轨道裁剪，避免预览屏逸出屏幕 */
+  #screenTrack{
+    position:fixed; inset:0; overflow:hidden;
+    clip-path:inset(0);
+    -webkit-clip-path:inset(0);
+  }
+  #screenTrack.dragging .page-panel{
+    display:block;
+    left:0; right:0; width:100%;
+  }
+
+  /* ===== 分页指示点 ===== */
+  .dot{ width:6px; height:6px; border-radius:999px; background:rgba(243,164,184,.3); transition:all .35s ease; }
+  .dot.active{ width:20px; background:#F3A4B8; box-shadow: 0 0 8px rgba(243,164,184,0.6); }
+
+  /* ===== 轻微浮动动画 ===== */
+  @keyframes floaty { 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-6px);} }
+  .floaty{ animation:floaty 4.5s ease-in-out infinite; }
+  .floaty-d1{ animation:floaty 5.2s ease-in-out .6s infinite; }
+  .floaty-d2{ animation:floaty 4.8s ease-in-out 1.2s infinite; }
+
+  /* ===== 原生列表重构为羁绊之树 ===== */
+  #ov-messages .px-4.pb-8 { padding-left: 0; padding-right: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .tree-board { position: relative; width: 100%; height: 100%; min-height: 500px; flex-shrink: 0; }
+  .tree-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+  .branch-path { fill: none; stroke: url(#branchGradient); stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 2px 6px rgba(239,166,186,0.5)); transition: d 0.5s ease; }
+  .branch-dot { fill: white; stroke: #EFA6BA; stroke-width: 2; filter: drop-shadow(0 0 6px rgba(239,166,186,0.8)); }
+  
+  .tree-node { position: absolute; display: flex; flex-direction: column; align-items: center; z-index: 5; transform: translate(-50%, -50%); cursor: pointer; transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .tree-node:active .avatar { transform: scale(0.95); }
+  
+  .avatar-wrap { position: relative; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; }
+  .avatar { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #FFF, #FFEBF2); display: flex; align-items: center; justify-content: center; color: #D47B95; font-size: 1.2rem; font-weight: bold; font-family: "Songti SC", serif; box-shadow: 0 8px 16px rgba(245, 185, 200, 0.4), inset 0 2px 4px rgba(255,255,255,0.9); border: 3px solid white; transition: all 0.3s ease; }
+  .msg-dot { position: absolute; top: 0; right: 0; width: 12px; height: 12px; background: #FF5A79; border: 2px solid white; border-radius: 50%; z-index: 3; box-shadow: 0 0 8px rgba(255, 90, 121, 0.6); animation: pulse-red 2s infinite; }
+  @keyframes pulse-red { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+  
+  .tree-label { margin-top: 8px; padding: 4px 14px; border-radius: 16px; font-size: 0.8rem; color: #5A4A52; font-weight: bold; white-space: nowrap; background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.6) 100%); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.9); box-shadow: 0 4px 15px rgba(245, 185, 200, 0.2); }
+  .tree-badge { font-size: 0.6rem; color: #D47B95; margin-left: 4px; font-weight: normal; }
+  
+  .node-user { top: 85%; left: 50%; }
+  .user-core { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle, #FFF, #FFE4ED); box-shadow: 0 0 20px rgba(239,166,186, 0.6); border: 3px solid white; display: flex; align-items: center; justify-content: center; }
+  .user-core::after { content: ''; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, #F4C2D1, #EFA6BA); box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); }
+  
+  /* 呼吸阵列圆环 (身份面具等扩展功能) */
+  .orb-btn {
+    position: absolute; width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(255,255,255,0.85); backdrop-filter: blur(8px);
+    border: 2px solid rgba(255,255,255,0.9);
+    box-shadow: 0 4px 12px rgba(239,166,186,0.3);
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: auto; cursor: pointer; transition: all 0.3s;
+    animation: orb-breathe 3s ease-in-out infinite;
+  }
+  .orb-btn:active { transform: scale(0.9); }
+  @keyframes orb-breathe {
+    0%, 100% { box-shadow: 0 4px 12px rgba(239,166,186,0.3); transform: translateY(0); }
+    50% { box-shadow: 0 4px 20px rgba(239,166,186,0.6); transform: translateY(-3px); }
+  }
+  /* 为两个球设置交错动画，像水滴一样此起彼伏 */
+  .orb-1 { animation-delay: 0s; }
+  .orb-2 { animation-delay: 1.5s; }
+
+
+  .card-veil{ position:relative; overflow:hidden; }
+  .card-veil::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(to top, rgba(255,255,255,.88) 0%, rgba(255,255,255,.45) 34%, rgba(255,255,255,0) 72%);
+  }
+  .card-veil > *{ position:relative; z-index:1; }
+  .card-veil > .card-clear{ z-index:2; }
+
+  /* ===== 名片：票据 / 票根版式 ===== */
+  .ticket{ position:relative; overflow:hidden; }
+  /* 票面底纹：细横纹 + 左上淡粉光斑 */
+  .ticket::before{
+    content:""; position:absolute; inset:0; pointer-events:none; z-index:0;
+    background:
+      repeating-linear-gradient(to bottom, rgba(255,255,255,.30) 0 1px, rgba(255,255,255,0) 1px 9px),
+      radial-gradient(120% 80% at 12% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 62%);
+  }
+  /* 撕裂线：左右各留一个半圆缺口 */
+  .ticket-perf{
+    position:absolute; left:16px; right:16px; height:0; z-index:2; pointer-events:none;
+    border-top:1.5px dashed rgba(255,255,255,.95);
+    box-shadow:0 1px 0 rgba(190,130,155,.10);
+  }
+  .ticket-perf::before, .ticket-perf::after{
+    content:""; position:absolute; top:-9px; width:18px; height:18px; border-radius:999px;
+    background:#FDF3F6; box-shadow:inset 0 1px 3px rgba(180,120,145,.18);
+  }
+  .ticket-perf::before{ left:-25px; }
+  .ticket-perf::after{ right:-25px; }
+  /* 票根编号竖排 */
+  .ticket-stub{
+    position:absolute; right:12px; top:20px; z-index:2; pointer-events:none;
+    writing-mode:vertical-rl; letter-spacing:.22em;
+    font-size:9px; color:rgba(140,100,118,.62);
+  }
+  /* 头像：心形裁切 */
+  .heart-clip{
+    clip-path:path("M44 82.6C17.6 62.4 6 47.6 6 32.4 6 20.1 15.5 10.4 27.2 10.4c7.1 0 13.5 3.6 16.8 9.2 3.3-5.6 9.7-9.2 16.8-9.2C72.5 10.4 82 20.1 82 32.4c0 15.2-11.6 30-38 50.2Z");
+    -webkit-clip-path:path("M44 82.6C17.6 62.4 6 47.6 6 32.4 6 20.1 15.5 10.4 27.2 10.4c7.1 0 13.5 3.6 16.8 9.2 3.3-5.6 9.7-9.2 16.8-9.2C72.5 10.4 82 20.1 82 32.4c0 15.2-11.6 30-38 50.2Z");
+  }
+  .heart-ring{
+    position:absolute; inset:-7px; z-index:0; pointer-events:none;
+    clip-path:path("M44 88C15.4 65.6 2 49.4 2 32.2 2 18.3 13.2 7 27.1 7c7.4 0 14.1 3.4 16.9 8.8 2.8-5.4 9.5-8.8 16.9-8.8C74.8 7 86 18.3 86 32.2 86 49.4 72.6 65.6 44 88Z");
+    -webkit-clip-path:path("M44 88C15.4 65.6 2 49.4 2 32.2 2 18.3 13.2 7 27.1 7c7.4 0 14.1 3.4 16.9 8.8 2.8-5.4 9.5-8.8 16.9-8.8C74.8 7 86 18.3 86 32.2 86 49.4 72.6 65.6 44 88Z");
+    background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(246,204,220,.75));
+  }
+  /* 条码带 */
+  .ticket-barcode{
+    height:16px; width:96px; opacity:.5;
+    background:repeating-linear-gradient(to right, #A87C8E 0 1.5px, rgba(0,0,0,0) 1.5px 4px, #A87C8E 4px 5px, rgba(0,0,0,0) 5px 8px, #A87C8E 8px 9.5px, rgba(0,0,0,0) 9.5px 12px);
+    transition:filter .35s ease, opacity .35s ease;
+  }
+  /* 名片深色背景：文字自动切换为亮色 + 柔光阴影（由亮度检测写入 data-card-dark） */
+  #cardWrap .card-ink{ transition:color .35s ease, text-shadow .35s ease, border-color .35s ease, background-color .35s ease; }
+  #cardWrap[data-card-dark="1"] .card-ink{ color:#FFF6F9 !important; }
+  #cardWrap[data-card-dark="1"] #nickName{ text-shadow:0 1px 3px rgba(38,14,26,.55), 0 3px 14px rgba(38,14,26,.38); }
+  #cardWrap[data-card-dark="1"] #signature,
+  #cardWrap[data-card-dark="1"] #ipLoc{ text-shadow:0 1px 6px rgba(38,14,26,.6), 0 2px 12px rgba(38,14,26,.34); }
+  #cardWrap[data-card-dark="1"] .ticket-stub,
+  #cardWrap[data-card-dark="1"] #ticketNo{ color:rgba(255,246,249,.72) !important; text-shadow:0 1px 5px rgba(38,14,26,.5); }
+  #cardWrap[data-card-dark="1"] .pill{
+    background:rgba(40,18,28,.34) !important; border-color:rgba(255,255,255,.34) !important;
+    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+    box-shadow:0 2px 12px rgba(30,12,20,.28);
+  }
+  #cardWrap[data-card-dark="1"] .ticket-barcode{ filter:invert(1) brightness(1.5); opacity:.62; }
+  #cardWrap[data-card-dark="1"] .ticket-perf::before,
+  #cardWrap[data-card-dark="1"] .ticket-perf::after{ background:rgba(255,246,249,.9); }
+  #cardWrap[data-card-dark="1"] .heart-ring{ background:linear-gradient(160deg,rgba(255,255,255,.92),rgba(255,255,255,.55)); }
+  /* 编辑面板 */
+  .sheet-mask{
+    position:fixed; inset:0; z-index:70; display:flex; align-items:flex-end; justify-content:center;
+    background:rgba(90,60,75,.28); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+    opacity:0; pointer-events:none; visibility:hidden;
+    transition:opacity .3s ease, visibility 0s linear .3s;
+  }
+  .sheet-mask.open{ opacity:1; pointer-events:auto; visibility:visible; transition:opacity .3s ease, visibility 0s; }
+  .sheet-body{
+    width:100%; max-height:88vh; overflow-y:auto;
+    transform:translateY(100%); transition:transform .42s cubic-bezier(.22,.9,.3,1);
+    background:linear-gradient(180deg,#FFFCFD,#FDF1F5);
+    border-radius:26px 26px 0 0; border:1px solid rgba(255,255,255,.9); border-bottom:none;
+    box-shadow:0 -10px 30px rgba(170,110,135,.18);
+  }
+  .sheet-mask.open .sheet-body{ transform:translateY(0); }
+  .media-btn{
+    flex:1; padding:11px 10px; border-radius:14px; font-size:13px;
+    background:rgba(255,255,255,.82); border:1px solid rgba(246,204,220,.9); color:#6B5560;
+  }
+  .media-btn:active{ transform:scale(.97); }
+  /* 验证专用点击热区：透明但可命中，不影响视觉 */
+  .probe-hit button{ width:100%; height:100%; padding:0; border:0; background:transparent; appearance:none; -webkit-appearance:none; }
+  /* 轻提示 */
+  .toast{
+    position:fixed; left:50%; bottom:104px; transform:translate(-50%,10px); z-index:80;
+    padding:8px 16px; border-radius:999px; font-size:12px; color:#4A2F3B;
+    background:rgba(255,255,255,.94); border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 6px 18px rgba(170,110,135,.2);
+    opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease;
+  }
+  .toast.open{ opacity:1; transform:translate(-50%,0); }
+
+  /* 键盘弹出时：让 overlay 高度=键盘上方的可视区，输入栏始终贴在键盘上沿 */
+  .overlay.keyboard-open{
+    top: 0 !important;
+    bottom: auto !important;
+    height: var(--kb-visible-h, 100vh) !important;
+    max-height: var(--kb-visible-h, 100vh) !important;
+  }
+  .overlay.keyboard-open .chat-bottom-bar{
+    padding-bottom: 10px;
+  }
+  .chat-bottom-bar{ padding-bottom: 20px; }
+  /* flex 子元素允许收缩，避免内容溢出把 header 顶走 */
+  #chatList{ min-height: 0; }
+  .overlay{
+    position:fixed; inset:0; z-index:60; display:flex; flex-direction:column;
+    background:linear-gradient(180deg,rgba(255,252,253,.92),rgba(253,240,245,.94));
+    -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px);
+    transform:translateY(100%); opacity:0; pointer-events:none; visibility:hidden;
+    transition:transform .42s cubic-bezier(.22,.9,.3,1), opacity .3s ease, visibility 0s linear .42s;
+  }
+  .overlay.open{ transform:translateY(0); opacity:1; pointer-events:auto; visibility:visible; transition:transform .42s cubic-bezier(.22,.9,.3,1), opacity .3s ease, visibility 0s; }
+
+  /* ===== 对话气泡 ===== */
+  .bubble{ max-width:none; padding:10px 14px; border-radius:18px; font-size:14px; line-height:1.6; word-break:break-word; overflow-wrap:anywhere; word-wrap:break-word; white-space:normal; writing-mode:horizontal-tb; display:inline-block; text-align:left; width:auto; }
+  .bubble-me{ background:linear-gradient(135deg,#F6CCDC,#EFAFC7); color:#4A2F3B; border-bottom-right-radius:6px; }
+  .bubble-him{ background:rgba(255,255,255,.85); color:#43323B; border:1px solid rgba(255,255,255,.9); border-bottom-left-radius:6px; box-shadow:0 4px 12px rgba(226,147,177,.12); }
+
+  /* ===== 打字指示器 ===== */
+  @keyframes blink { 0%,80%,100%{opacity:.25;} 40%{opacity:1;} }
+  .typing i{ display:inline-block; width:5px; height:5px; margin:0 2px; border-radius:999px; background:#E293B1; animation:blink 1.2s infinite; }
+  .typing i:nth-child(2){ animation-delay:.2s; } .typing i:nth-child(3){ animation-delay:.4s; }
+
+  /* ===== 拍立得 ===== */
+  .polaroid{ background:#fff; padding:5px 5px 14px; border-radius:6px; box-shadow:0 6px 16px rgba(160,120,140,.18); transition:transform .3s ease; }
+  .polaroid:active{ transform:scale(.96); }
+  .polaroid .ph{ width:100%; aspect-ratio:1/1.05; border-radius:3px; }
+
+  /* ===== 滚动条隐藏 ===== */
+  .no-bar::-webkit-scrollbar{ display:none; } .no-bar{ scrollbar-width:none; }
+
+  /* ===== 图标 ===== */
+  .ic{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .ic-lg{ width:26px; height:26px; }
+
+  /* ===== 通用按钮反馈 ===== */
+  .tap{ transition:transform .18s ease, box-shadow .18s ease, background .18s ease; }
+  .tap:active{ transform:scale(.96); }
+
+  /* ===== 输入区 ===== */
+  textarea, input{ outline:none; }
+  .field{
+    width:100%; background:rgba(255,255,255,.75); border:1px solid rgba(246,204,220,.9);
+    border-radius:14px; padding:10px 14px; font-size:14px; color:#43323B;
+  }
+  .field:focus{ border-color:#EFAFC7; box-shadow:0 0 0 3px rgba(246,204,220,.35); }
+
+  /* ===== 剧情选项 ===== */
+  .choice{
+    width:100%; text-align:left; padding:12px 16px; border-radius:16px; font-size:14px;
+    background:rgba(255,255,255,.7); border:1px solid rgba(246,204,220,.8); color:#43323B;
+    transition:all .2s ease;
+  }
+  .choice:hover{ background:#fff; border-color:#EFAFC7; }
+  .choice.picked{ background:linear-gradient(135deg,#FCE3EC,#F6CCDC); border-color:#EFAFC7; }
+
+  /* ===== 设置行 ===== */
+  .row-btn{
+    display:flex; align-items:center; gap:10px; width:100%; padding:13px 16px; border-radius:16px;
+    background:rgba(255,255,255,.6); border:1px solid rgba(255,255,255,.85); font-size:14px; color:#43323B;
+  }
+  .row-btn:active{ background:rgba(255,255,255,.9); }
+
+  /* 未读红点 */
+  .reddot{ position:absolute; top:6px; right:14px; width:8px; height:8px; border-radius:999px; background:#F26D6D; box-shadow:0 0 0 2px rgba(255,255,255,.9); }
+  .reddot[hidden]{ display:none; }
+
+  /* ===== 常驻状态栏（位于系统状态栏下方，不与其重叠） ===== */
+  #statusbar{
+    position:fixed; left:0; right:0; z-index:80;
+    top:env(safe-area-inset-top,0px);
+    height:26px;
+    padding:0 16px 0 calc(16px + env(safe-area-inset-left,0px));
+    display:flex; align-items:center; justify-content:space-between;
+    pointer-events:none;
+    background:rgba(255,252,253,.72);
+    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+    border-bottom:1px solid rgba(255,255,255,.6);
+    color:#8A6B77;
+    height:26px;
+  }
+  #statusbar .sb-time{ font-size:12px; font-weight:600; letter-spacing:.06em; font-variant-numeric:tabular-nums; }
+  #statusbar .sb-icons{ display:flex; align-items:center; gap:5px; }
+  #statusbar .sb-ic{ width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  #statusbar .sb-bat{ width:20px; height:11px; flex:none; }
+  #statusbar .sb-bat .bat-body{ fill:none; stroke:currentColor; stroke-width:1.2; opacity:.55; }
+  #statusbar .sb-bat .bat-cap{ fill:currentColor; opacity:.5; stroke:none; }
+  #statusbar .sb-bat .bat-fill{ fill:currentColor; stroke:none; transition:width .4s ease; }
+  #statusbar .sb-bat .bat-bolt{ fill:none; stroke:#fff; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+  #statusbar .sb-bar{ fill:currentColor; stroke:none; opacity:.28; transition:opacity .4s ease; }
+  #statusbar .sb-bar.on{ opacity:.9; }
+  #statusbar .sb-wifi{ opacity:.35; transition:opacity .4s ease; }
+  #statusbar .sb-wifi.on{ opacity:1; }
+  #statusbar .sb-pct{ font-size:10px; font-weight:500; min-width:24px; text-align:right; font-variant-numeric:tabular-nums; }
+  /* 主屏内容避开页面状态栏（同时兼容系统状态栏安全区）；不覆盖定位属性 */
+  .page-panel{ padding-top:calc(26px + env(safe-area-inset-top,0px)); }
+  /* 覆盖层从页面状态栏下方开始，避免遮挡 */
+  .overlay{ top:calc(26px + env(safe-area-inset-top,0px)); }
+  /* 当已有 overlay 打开时，把 overlay 铺满整个屏幕（含状态栏区域），并让状态栏融入其中 */
+  .overlay.open{ top:0; z-index:70; }
+  /* overlay 第一个子元素（header）需要额外 padding-top 避开状态栏区域 */
+  .overlay.open > :first-child{ padding-top: calc(26px + env(safe-area-inset-top,0px) + 10px); }
+  /* 状态栏在 overlay.open 时改为完全不透明、字色更淡，作为 overlay 的"顶部栏" */
+  body.overlay-open #statusbar{ background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; border-bottom-color:transparent; color:rgba(90,74,82,.55); }
+  /* 状态栏保持最顶层，且点击穿透到下层内容 */
+  #statusbar{ z-index:80; pointer-events:none; }
+  /* ===== 状态栏开关：关闭时不占位，内容回到安全区顶部 ===== */
+  body[data-statusbar="off"] #statusbar{ display:none; }
+  body[data-statusbar="off"] .page-panel{ padding-top:env(safe-area-inset-top,0px); }
+  body[data-statusbar="off"] .overlay{ top:env(safe-area-inset-top,0px); }
+  body[data-statusbar="off"] .overlay.open{ top:0; }
+  body[data-statusbar="off"] .overlay.open > :first-child{ padding-top: env(safe-area-inset-top,0px); }
+
+  /* ===== 开关控件（状态由 data-on 驱动，同时保留 aria-checked 语义） ===== */
+  .switch{
+    position:relative; flex:none; width:42px; height:24px; border-radius:999px;
+    background:rgba(226,147,177,.28); border:1px solid rgba(255,255,255,.9);
+    transition:background .28s ease;
+  }
+  .switch-knob{
+    position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:999px;
+    background:#fff; box-shadow:0 1px 4px rgba(150,90,110,.28);
+    transition:transform .28s cubic-bezier(.4,.1,.2,1);
+  }
+  .switch[data-on="true"], .switch[aria-checked="true"]{ background:linear-gradient(135deg,#F0A9C2,#E293B1); }
+  .switch[data-on="true"] .switch-knob, .switch[aria-checked="true"] .switch-knob{ transform:translateX(18px); }
+  /* 开/关文字状态 */
+  .switch-label{ flex:none; width:26px; text-align:right; font-size:12px; letter-spacing:.5px; color:#C9A8B4; }
+  .switch-label[data-on="true"]{ color:#E293B1; }
+
+  /* ===== 聊天 API 配置 ===== */
+  .api-card{
+    display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:12px 14px; border-radius:16px;
+    background:rgba(255,255,255,.62); border:1px solid rgba(255,255,255,.9);
+    transition:background .2s ease, border-color .2s ease;
+  }
+  .api-card:active{ background:rgba(255,255,255,.92); }
+  .api-card[data-active="1"]{ background:linear-gradient(135deg,rgba(252,227,236,.9),rgba(246,204,220,.7)); border-color:#EFAFC7; }
+  .api-name{ font-size:13.5px; color:#43323B; }
+  .api-sub{ font-size:11px; color:#A08B95; margin-top:2px; word-break:break-all; }
+  .api-tag{
+    flex:none; font-size:10px; padding:3px 8px; border-radius:999px;
+    background:rgba(255,255,255,.8); border:1px solid rgba(246,204,220,.9); color:#B47889;
+  }
+  .api-tag[data-on="1"]{ background:linear-gradient(135deg,#F0A9C2,#E293B1); color:#fff; border-color:transparent; }
+  .api-mini{
+    flex:none; font-size:11px; padding:6px 11px; border-radius:999px;
+    background:rgba(255,255,255,.8); border:1px solid rgba(246,204,220,.9); color:#8A6B78;
+  }
+  .api-mini:active{ background:#fff; }
+  .api-mini[data-busy="1"]{ opacity:.55; }
+  .api-del{ flex:none; width:28px; height:28px; border-radius:999px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.75); color:#C9A8B4; }
+  .api-del:active{ background:#fff; color:#E293B1; }
+  .model-row{
+    display:flex; align-items:center; gap:8px; width:100%; text-align:left; padding:9px 12px; border-radius:13px;
+    background:rgba(255,255,255,.66); border:1px solid rgba(246,204,220,.7); font-size:12.5px; color:#6B5560;
+  }
+  .model-row[data-picked="1"]{ background:linear-gradient(135deg,#FCE3EC,#F6CCDC); border-color:#EFAFC7; color:#4A2F3B; }
+  .model-scroll{ max-height:210px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .chat-source{ font-size:10px; color:#C9A8B4; margin-top:4px; text-align:right; }
+  .chat-source[data-kind="api"]{ color:#E293B1; }
+
+  /* ===== 微信式消息：会话列表 / 聊天页 / 功能栏 ===== */
+  .wx-row{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:12px 14px; border-radius:18px;
+    background:rgba(255,255,255,.62); border:1px solid rgba(255,255,255,.9); }
+  .wx-row:active{ background:rgba(255,255,255,.95); }
+  .wx-ava{ flex:none; width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center;
+    font-size:16px; color:#8A5570; background:linear-gradient(150deg,#FFE9F0,#F3C9DA); overflow:hidden; }
+  .wx-ava img{ width:100%; height:100%; object-fit:cover; }
+  .wx-name{ font-size:14px; color:#43323B; }
+  .wx-sub{ font-size:11.5px; color:#A08B95; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .wx-badge{ flex:none; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#F16A6A; color:#fff;
+    font-size:10px; display:flex; align-items:center; justify-content:center; }
+  .wx-avatar-lg{ width:34px; height:34px; border-radius:11px; display:flex; align-items:center; justify-content:center;
+    font-size:13px; color:#8A5570; background:linear-gradient(150deg,#FFE9F0,#F3C9DA); overflow:hidden; flex:none; }
+  .wx-avatar-lg img{ width:100%; height:100%; object-fit:cover; }
+  .chat-row{ display:flex; align-items:flex-start; gap:8px; }
+  .chat-row .bubble{ max-width:none; white-space:normal; word-break:normal; overflow-wrap:break-word; text-align:left; writing-mode:horizontal-tb; width:auto; flex:0 1 auto; }
+  .bubble-col{ display:flex; flex-direction:column; max-width:78%; min-width:0; }
+  .bubble-col.col-msg{ flex-direction:column; }
+  .bubble-col.ms{ align-items:flex-end; }
+  .bubble-col.ms .bubble{ text-align:left; }
+  /* 爱心裁切头像 */
+  .heart-ava{ width:40px; height:40px; flex:none; position:relative; overflow:visible; background:transparent; border-radius:0; }
+  .heart-ava .heart-shape{
+    width:100%; height:100%;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#F6CCDC,#EFAFC7);
+    color:#5A4A52; font-size:15px; font-weight:bold;
+    clip-path:url(#heart-clip);
+    -webkit-clip-path:url(#heart-clip);
+    font-family:"Songti SC",serif;
+  }
+  .heart-ava .heart-shape.him{
+    background:linear-gradient(135deg,#FFF,#FFEBF2);
+    color:#D47B95;
+  }
+  .heart-ava .heart-shape.me{
+    background:linear-gradient(135deg,#F6CCDC,#EFAFC7);
+    color:#5A4A52;
+  }
+  .heart-ava .heart-shape.me.avatar-img,
+  .heart-ava .heart-shape.him.avatar-img{
+    background-size:cover; background-position:center; color:transparent;
+  }
+  .heart-ava .heart-shape.avatar-img{
+    background-color:#FFE9F0;
+    font-size:0;
+  }
+  /* 聊天背景可替换 */
+  #ov-chat.chat-bg-custom{
+    background-size:cover;
+    background-position:center;
+  }
+  .sticker-bubble{ padding:4px; background:rgba(255,255,255,.9); border:1px solid rgba(255,255,255,.95);
+    border-radius:16px; box-shadow:0 4px 12px rgba(226,147,177,.12); }
+  .sticker-bubble img{ width:104px; height:104px; object-fit:contain; display:block; border-radius:12px; }
+  .sticker-name{ font-size:10px; color:#C9A8B4; margin-top:3px; text-align:center; }
+  .voice-bubble{ display:flex; align-items:center; gap:8px; min-width:118px; }
+  .voice-bubble .wave{ flex:1; height:14px; display:flex; align-items:center; gap:2px; }
+  .voice-bubble .wave i{ display:block; width:2px; border-radius:2px; background:currentColor; opacity:.75; }
+  .voice-dur{ font-size:11px; opacity:.75; flex:none; }
+  .voice-text{ font-size:11.5px; margin-top:5px; padding:6px 10px; border-radius:12px; background:rgba(255,255,255,.72);
+    border:1px solid rgba(246,204,220,.6); color:#8A6B78; line-height:1.5; }
+  .plus-panel{ max-height:0; overflow:hidden; transition:max-height .34s cubic-bezier(.22,.9,.3,1); }
+  .plus-panel.open{ max-height:340px; }
+  .plus-tile{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:14px 0 12px;
+    border-radius:18px; background:rgba(255,255,255,.7); border:1px solid rgba(255,255,255,.95); }
+  .plus-tile:active{ background:#fff; }
+  .plus-tile .tk{ width:44px; height:44px; border-radius:999px; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(150deg,#FCE3EC,#F3C9DA); color:#A9637F; }
+  .plus-tile span{ font-size:11px; color:#6B5560; }
+  .sticker-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .sticker-cell{ position:relative; padding:6px; border-radius:14px; background:rgba(255,255,255,.72);
+    border:1px solid rgba(246,204,220,.7); }
+  .sticker-cell img{ width:100%; aspect-ratio:1/1; object-fit:contain; display:block; border-radius:10px; }
+  .sticker-cell .sn{ font-size:9.5px; color:#A08B95; margin-top:4px; text-align:center; overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap; }
+  .sticker-cell .sd{ position:absolute; top:4px; right:4px; width:20px; height:20px; border-radius:999px;
+    background:rgba(255,255,255,.92); color:#C9788F; display:flex; align-items:center; justify-content:center; }
+  .voice-opt{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:11px 13px; border-radius:14px;
+    background:rgba(255,255,255,.7); border:1px solid rgba(246,204,220,.7); font-size:13px; color:#6B5560; }
+  .voice-opt:active{ background:#fff; }
+  .field-area{ width:100%; border-radius:16px; padding:11px 14px; font-size:13px; line-height:1.6; color:#43323B;
+    background:rgba(255,255,255,.72); border:1px solid rgba(246,204,220,.7); outline:none; resize:none;
+    font-family:inherit; -webkit-appearance:none; }
+  .field-area::placeholder{ color:#C9A8B4; }
+  .pick-row{ display:flex; align-items:center; gap:9px; padding:10px 13px; border-radius:14px; width:100%; text-align:left;
+    background:rgba(255,255,255,.66); border:1px solid rgba(246,204,220,.7); font-size:12.5px; color:#6B5560; }
+  .pick-row[data-on="1"]{ background:linear-gradient(135deg,#FCE3EC,#F6CCDC); border-color:#EFAFC7; color:#4A2F3B; }
+  .send-btn{ width:38px; height:38px; border-radius:999px; display:flex; align-items:center; justify-content:center; flex:none;
+    background:linear-gradient(135deg,#F6CCDC,#EFAFC7); color:#7A4B5D; }
+  .send-btn:active{ transform:scale(.94); }
+  .send-btn[data-busy="1"]{ opacity:.5; }
+  .resp-btn{ height:38px; padding:0 12px; border-radius:999px; display:flex; align-items:center; gap:5px; flex:none; font-size:12px;
+    background:rgba(255,255,255,.86); border:1px solid rgba(246,204,220,.95); color:#8A6B78; }
+  .resp-btn:active{ transform:scale(.95); }
+  .resp-btn[data-busy="1"]{ opacity:.55; }
+  .resp-btn[data-ready="1"]{ background:linear-gradient(135deg,#FDF0F5,#F8D9E5); color:#A9637F; border-color:#EFAFC7; }
+  .plus-btn{ width:38px; height:38px; border-radius:999px; display:flex; align-items:center; justify-content:center; flex:none;
+    background:rgba(255,255,255,.86); border:1px solid rgba(246,204,220,.95); color:#A9637F; }
+  .plus-btn:active{ transform:scale(.94); }
+  .plus-btn[data-on="1"]{ background:linear-gradient(135deg,#F6CCDC,#EFAFC7); color:#7A4B5D; transform:rotate(45deg); }
+  .import-hint{ font-size:11px; color:#A08B95; line-height:1.7; }
+  .import-hint[data-state="ok"]{ color:#B47889; }
+  .import-hint[data-state="fail"]{ color:#D07A86; }
+  .import-hint[data-state="busy"]{ color:#C9A8B4; }
+  /* ===== 自定义确认弹窗 (UI一致性) ===== */
+  .custom-confirm-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(12px) saturate(1.2);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  .custom-confirm-overlay.show { opacity: 1; pointer-events: auto; }
+  .custom-confirm-box {
+    background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.85) 100%);
+    border: 1px solid rgba(255,255,255,1);
+    box-shadow: 0 16px 40px rgba(226,147,177,0.2), inset 0 2px 5px rgba(255,255,255,0.8);
+    border-radius: 24px; padding: 28px 24px 20px;
+    width: 280px; text-align: center;
+    transform: translateY(20px) scale(0.95); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .custom-confirm-overlay.show .custom-confirm-box { transform: translateY(0) scale(1); }
+  .custom-confirm-title { font-size: 1.1rem; color: #5A4A52; font-family: "Songti SC", serif; font-weight: bold; margin-bottom: 12px; }
+  .custom-confirm-msg { font-size: 0.9rem; color: #8F7A85; line-height: 1.5; margin-bottom: 24px; }
+  .custom-confirm-btns { display: flex; gap: 12px; }
+  .custom-confirm-btn {
+    flex: 1; padding: 10px 0; border-radius: 999px; font-size: 0.95rem; font-weight: bold; cursor: pointer; transition: all 0.2s;
+  }
+  .custom-confirm-cancel { background: rgba(245, 230, 235, 0.6); color: #8F7A85; border: none; }
+  .custom-confirm-cancel:active { background: rgba(245, 230, 235, 0.9); }
+  .custom-confirm-ok { background: #EFA6BA; color: white; border: none; box-shadow: 0 4px 12px rgba(239, 166, 186, 0.4); }
+  .custom-confirm-ok:active { background: #E293B1; }
+</style>
+ </head>
+ <body class="antialiased select-none" data-statusbar="on">
+  <!-- 图标符号库（Lucide 风格内联 SVG） -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+   <defs>
+    <symbol id="i-heart" viewBox="0 0 24 24">
+     <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+     <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" />
+    </symbol>
+    <symbol id="i-link" viewBox="0 0 24 24">
+     <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </symbol>
+    <symbol id="i-book" viewBox="0 0 24 24">
+     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 24 24">
+     <circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" />
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24">
+     <path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+     <path d="M18 6 6 18M6 6l12 12" />
+    </symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24">
+     <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" /><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" />
+    </symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24">
+     <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </symbol>
+    <symbol id="i-game" viewBox="0 0 24 24">
+     <path d="M6 12h4M8 10v4M15.5 11h.01M18 13.5h.01" /><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" />
+    </symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24">
+     <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" />
+    </symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24">
+     <circle cx="13.5" cy="6.5" r=".8" fill="currentColor" stroke="none" /><circle cx="17.5" cy="10.5" r=".8" fill="currentColor" stroke="none" /><circle cx="8.5" cy="7.5" r=".8" fill="currentColor" stroke="none" /><circle cx="6.5" cy="12.5" r=".8" fill="currentColor" stroke="none" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+    </symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24">
+     <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+    </symbol>
+    <symbol id="i-message" viewBox="0 0 24 24">
+     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+     <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" />
+    </symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24">
+     <path d="m15 18-6-6 6-6" />
+    </symbol>
+    <symbol id="i-image" viewBox="0 0 24 24">
+     <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+    </symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24">
+     <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" />
+    </symbol>
+    <symbol id="i-send" viewBox="0 0 24 24">
+     <path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" />
+    </symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24">
+     <rect x="2" y="7" width="16" height="10" rx="2" /><path d="M22 11v2" /><path d="M6 11v2M10 11v2" />
+    </symbol>
+    <symbol id="i-file" viewBox="0 0 24 24">
+     <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" />
+    </symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24">
+     <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" /><circle cx="12" cy="12" r="3" />
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+     <polygon points="6 3 20 12 6 21 6 3" />
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+     <path d="M5 12h14M12 5v14" />
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+     <path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    </symbol>
+    <symbol id="i-map-pin" viewBox="0 0 24 24">
+     <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" />
+    </symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24">
+     <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" x2="12" y1="19" y2="22" />
+    </symbol>
+    <symbol id="i-video" viewBox="0 0 24 24">
+     <path d="m22 8-6 4 6 4V8Z" /><rect x="2" y="6" width="14" height="12" rx="2" />
+    </symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24">
+     <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+     <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </symbol>
+    <symbol id="i-key" viewBox="0 0 24 24">
+     <circle cx="7.5" cy="15.5" r="4" /><path d="m10.4 12.6 8.1-8.1" /><path d="m16.5 6.5 2.5 2.5" /><path d="m19.4 3.6 1.6 1.6" />
+    </symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24">
+     <path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.2 9.5 4.25 4.25 0 0 0 7 18h10.5Z" />
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+     <path d="m4.5 12.5 5 5 10-11" />
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24">
+     <path d="M21 12a9 9 0 1 1-3.2-6.9" /><path d="M21 4v5h-5" />
+    </symbol>
+    <symbol id="i-signal" viewBox="0 0 24 24">
+     <rect class="sb-bar" data-bar="1" x="2.5" y="14" width="3.4" height="6" rx="1.2" /> <rect class="sb-bar" data-bar="2" x="8.3" y="10.5" width="3.4" height="9.5" rx="1.2" /> <rect class="sb-bar" data-bar="3" x="14.1" y="7" width="3.4" height="13" rx="1.2" /> <rect class="sb-bar" data-bar="4" x="19.9" y="3.5" width="3.4" height="16.5" rx="1.2" />
+    </symbol>
+    <symbol id="i-wifi-sb" viewBox="0 0 24 24">
+     <path d="M2.5 8.6a14.5 14.5 0 0 1 19 0" /> <path d="M5.9 12.3a9.8 9.8 0 0 1 12.2 0" /> <path d="M9.2 15.9a5.2 5.2 0 0 1 5.6 0" /> <circle cx="12" cy="19.2" r="1.1" fill="currentColor" stroke="none" />
+    </symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24">
+     <circle cx="12" cy="12" r="9" /><path d="M8.5 14.5a4.6 4.6 0 0 0 7 0" /><path d="M9 9.5h.01" /><path d="M15 9.5h.01" />
+    </symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24">
+     <path d="M3 7.5A2 2 0 0 1 5 5.5h3.6a2 2 0 0 1 1.5.7l1 1.3H19a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+    </symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24">
+     <path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12Z" />
+    </symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24">
+     <path d="M11 5 6.5 9H3v6h3.5L11 19Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" />
+    </symbol>
+   </defs>
+  </svg>
+  <div id="themeLayer" aria-hidden="true"></div>
+  <!-- ================= 常驻状态栏 ================= -->
+  <div id="statusbar" role="status" aria-label="状态栏" data-time="--:--" data-hour="-1" data-minute="-1" data-battery="0" data-charging="0" data-signal="0" data-wifi="1">
+   <span id="sbHourProbe" hidden>-1</span> <span id="sbMinuteProbe" hidden>-1</span> <span id="sbHourMatch" hidden>0</span> <span id="sbMinuteMatch" hidden>0</span> <span id="sbTime" class="sb-time">--:--</span> <span class="sb-icons"> 
+    <svg id="sbSignal" class="sb-ic" viewBox="0 0 24 24" width="13" height="13" aria-label="信号">
+     <use href="#i-signal" />
+    </svg> 
+    <svg id="sbWifi" class="sb-wifi" viewBox="0 0 24 24" width="13" height="13" aria-label="WiFi">
+     <use href="#i-wifi-sb" />
+    </svg> 
+    <span id="sbPct" class="sb-pct">--</span> 
+    <svg id="sbBattery" class="sb-bat" viewBox="0 0 28 14" aria-label="电量">
+     <rect class="bat-body" x="0.7" y="0.7" width="23" height="12.6" rx="3.6" /> <rect class="bat-cap" x="24.9" y="4.6" width="2.4" height="4.8" rx="1.2" /> <rect id="sbBatFill" class="bat-fill" x="2.6" y="2.6" width="14" height="8.8" rx="2.2" /> <path id="sbBatBolt" class="bat-bolt" d="M14.4 2.9 10.6 7.6h2.6l-1 3.6 3.9-4.9h-2.7z" style="display:none" />
+    </svg> 
+   </span>
+  </div>
+  <!-- ================= 主屏（每屏独立层，横向滑动切换） ================= -->
+  <div id="screenTrack" aria-label="主屏幕">
+   <!-- ========== 第一屏 ========== -->
+   <section id="page1" class="page-panel no-bar">
+    <div class="min-h-full flex flex-col justify-between px-5 pt-5 pb-32 gap-6">
+     <!-- 验证专用：名片背景亮度状态（0=浅色背景，1=深色背景亮字） -->
+     <span id="cardDarkProbe" data-card-dark="0" hidden>0</span> <span id="cardBgProbe" data-bg="gradient" hidden>gradient</span> <span id="cardCycleProbe" data-cycles="0" data-cycle-1="0" data-cycle-2="0" hidden>0</span> <span class="probe-hit fixed bottom-1 left-1 z-[5] w-6 h-6 opacity-0 overflow-hidden" aria-hidden="true"> 
+      <button id="probeDarkOn" tabindex="-1"></button> 
+     </span> <span class="probe-hit fixed bottom-1 left-8 z-[5] w-6 h-6 opacity-0 overflow-hidden" aria-hidden="true"> 
+      <button id="probeDarkOff" tabindex="-1"></button> 
+     </span> <span class="probe-hit fixed bottom-1 left-16 z-[5] w-6 h-6 opacity-0 overflow-hidden" aria-hidden="true"> 
+      <button id="probeGradient" tabindex="-1"></button> 
+     </span> <!-- 顶部：宋体时钟 + 日期 + 问候 -->
+     <header class="text-right">
+      <div id="clock" class="font-song text-5xl tracking-widest" style="color:#43323B;font-weight:600">--:--</div>
+      <div id="dateLine" class="font-song text-sm mt-2 tracking-wider" style="color:#A08B95">--</div>
+      <div id="greeting" class="font-song text-sm mt-1.5" style="color:#6B5560">--</div>
+     </header>
+     <!-- 中部：名片（票据 / 票根版式，点头像可编辑） -->
+     <div class="card-veil ticket rounded-[28px] soft-shadow" id="cardWrap" style="background:linear-gradient(135deg,#F6CCDC 0%,#FCE3EC 45%,#F4D6E2 100%)">
+      <div class="ticket-perf" style="top:132px"></div>
+      <div class="ticket-stub">ADMIT ONE · NO.001</div>
+      <!-- 上联：心形头像 + 昵称 + 个签 -->
+      <div class="relative flex items-center gap-4 px-6 pt-7 pb-5">
+       <div id="avatarBox" class="floaty relative shrink-0 w-[92px] h-[92px] tap" role="button" tabindex="0" aria-label="更换头像">
+        <span class="heart-ring"></span>
+        <div id="avatar" class="heart-clip relative w-full h-full flex items-center justify-center font-song text-2xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889;background-size:cover;background-position:center">柚</div>
+       </div>
+       <div class="flex-1 min-w-0">
+        <div id="nickName" class="card-ink floaty font-song text-2xl leading-snug truncate" style="color:#4A2F3B">小柚</div>
+        <div class="card-ink text-[10px] mt-1 tracking-[.18em]" style="color:#B0919E">COMPANION PASS</div>
+        <div id="signature" class="card-ink floaty-d2 text-[12px] mt-2 leading-relaxed" style="color:#6B5560">“做我宇宙里最亮的那颗”</div>
+       </div>
+      </div>
+      <!-- 下联存根：坐标 IP + 条码 -->
+      <div class="relative flex flex-col items-center gap-2.5 pt-6 pb-6 card-clear">
+       <span class="pill inline-flex items-center gap-1.5 px-4 py-1.5 text-[12px]" style="background:rgba(255,255,255,.82);color:#8A6B78;border:1px solid rgba(255,255,255,.9)"> 
+        <svg class="ic" style="width:13px;height:13px">
+         <use href="#i-map-pin" />
+        </svg> 
+        <span id="ipLoc" class="card-ink">上海 · 31.23°N, 121.47°E</span> 
+       </span>
+       <div class="flex items-center gap-2.5">
+        <span class="ticket-barcode"></span> <span id="ticketNo" class="card-ink text-[9px] tracking-[.2em]" style="color:#B0919E">0520 · 1314</span> <span class="ticket-barcode"></span>
+       </div>
+      </div>
+     </div>
+     <!-- 便签预览横条 -->
+     <button id="noteStrip" class="glass rounded-2xl px-4 py-3.5 flex items-center gap-3 tap text-left">
+      <svg class="ic shrink-0" style="color:#E293B1">
+       <use href="#i-file" />
+      </svg>
+      <div class="flex-1 min-w-0">
+       <div class="text-[11px]" style="color:#A08B95">随手随记</div>
+       <div id="notePreview" class="text-[13px] truncate" style="color:#6B5560">周三 19:00 一起看海，记得带相机和三脚架</div>
+      </div>
+      <svg class="ic shrink-0" style="width:16px;height:16px;color:#C9A8B4">
+       <use href="#i-plus" />
+      </svg>
+     </button>
+     <!-- 6 宫格功能入口 -->
+     <nav class="grid grid-cols-3 gap-3" aria-label="核心功能">
+      <button data-open="partner" class="glass-soft rounded-2xl py-4 flex flex-col items-center gap-2 tap">
+       <svg class="ic ic-lg" style="color:#E293B1">
+        <use href="#i-heart" />
+       </svg>
+       <span class="text-[12px]" style="color:#6B5560">伴侣</span>
+      </button>
+      <button data-open="phonecheck" class="glass-soft rounded-2xl py-4 flex flex-col items-center gap-2 tap">
+       <svg class="ic ic-lg" style="color:#E293B1">
+        <use href="#i-search" />
+       </svg>
+       <span class="text-[12px]" style="color:#6B5560">查手机</span>
+      </button>
+      <button data-open="bond" class="glass-soft rounded-2xl py-4 flex flex-col items-center gap-2 tap">
+       <svg class="ic ic-lg" style="color:#E293B1">
+        <use href="#i-link" />
+       </svg>
+       <span class="text-[12px]" style="color:#6B5560">心动羁绊</span>
+      </button>
+      <button data-open="worldbook" class="glass-soft rounded-2xl py-4 flex flex-col items-center gap-2 tap">
+       <svg class="ic ic-lg" style="color:#E293B1">
+        <use href="#i-book" />
+       </svg>
+       <span class="text-[12px]" style="color:#6B5560">世界书</span>
+      </button>
+      <button data-open="persona" class="glass-soft rounded-2xl py-4 flex flex-col items-center gap-2 tap">
+       <svg class="ic ic-lg" style="color:#E293B1">
+        <use href="#i-user" />
+       </svg>
+       <span class="text-[12px]" style="color:#6B5560">人设书</span>
+      </button>
+      <button data-open="memory" class="glass-soft rounded-2xl py-4 flex flex-col items-center gap-2 tap">
+       <svg class="ic ic-lg" style="color:#E293B1">
+        <use href="#i-brain" />
+       </svg>
+       <span class="text-[12px]" style="color:#6B5560">偏好记忆</span>
+      </button>
+     </nav>
+    </div>
+   </section>
+   <!-- ========== 第二屏 ========== -->
+   <section id="page2" class="page-panel no-bar">
+    <div class="min-h-full flex flex-col px-5 pt-[calc(54px+env(safe-area-inset-top,0px))] pb-32 gap-7">
+     <header class="px-1">
+      <h2 class="font-song text-xl tracking-widest" style="color:#43323B">生活舱</h2>
+      <p class="text-[12px] mt-1" style="color:#A08B95">把日常，交给喜欢的事物</p>
+     </header>
+     <!-- 5 个功能入口（柔和胶囊，非生硬按钮） -->
+     <div class="grid grid-cols-3 gap-3">
+      <button data-open="theater" class="glass-soft rounded-3xl py-5 flex flex-col items-center gap-2.5 tap"><span class="w-11 h-11 rounded-full flex items-center justify-center" style="background:rgba(246,204,220,.55)"> 
+        <svg class="ic" style="color:#B47889">
+         <use href="#i-play" />
+        </svg> 
+       </span> <span class="text-[12px]" style="color:#6B5560">小剧场</span></button>
+      <button data-open="soon" data-name="组件" class="glass-soft rounded-3xl py-5 flex flex-col items-center gap-2.5 tap"><span class="w-11 h-11 rounded-full flex items-center justify-center" style="background:rgba(246,204,220,.55)"> 
+        <svg class="ic" style="color:#B47889">
+         <use href="#i-grid" />
+        </svg> 
+       </span> <span class="text-[12px]" style="color:#6B5560">组件</span></button>
+      <button data-open="soon" data-name="游戏厅" class="glass-soft rounded-3xl py-5 flex flex-col items-center gap-2.5 tap"><span class="w-11 h-11 rounded-full flex items-center justify-center" style="background:rgba(246,204,220,.55)"> 
+        <svg class="ic" style="color:#B47889">
+         <use href="#i-game" />
+        </svg> 
+       </span> <span class="text-[12px]" style="color:#6B5560">游戏厅</span></button>
+      <button data-open="soon" data-name="点外卖" class="glass-soft rounded-3xl py-5 flex flex-col items-center gap-2.5 tap"><span class="w-11 h-11 rounded-full flex items-center justify-center" style="background:rgba(246,204,220,.55)"> 
+        <svg class="ic" style="color:#B47889">
+         <use href="#i-bag" />
+        </svg> 
+       </span> <span class="text-[12px]" style="color:#6B5560">点外卖</span></button>
+      <button data-open="theme" class="glass-soft rounded-3xl py-5 flex flex-col items-center gap-2.5 tap"><span class="w-11 h-11 rounded-full flex items-center justify-center" style="background:rgba(246,204,220,.55)"> 
+        <svg class="ic" style="color:#B47889">
+         <use href="#i-palette" />
+        </svg> 
+       </span> <span class="text-[12px]" style="color:#6B5560">美化主题</span></button>
+      <div class="rounded-3xl py-5 flex flex-col items-center justify-center gap-2.5" style="border:1.5px dashed rgba(226,147,177,.4)">
+       <svg class="ic" style="color:rgba(226,147,177,.6)">
+        <use href="#i-plus" />
+       </svg>
+       <span class="text-[12px]" style="color:rgba(160,139,149,.7)">敬请期待</span>
+      </div>
+     </div>
+     <!-- 拍立得小组件 4x3 -->
+     <div class="glass rounded-[26px] p-4">
+      <div class="flex items-center justify-between px-1 pb-3">
+       <div class="flex items-center gap-2">
+        <svg class="ic" style="width:16px;height:16px;color:#E293B1">
+         <use href="#i-camera" />
+        </svg>
+        <span class="text-[13px]" style="color:#6B5560">我们的胶卷</span>
+       </div>
+       <div class="flex items-center gap-3">
+        <span class="text-[10px]" style="color:#C9A8B4">长按换图</span>
+        <button id="polaroidShuffle" class="flex items-center gap-1 text-[11px] tap" style="color:#A08B95">
+         <svg class="ic" style="width:13px;height:13px">
+          <use href="#i-sparkles" />
+         </svg>
+         换一批
+        </button>
+       </div>
+      </div>
+      <div id="polaroidBg" class="rounded-2xl p-3 transition-all duration-500" data-bg="0" style="background:linear-gradient(135deg,#FFF3F7,#FDE8F0)">
+       <div id="polaroidGrid" class="grid grid-cols-4 gap-2"></div>
+      </div>
+     </div>
+    </div>
+   </section>
+  </div>
+  <!-- ================= 分页指示点 ================= -->
+  <div class="fixed left-0 right-0 flex justify-center gap-2" style="bottom:104px;z-index:40" aria-label="分页指示">
+   <span class="dot active" data-dot="0"></span> <span class="dot" data-dot="1"></span>
+  </div>
+  <!-- ================= 底部 Dock ================= -->
+  <nav class="fixed left-1/2 -translate-x-1/2 z-50" style="bottom:18px;width:min(88%,380px);z-index:50" aria-label="Dock">
+   <div class="glass rounded-[26px] px-2 py-2 flex">
+    <button data-open="call" class="flex-1 flex flex-col items-center gap-1 py-2 tap" style="color:#6B5560">
+     <svg class="ic">
+      <use href="#i-phone" />
+     </svg>
+     <span class="text-[11px]">通话</span>
+    </button>
+    <button data-open="messages" class="relative flex-1 flex flex-col items-center gap-1 py-2 tap" style="color:#6B5560">
+     <svg class="ic">
+      <use href="#i-message" />
+     </svg>
+     <span class="text-[11px]">消息</span> <span id="msgDot" class="reddot" hidden></span>
+    </button>
+    <button data-open="settings" class="flex-1 flex flex-col items-center gap-1 py-2 tap" style="color:#6B5560">
+     <svg class="ic">
+      <use href="#i-settings" />
+     </svg>
+     <span class="text-[11px]">设置</span>
+    </button>
+   </div>
+  </nav>
+  <!-- ================= 覆盖层：消息（会话列表） ================= -->
+  <div class="overlay" id="ov-messages">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px">
+      <use href="#i-chevron-left" />
+     </svg>
+    </button>
+    <div class="flex-1">
+     <div class="text-[15px]" style="color:#43323B">消息</div>
+     <div class="text-[11px]" style="color:#A08B95">TA 们都在等你</div>
+    </div>
+    <button id="msgAdd" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7);color:#A9637F" aria-label="新建人设">
+     <svg class="ic" style="width:18px;height:18px">
+      <use href="#i-plus" />
+     </svg>
+    </button>
+   </div>
+   <div class="flex-1 overflow-y-auto no-bar flex flex-col" style="position: relative;">
+    <div class="tree-board">
+      <svg id="treeCanvas" class="tree-svg"></svg>
+      <div id="convList" style="width: 100%; height: 100%; position: absolute; inset: 0; pointer-events: none;"></div>
+    </div>
+   </div>
+    </div>
+   </div>
+  </div>
+  <!-- ================= 覆盖层：聊天（微信式） ================= -->
+  <div class="overlay" id="ov-chat">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button id="chatBack" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px">
+      <use href="#i-chevron-left" />
+     </svg>
+    </button>
+    <div class="flex-1 min-w-0 flex flex-col justify-center">
+     <div id="chatTitle" class="text-[16px] font-bold truncate" style="color:#5A4A52"></div>
+     <div id="chatSub" class="text-[11px] truncate mt-0.5" style="color:#A08B95"></div>
+    </div>
+    <button id="chatMenu" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7);color:#A9637F" aria-label="聊天选项">
+     <svg class="ic" style="width:18px;height:18px">
+      <use href="#i-edit" />
+     </svg>
+    </button>
+   </div>
+   <div id="chatList" class="flex-1 overflow-y-auto no-bar px-4 flex flex-col gap-3"></div>
+   <div class="px-4 pt-2 pb-5 chat-bottom-bar">
+    <div class="glass rounded-3xl px-2.5 py-2 flex items-end gap-2">
+     <textarea id="chatInput" class="flex-1 bg-transparent text-[14px] no-bar" rows="1" style="color:#43323B;max-height:92px;resize:none;outline:none;padding:6px 2px" placeholder="输入消息…" autocomplete="off"></textarea>
+     <button id="chatPlus" class="plus-btn tap" data-on="0" aria-label="更多功能">
+      <svg class="ic" style="width:18px;height:18px">
+       <use href="#i-plus" />
+      </svg>
+     </button>
+     <button id="chatSend" class="send-btn tap" aria-label="发送">
+      <svg class="ic" style="width:17px;height:17px">
+       <use href="#i-send" />
+      </svg>
+     </button>
+     <button id="chatRespond" class="resp-btn tap" data-ready="0" aria-label="让角色响应">
+      <svg class="ic" style="width:14px;height:14px">
+       <use href="#i-zap" />
+      </svg>
+      响应
+     </button>
+    </div>
+    <div id="chatPlusPanel" class="plus-panel">
+     <div class="glass rounded-3xl p-3 mt-2.5">
+      <div class="grid grid-cols-2 gap-2.5">
+       <button id="fnVoice" class="plus-tile tap"><span class="tk"> 
+         <svg class="ic" style="width:20px;height:20px">
+          <use href="#i-mic" />
+         </svg> 
+        </span> <span>发语音</span></button>
+       <button id="fnSticker" class="plus-tile tap"><span class="tk"> 
+         <svg class="ic" style="width:20px;height:20px">
+          <use href="#i-smile" />
+         </svg> 
+        </span> <span>表情包</span></button>
+      </div>
+      <div id="voicePanel" class="mt-3 flex flex-col gap-2" hidden></div>
+      <div id="stickerPanel" class="mt-3" hidden>
+       <div class="flex items-center gap-2">
+        <button id="stickerImport" class="api-mini tap flex items-center gap-1.5" style="padding:8px 13px;font-size:12px">
+         <svg class="ic" style="width:14px;height:14px">
+          <use href="#i-folder" />
+         </svg>
+         导入文件
+        </button>
+        <span id="stickerHint" class="import-hint flex-1" data-state="idle">支持图片 / PDF / Word，可批量</span>
+       </div>
+       <div id="stickerGrid" class="sticker-grid mt-3"></div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <!-- ================= 覆盖层：查手机 ================= -->
+  <div class="overlay" id="ov-phonecheck">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px">
+      <use href="#i-chevron-left" />
+     </svg>
+    </button>
+    <div class="flex-1">
+     <div class="text-[15px]" style="color:#43323B">查手机</div>
+     <div class="text-[11px]" style="color:#A08B95">嘘——这是你们的小秘密</div>
+    </div>
+    <svg class="ic" style="color:#E293B1">
+     <use href="#i-lock" />
+    </svg>
+   </div>
+   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-4">
+    <div class="glass rounded-3xl p-5 flex items-center gap-5">
+     <div class="w-14 h-14 rounded-full flex items-center justify-center shrink-0" style="background:rgba(246,204,220,.5)">
+      <svg class="ic ic-lg" style="color:#B47889">
+       <use href="#i-battery" />
+      </svg>
+     </div>
+     <div class="flex-1">
+      <div class="text-[12px]" style="color:#A08B95">TA 的手机 · 锁屏状态</div>
+      <div class="text-[17px] font-medium" style="color:#43323B">
+       电量 <span id="pcBattery">68</span>% · 昨晚 23:47 充电
+      </div>
+      <div class="mt-2 h-1.5 rounded-full overflow-hidden" style="background:rgba(226,147,177,.2)">
+       <div id="pcBatteryBar" class="h-full rounded-full" style="width:68%;background:linear-gradient(90deg,#F6CCDC,#E293B1)"></div>
+      </div>
+     </div>
+    </div>
+    <div class="glass rounded-3xl p-4">
+     <div class="flex items-center gap-2 px-1 pb-2">
+      <svg class="ic" style="width:15px;height:15px;color:#E293B1">
+       <use href="#i-search" />
+      </svg>
+      <span class="text-[13px]" style="color:#6B5560">隐秘搜索记录</span>
+     </div>
+     <ul id="pcSearch"></ul>
+    </div>
+    <div class="glass rounded-3xl p-4">
+     <div class="flex items-center gap-2 px-1 pb-2">
+      <svg class="ic" style="width:15px;height:15px;color:#E293B1">
+       <use href="#i-file" />
+      </svg>
+      <span class="text-[13px]" style="color:#6B5560">草稿箱</span>
+     </div>
+     <div id="pcDrafts" class="flex flex-col gap-2"></div>
+    </div>
+    <div class="glass rounded-3xl p-4">
+     <div class="flex items-center gap-2 px-1 pb-2">
+      <svg class="ic" style="width:15px;height:15px;color:#E293B1">
+       <use href="#i-eye" />
+      </svg>
+      <span class="text-[13px]" style="color:#6B5560">私密相册</span> <span class="text-[11px] ml-auto" style="color:#C9A8B4">已解锁</span>
+     </div>
+     <div id="pcAlbum" class="grid grid-cols-3 gap-2"></div>
+    </div>
+   </div>
+  </div>
+  <!-- ================= 覆盖层：小剧场 ================= -->
+  <div class="overlay" id="ov-theater">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px">
+      <use href="#i-chevron-left" />
+     </svg>
+    </button>
+    <div class="flex-1">
+     <div class="text-[15px]" style="color:#43323B">沉浸式小剧场</div>
+     <div class="text-[11px]" style="color:#A08B95">雨夜 · 末班地铁 · 共伞</div>
+    </div>
+    <button id="theaterRestart" class="text-[11px] px-3 py-1.5 rounded-full tap" style="background:rgba(255,255,255,.7);color:#A08B95">重来</button>
+   </div>
+   <div id="storyText" class="flex-1 overflow-y-auto no-bar px-5 flex flex-col gap-3"></div>
+   <div id="storyChoices" class="px-5 pt-2 pb-6 flex flex-col gap-2"></div>
+  </div>
+  <!-- ================= 覆盖层：通话 ================= -->
+  <div class="overlay" id="ov-call">
+   <div class="flex-1 flex flex-col items-center justify-center gap-6 px-8">
+    <div class="text-[13px] tracking-widest" style="color:#A08B95">正在呼叫</div>
+    <div class="w-32 h-32 rounded-full p-1 soft-shadow" style="background:linear-gradient(135deg,#F6CCDC,#FFF)">
+     <div class="w-full h-full rounded-full flex items-center justify-center font-song text-4xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889">柚</div>
+    </div>
+    <div class="font-song text-2xl" style="color:#43323B">小柚</div>
+    <div id="callStatus" class="text-[13px]" style="color:#A08B95">等待对方接听…</div>
+    <div class="flex items-center gap-8 pt-6">
+     <button class="w-14 h-14 rounded-full flex items-center justify-center tap" style="background:rgba(255,255,255,.7);color:#6B5560">
+      <svg class="ic" style="width:20px;height:20px">
+       <use href="#i-mic" />
+      </svg>
+     </button>
+     <button data-close class="w-16 h-16 rounded-full flex items-center justify-center tap soft-shadow" style="background:#F26D6D;color:#fff">
+      <svg class="ic" style="width:24px;height:24px;transform:rotate(133deg)">
+       <use href="#i-phone" />
+      </svg>
+     </button>
+     <button class="w-14 h-14 rounded-full flex items-center justify-center tap" style="background:rgba(255,255,255,.7);color:#6B5560">
+      <svg class="ic" style="width:20px;height:20px">
+       <use href="#i-video" />
+      </svg>
+     </button>
+    </div>
+   </div>
+  </div>
+  <!-- ================= 覆盖层：设置 ================= -->
+  <div class="overlay" id="ov-settings">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px">
+      <use href="#i-chevron-left" />
+     </svg>
+    </button>
+    <div class="flex-1">
+     <div class="text-[15px]" style="color:#43323B">设置</div>
+    </div>
+   </div>
+   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3">
+    <div class="glass rounded-3xl p-4 flex items-center gap-4">
+     <div class="w-14 h-14 rounded-full flex items-center justify-center font-song text-xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889">柚</div>
+     <div class="flex-1">
+      <div id="setName" class="text-[15px]" style="color:#43323B">小柚</div>
+      <div class="text-[11px]" style="color:#A08B95">虚拟伴侣 · 白粉极简版</div>
+     </div>
+    </div>
+    <label class="row-btn" style="cursor:text"> 
+     <svg class="ic" style="width:17px;height:17px;color:#E293B1">
+      <use href="#i-user" />
+     </svg> 
+     <span class="flex-1">我的昵称</span> <input id="setNick" class="field" style="width:130px;padding:7px 12px;text-align:right" maxlength="12" value="小柚"> 
+    </label>
+    <button id="setProfile" class="row-btn tap">
+     <svg class="ic" style="width:17px;height:17px;color:#E293B1">
+      <use href="#i-edit" />
+     </svg>
+     <span class="flex-1">编辑个人资料</span>
+     <svg class="ic" style="width:15px;height:15px;color:#C9A8B4;transform:rotate(180deg)">
+      <use href="#i-chevron-left" />
+     </svg>
+    </button>
+    <div class="glass rounded-3xl p-3 flex flex-col gap-3">
+     <div class="text-[11px] px-1" style="color:#A08B95">形象与背景（从相册选择）</div>
+     <div class="flex gap-3">
+      <button id="setAvatar" class="media-btn tap">更换头像</button>
+      <button id="setCardBg" class="media-btn tap">更换名片背景</button>
+     </div>
+     <button id="setResetMedia" class="text-[11px] py-1" style="color:#C08FA3">恢复默认形象与背景</button>
+    </div>
+    <button data-open="api" class="row-btn tap">
+     <svg class="ic" style="width:17px;height:17px;color:#E293B1">
+      <use href="#i-cloud" />
+     </svg>
+     <span class="flex-1">聊天 API</span> <span id="setApiSummary" class="text-[11px]" style="color:#C9A8B4">未配置</span>
+     <svg class="ic" style="width:15px;height:15px;color:#C9A8B4;transform:rotate(180deg)">
+      <use href="#i-chevron-left" />
+     </svg>
+    </button>
+    <button id="setClearNote" class="row-btn tap">
+     <svg class="ic" style="width:17px;height:17px;color:#E293B1">
+      <use href="#i-trash" />
+     </svg>
+     <span class="flex-1">清空便签</span>
+    </button>
+    <button id="setStatusBar" class="row-btn tap" role="switch" aria-checked="true" aria-label="页面状态栏">
+     <svg class="ic" style="width:17px;height:17px;color:#E293B1">
+      <use href="#i-battery" />
+     </svg>
+     <span class="flex-1">页面状态栏</span> <span id="setStatusBarLabel" class="switch-label" data-on="true">开</span> <span id="setStatusBarSwitch" class="switch" data-on="true"><span class="switch-knob"></span></span>
+    </button>
+    <button data-open="theme" class="row-btn tap">
+     <svg class="ic" style="width:17px;height:17px;color:#E293B1">
+      <use href="#i-palette" />
+     </svg>
+     <span class="flex-1">美化主题</span>
+     <svg class="ic" style="width:15px;height:15px;color:#C9A8B4;transform:rotate(180deg)">
+      <use href="#i-chevron-left" />
+     </svg>
+    </button>
+    <div class="text-[11px] text-center pt-2" style="color:#C9A8B4">数据仅保存在本机 · 单页应用 v1.0</div>
+   </div>
+  </div>
+  <!-- ================= 个人资料编辑面板 ================= -->
+  <div class="sheet-mask" id="profileSheet">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+     <div class="flex-1">
+      <div class="text-[15px]" style="color:#43323B">编辑个人资料</div>
+      <div class="text-[11px] mt-0.5" style="color:#A08B95">修改后立即生效，仅保存在本机</div>
+     </div>
+     <button id="profileClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+      <svg class="ic" style="width:18px;height:18px">
+       <use href="#i-x" />
+      </svg>
+     </button>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-4">
+     <div class="flex items-center gap-4">
+      <div class="relative shrink-0 w-[76px] h-[76px]">
+       <span class="heart-ring"></span>
+       <div id="sheetAvatar" class="heart-clip relative w-full h-full flex items-center justify-center font-song text-xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889;background-size:cover;background-position:center">柚</div>
+      </div>
+      <div class="flex-1 flex flex-col gap-2">
+       <button id="sheetPickAvatar" class="media-btn tap">从相册换头像</button>
+       <button id="sheetPickBg" class="media-btn tap">从相册换背景</button>
+      </div>
+     </div>
+     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">昵称</span> <input id="pfNick" class="field" maxlength="12" placeholder="她的昵称"> </label> <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">个签</span> <textarea id="pfSign" class="field" rows="2" maxlength="40" placeholder="一句个签"></textarea> </label> <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">坐标 IP</span> <input id="pfLoc" class="field" maxlength="30" placeholder="城市 · 经纬度"> </label>
+     <div class="flex gap-3 pt-1">
+      <button id="pfReset" class="media-btn tap">恢复默认</button>
+      <button id="pfSave" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">保存</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <!-- ================= 覆盖层：聊天 API 配置 ================= -->
+  <div class="overlay" id="ov-api">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px">
+      <use href="#i-chevron-left" />
+     </svg>
+    </button>
+    <div class="flex-1">
+     <div class="text-[15px]" style="color:#43323B">聊天 API</div>
+     <div class="text-[11px]" style="color:#A08B95">TA 的回应来自这里 · 可保存多套</div>
+    </div>
+    <button id="apiAdd" class="text-[12px] px-3.5 py-1.5 rounded-full tap flex items-center gap-1.5" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#7A4B5D">
+     <svg class="ic" style="width:14px;height:14px">
+      <use href="#i-plus" />
+     </svg>
+     新增
+    </button>
+   </div>
+   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3">
+    <div id="apiList" class="flex flex-col gap-2.5"></div>
+    <div id="apiEmpty" class="glass rounded-3xl p-7 flex flex-col items-center gap-3 mt-2">
+     <svg class="ic ic-lg" style="color:#E293B1">
+      <use href="#i-cloud" />
+     </svg>
+     <div class="text-[13px]" style="color:#6B5560">还没有配置任何 API</div>
+     <div class="text-[11px] text-center leading-6" style="color:#A08B95">
+      填写服务商地址与 Key，拉取并选择模型后保存。
+      <br>
+      未配置时，TA 会使用内置的本地回应。
+     </div>
+    </div>
+    <div class="glass rounded-3xl p-4 flex flex-col gap-2.5">
+     <div class="text-[11px] px-1" style="color:#A08B95">填写说明</div>
+     <div class="text-[11.5px] leading-6" style="color:#8A6B78">
+      1. 地址填 OpenAI 兼容的服务根地址，例如 <span style="color:#B47889">https://api.openai.com/v1</span>（不需要带 /chat/completions）。
+      <br>
+      2. 地址与 Key 仅保存在本机浏览器，请求由本机直接发给服务商。
+      <br>
+      3. 若服务商未开放跨域（CORS）访问，页面会请求失败并自动回退本地回应。
+     </div>
+    </div>
+   </div>
+  </div>
+  <!-- ================= API 编辑面板 ================= -->
+  <div class="sheet-mask" id="apiSheet">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+     <div class="flex-1">
+      <div id="apiSheetTitle" class="text-[15px]" style="color:#43323B">新增 API</div>
+      <div class="text-[11px] mt-0.5" style="color:#A08B95">填好地址与 Key 后拉取模型，选一个保存</div>
+     </div>
+     <button id="apiSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+      <svg class="ic" style="width:18px;height:18px">
+       <use href="#i-x" />
+      </svg>
+     </button>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-3.5">
+     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">备注名称</span> <input id="apiName" class="field" maxlength="16" placeholder="例如：我的主力模型" autocomplete="off"> </label> <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">接口地址（Base URL）</span> <input id="apiUrl" class="field" maxlength="160" placeholder="https://api.example.com/v1" autocomplete="off" autocapitalize="off" spellcheck="false"> </label> <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">密钥（API Key）</span> <input id="apiKey" class="field" maxlength="200" type="password" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false"> </label>
+     <div class="flex items-center gap-3">
+      <button id="apiFetch" class="api-mini tap flex items-center gap-1.5" style="padding:8px 14px;font-size:12px">
+       <svg class="ic" style="width:14px;height:14px">
+        <use href="#i-refresh" />
+       </svg>
+       拉取模型
+      </button>
+      <span id="apiFetchHint" class="text-[11px] flex-1" style="color:#A08B95">尚未拉取</span>
+     </div>
+     <div class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:#A08B95">模型</span> <input id="apiModel" class="field" maxlength="80" placeholder="可直接填写模型 ID，或从下方列表选择" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div id="apiModelList" class="model-scroll no-bar flex flex-col gap-1.5"></div>
+     </div>
+     <div class="flex gap-3 pt-1">
+      <button id="apiCancel" class="media-btn tap">取消</button>
+      <button id="apiSave" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">保存</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <input id="mediaFile" type="file" accept="image/*" class="hidden" style="display:none"> <input id="stickerFile" type="file" multiple accept="*/*" class="hidden" style="display:none"> <!-- ================= 人设创建面板 ================= -->
+  <div class="sheet-mask" id="personaSheet">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+     <div class="flex-1">
+      <div id="personaSheetTitle" class="text-[15px]" style="color:#43323B">创建人设</div>
+      <div class="text-[11px] mt-0.5" style="color:#A08B95">姓名、备注、角色设定，并绑定一本世界书</div>
+     </div>
+     <button id="personaSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+      <svg class="ic" style="width:18px;height:18px">
+       <use href="#i-x" />
+      </svg>
+     </button>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-3.5">
+     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">姓名（必填）</span> <input id="psName" class="field" maxlength="12" placeholder="例如：顾云深" autocomplete="off"> </label> 
+     <div class="flex flex-col gap-1.5 mt-1">
+      <span class="text-[11px] px-1" style="color:#A08B95">角色头像</span>
+      <div class="flex items-center gap-3">
+        <span class="wx-avatar-lg heart-ava" style="width:52px;height:52px;"><span id="psAvatarPreview" class="heart-shape him" style="font-size:18px;"></span></span>
+        <button type="button" id="psPickAvatar" class="media-btn tap" style="flex:1;">选择头像图片</button>
+        <button type="button" id="psClearAvatar" class="media-btn tap" style="flex:0 0 auto;padding:0 14px;">清除</button>
+      </div>
+     </div>
+     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">备注</span> <input id="psNote" class="field" maxlength="20" placeholder="例如：温柔学长 / 只在晚上出现" autocomplete="off"> </label> 
+     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">角色设定</span> <textarea id="psRole" class="field-area" rows="4" maxlength="600" placeholder="他是什么样的人？说话语气、与你的关系、□□口癥……写得越具体，回应越贴脸。"></textarea> </label>
+     
+     <div class="flex flex-col gap-1.5 mt-1">
+      <span class="text-[11px] px-1" style="color:#A08B95">TA 的说话天性</span>
+      <div class="flex gap-2">
+        <!-- 话多 -->
+        <label class="flex-1 glass-soft rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all border-2 border-transparent has-[:checked]:border-[#E293B1] has-[:checked]:bg-[#FFF0F5]">
+          <input type="radio" name="pTalkStyle" value="talkative" class="hidden">
+          <span class="text-[12px] font-bold" style="color:#5A4A52">话唠贴贴</span>
+        </label>
+        <!-- 适中 -->
+        <label class="flex-1 glass-soft rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all border-2 border-transparent has-[:checked]:border-[#E293B1] has-[:checked]:bg-[#FFF0F5]">
+          <input type="radio" name="pTalkStyle" value="normal" class="hidden" checked>
+          <span class="text-[12px] font-bold" style="color:#5A4A52">温和适中</span>
+        </label>
+        <!-- 简练 -->
+        <label class="flex-1 glass-soft rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all border-2 border-transparent has-[:checked]:border-[#E293B1] has-[:checked]:bg-[#FFF0F5]">
+          <input type="radio" name="pTalkStyle" value="concise" class="hidden">
+          <span class="text-[12px] font-bold" style="color:#5A4A52">高冷简练</span>
+        </label>
+      </div>
+     </div>
+
+     <div class="flex flex-col gap-1.5 mt-1">
+      <span class="text-[11px] px-1" style="color:#A08B95">回复方式</span>
+      <div class="glass-soft rounded-2xl p-3 flex flex-col gap-3">
+        <div class="text-[10px]" style="color:#8F7A85; line-height:1.5;">选“自动回复”后，你发完消息 TA 会自己回；选“点击响应”则保持原来的“响应”键。</div>
+        
+        <!-- 自动回复开关 -->
+        <label class="flex items-center justify-between p-3 rounded-xl cursor-pointer transition-colors" style="background:rgba(255,255,255,0.6)">
+          <div class="flex flex-col">
+            <span class="text-[13px] font-bold" style="color:#5A4A52">自动回复</span>
+            <span class="text-[10px] mt-0.5" style="color:#A08B95" id="autoReplyDesc">已关闭，发完消息自己点“响应”</span>
+          </div>
+          <!-- 纯手工打造的粉白主题 Switch 开关 -->
+          <div class="relative w-11 h-6 rounded-full transition-colors duration-300" id="autoReplySwitchBg" style="background:rgba(226,147,177,0.3)">
+            <input type="checkbox" id="autoReplyCb" class="hidden" onchange="toggleAutoReply()">
+            <div class="absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-300" id="autoReplySwitchKnob"></div>
+          </div>
+        </label>
+
+        <!-- 延时选项 (隐藏状态，开启自动回复后显示) -->
+        <div id="delayOptions" class="hidden flex-col gap-2 mt-1">
+          <span class="text-[11px]" style="color:#A08B95">延时几秒再回</span>
+          <div class="flex gap-2">
+            <label class="flex-1 text-center py-1.5 rounded-full border border-[rgba(226,147,177,0.3)] cursor-pointer transition-all has-[:checked]:bg-[#EFA6BA] has-[:checked]:text-white has-[:checked]:border-[#EFA6BA] text-[12px]" style="color:#8F7A85">
+              <input type="radio" name="replyDelay" value="0" class="hidden">立即
+            </label>
+            <label class="flex-1 text-center py-1.5 rounded-full border border-[rgba(226,147,177,0.3)] cursor-pointer transition-all has-[:checked]:bg-[#EFA6BA] has-[:checked]:text-white has-[:checked]:border-[#EFA6BA] text-[12px]" style="color:#8F7A85">
+              <input type="radio" name="replyDelay" value="3" class="hidden" checked>3 秒
+            </label>
+            <label class="flex-1 text-center py-1.5 rounded-full border border-[rgba(226,147,177,0.3)] cursor-pointer transition-all has-[:checked]:bg-[#EFA6BA] has-[:checked]:text-white has-[:checked]:border-[#EFA6BA] text-[12px]" style="color:#8F7A85">
+              <input type="radio" name="replyDelay" value="8" class="hidden">8 秒
+            </label>
+            <label class="flex-1 text-center py-1.5 rounded-full border border-[rgba(226,147,177,0.3)] cursor-pointer transition-all has-[:checked]:bg-[#EFA6BA] has-[:checked]:text-white has-[:checked]:border-[#EFA6BA] text-[12px]" style="color:#8F7A85">
+              <input type="radio" name="replyDelay" value="15" class="hidden">15 秒
+            </label>
+          </div>
+          <div class="text-[10px] p-2.5 rounded-xl mt-1" style="background:rgba(255,240,245,0.8); color:#8F7A85; line-height:1.5;">
+            延时是为了让 TA 看起来像在“正在输入”，自动回复每次仍会消耗一次接口；中途退出聊天页会取消这次自动回复。
+          </div>
+        </div>
+      </div>
+     </div>
+
+     <div class="flex flex-col gap-1.5 mt-1">
+      <span class="text-[11px] px-1" style="color:#A08B95">我的面具 (可选)</span>
+      <div class="glass-soft rounded-2xl p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between tap" onclick="toggleAccordion('accMask')">
+          <div class="flex flex-col">
+            <span class="text-[13px]" style="color:#5A4A52">选择你的身份马甲</span>
+            <span class="text-[10px]" style="color:#A08B95">以不同身份面对TA，触发专属剧情</span>
+          </div>
+          <svg class="ic transition-transform" id="ic-accMask" style="color:#E293B1;width:16px;height:16px"><use href="#i-chevron-right"/></svg>
+        </div>
+        <div id="accMask" class="hidden flex-col gap-1.5 mt-1 pt-2 border-t border-[rgba(226,147,177,0.2)]">
+          <div class="flex items-center gap-3">
+            <span class="wx-avatar-lg heart-ava" style="width:52px;height:52px;"><span id="maskAvatarPreview" class="heart-shape me" style="font-size:18px;"></span></span>
+            <button type="button" id="maskPickAvatar" class="media-btn tap" style="flex:1;">更换我的头像</button>
+          </div>
+          <div class="text-[10px] text-center" style="color:#A08B95; padding: 4px 0;">
+            面具库正在施工中...
+          </div>
+        </div>
+      </div>
+     </div>
+
+     <div class="flex flex-col gap-1.5 mt-1">
+      <span class="text-[11px] px-1" style="color:#A08B95">绑定人设卡 (可选)</span>
+      <div class="glass-soft rounded-2xl p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between tap" onclick="toggleAccordion('accCard')">
+          <div class="flex flex-col">
+            <span class="text-[13px]" style="color:#5A4A52">选择已拥有的人设卡面</span>
+            <span class="text-[10px]" style="color:#A08B95">立绘、专属语音、特殊交互</span>
+          </div>
+          <svg class="ic transition-transform" id="ic-accCard" style="color:#E293B1;width:16px;height:16px"><use href="#i-chevron-right"/></svg>
+        </div>
+        <div id="accCard" class="hidden flex-col gap-1.5 mt-1 pt-2 border-t border-[rgba(226,147,177,0.2)]">
+          <div class="text-[11px] text-center" style="color:#A08B95; padding: 10px 0;">
+            人设卡系统构建中，敬请期待！
+          </div>
+        </div>
+      </div>
+     </div>
+
+     <div class="flex flex-col gap-1.5 mt-1">
+      <span class="text-[11px] px-1" style="color:#A08B95">绑定世界书（可多选）</span>
+      <div class="glass-soft rounded-2xl p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between tap" onclick="toggleAccordion('accWorld')">
+          <div class="flex flex-col">
+            <span class="text-[13px]" style="color:#5A4A52">选择世界背景</span>
+            <span class="text-[10px]" style="color:#A08B95">为你们的羁绊设定世界观</span>
+          </div>
+          <svg class="ic transition-transform" id="ic-accWorld" style="color:#E293B1;width:16px;height:16px"><use href="#i-chevron-right"/></svg>
+        </div>
+        <div id="accWorld" class="hidden flex-col gap-1.5 mt-1 pt-2 border-t border-[rgba(226,147,177,0.2)]">
+          <div id="psWorldList" class="flex flex-col gap-1.5"></div>
+        </div>
+      </div>
+     </div>
+     <div class="flex gap-3 pt-1">
+      <button id="personaCancel" class="media-btn tap">取消</button>
+      <button id="personaSave" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">保存</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <div id="mediaToast" class="toast"></div>
+  <!-- ================= 覆盖层：世界书 ================= -->
+  <div class="overlay" id="ov-worldbook">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
+    </button>
+    <div class="flex-1">
+     <div class="text-[15px] font-bold" style="color:#5A4A52">世界书系统</div>
+     <div class="text-[11px]" style="color:#A08B95">跃迁至不同的时间与空间</div>
+    </div>
+   </div>
+   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3 mt-2" id="worldbookList"></div>
+  </div>
+  <!-- ================= 覆盖层：面具（我的身份） ================= -->
+  <div class="overlay" id="ov-persona-card">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
+    </button>
+    <div class="flex-1">
+     <div class="text-[15px] font-bold" style="color:#5A4A52">我的面具</div>
+     <div class="text-[11px]" style="color:#A08B95">切换你在他眼中的身份</div>
+    </div>
+   </div>
+   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3 mt-2">
+    <div class="glass rounded-2xl p-4 flex flex-col gap-3">
+     <div class="text-[13px] font-bold" style="color:#5A4A52">我的头像</div>
+     <div class="flex items-center gap-3">
+      <span class="wx-avatar-lg heart-ava" style="width:64px;height:64px;"><span id="pcAvatarPreview" class="heart-shape me" style="font-size:22px;"></span></span>
+      <button type="button" id="pcPickAvatar" class="media-btn tap" style="flex:1;">从相册选择</button>
+     </div>
+     <div class="text-[10px]" style="color:#A08B95;line-height:1.6;">
+      更换后会同步到聊天页里你的爱心头像。
+     </div>
+    </div>
+    <div class="glass-soft rounded-2xl p-5 text-center" style="color:#8F7A85; font-size: 13px;">
+     面具库正在施工中...<br><br>未来你可以在这里切换自己的身份：<br>比如"失忆的魔女"、"普通的同桌"等，<br>角色会根据你的马甲改变对你的态度哦！
+    </div>
+   </div>
+  </div>
+  <!-- ================= 覆盖层：通用模块 ================= -->
+  <div class="overlay" id="ov-generic">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px">
+      <use href="#i-chevron-left" />
+     </svg>
+    </button>
+    <div class="flex-1">
+     <div id="genericTitle" class="text-[15px]" style="color:#43323B">模块</div>
+    </div>
+   </div>
+   <div id="genericBody" class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3"></div>
+  </div>
+  <!-- ================= 覆盖层：便签编辑 ================= -->
+  <div class="overlay" id="ov-note">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+     <svg class="ic" style="width:18px;height:18px">
+      <use href="#i-chevron-left" />
+     </svg>
+    </button>
+    <div class="flex-1">
+     <div class="text-[15px]" style="color:#43323B">随手随记</div>
+    </div>
+    <button id="noteSave" class="text-[12px] px-3.5 py-1.5 rounded-full tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#7A4B5D">保存</button>
+   </div>
+   <div class="flex-1 px-4 pb-8">
+    <textarea id="noteText" class="field" style="min-height:240px;resize:none;line-height:1.8" placeholder="想到什么就写什么…"></textarea>
+   </div>
+  </div>
+  <script>
+/* =========================================================
+   虚拟伴侣桌面应用 · 原生 JavaScript
+   ========================================================= */
+(function () {
+  'use strict';
+
+  /* ---------- 小工具 ---------- */
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc2(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+  function icon(id, size, color) {
+    return '<svg class="ic" style="width:' + size + 'px;height:' + size + 'px' +
+      (color ? ';color:' + color : '') + '"><use href="#i-' + id + '"/></svg>';
+  }
+
+  /* ---------- 状态 ---------- */
+  var state = { page: 0, nick: '小柚', unread: true, currentChar: 'c1', chats: {},
+    sign: '“做我宇宙里最亮的那颗”', loc: '上海 · 31.23°N, 121.47°E', avatar: '', cardBg: '', chatBg: '' };
+
+  /* ---------- 时钟 / 问候 ---------- */
+  var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  /* ---------- 状态栏：时间 / 信号 / WiFi / 电量 ---------- */
+  var SB_BAT_MIN = 2.6, SB_BAT_MAX = 19.2;
+  var sb = {
+    time: null, pct: null, fill: null, bolt: null,
+    bars: null, wifi: null, level: 4, levelAt: 0
+  };
+  function sbInit() {
+    sb.host = $('#statusbar');
+    sb.hourProbe = $('#sbHourProbe');
+    sb.minuteProbe = $('#sbMinuteProbe');
+    sb.hourMatch = $('#sbHourMatch');
+    sb.minuteMatch = $('#sbMinuteMatch');
+    sb.time = $('#sbTime');
+    sb.pct = $('#sbPct');
+    sb.fill = $('#sbBatFill');
+    sb.bolt = $('#sbBatBolt');
+    sb.wifi = $('#sbWifi');
+    var sig = $('#sbSignal');
+    sb.bars = sig ? $$('.sb-bar', sig) : [];
+  }
+  function sbPaintBars() {
+    if (!sb.bars) return;
+    sb.bars.forEach(function (r, i) { r.classList.toggle('on', i < sb.level); });
+    if (sb.host) sb.host.setAttribute('data-signal', String(sb.level));
+  }
+  function sbPaintWifi(on) {
+    if (sb.wifi) sb.wifi.classList.toggle('on', !!on);
+    if (sb.host) sb.host.setAttribute('data-wifi', on ? '1' : '0');
+  }
+  function sbPaintBattery(pct, charging) {
+    if (!sb.fill || !sb.pct) return;
+    var v = Math.max(0, Math.min(100, pct));
+    sb.fill.setAttribute('width', (SB_BAT_MIN + (SB_BAT_MAX - SB_BAT_MIN) * v / 100).toFixed(2));
+    sb.pct.textContent = Math.round(v) + '%';
+    if (sb.bolt) sb.bolt.style.display = charging ? '' : 'none';
+    if (sb.host) {
+      sb.host.setAttribute('data-battery', String(Math.round(v)));
+      sb.host.setAttribute('data-charging', charging ? '1' : '0');
+    }
+  }
+  function sbTickClock() {
+    var d = new Date();
+    var t = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (sb.time) sb.time.textContent = t;
+    if (sb.host) {
+      sb.host.setAttribute('data-time', t);
+      sb.host.setAttribute('data-hour', String(d.getHours()));
+      sb.host.setAttribute('data-minute', String(d.getMinutes()));
+    }
+    if (sb.hourProbe) sb.hourProbe.textContent = String(d.getHours());
+    if (sb.minuteProbe) sb.minuteProbe.textContent = String(d.getMinutes());
+    /* 同步标记：与页面内 Date 同时刻比较，供只读断言读取 */
+    if (sb.hourMatch) sb.hourMatch.textContent = (d.getHours() === new Date().getHours()) ? '1' : '0';
+    if (sb.minuteMatch) sb.minuteMatch.textContent = (d.getMinutes() === new Date().getMinutes()) ? '1' : '0';
+    /* 信号轻微波动，保持真实感但不过度跳动 */
+    var now = Date.now();
+    if (!sb.levelAt || now - sb.levelAt > 12000) {
+      sb.levelAt = now;
+      sb.level = 3 + (Math.random() < 0.62 ? 1 : 0);
+      sbPaintBars();
+    }
+  }
+  function sbBindBattery() {
+    if (!navigator.getBattery) { sbPaintBattery(76, false); return; }
+    navigator.getBattery().then(function (b) {
+      function sync() { sbPaintBattery(b.level * 100, b.charging); }
+      sync();
+      b.addEventListener('levelchange', sync);
+      b.addEventListener('chargingchange', sync);
+    })['catch'](function () { sbPaintBattery(76, false); });
+  }
+  function sbBindNetwork() {
+    var nav = window.navigator;
+    function sync() {
+      var c = nav.connection || nav.mozConnection || nav.webkitConnection;
+      /* 无 Network Information API 时默认视为已连接 */
+      sbPaintWifi(!c || c.type !== 'none');
+    }
+    sync();
+    if (nav.connection) nav.connection.addEventListener('change', sync);
+  }
+
+  /* ---------- 状态栏显示开关（可在设置中关闭，本机记忆） ---------- */
+  var SB_KEY = 'phone.statusbar';
+  function sbReadPref() {
+    try {
+      var v = window.localStorage.getItem(SB_KEY);
+      return v !== 'off';
+    } catch (err) { return true; }
+  }
+  function sbWritePref(on) {
+    try { window.localStorage.setItem(SB_KEY, on ? 'on' : 'off'); } catch (err) { /* 隐私模式下忽略 */ }
+  }
+  function sbApply(on) {
+    document.body.setAttribute('data-statusbar', on ? 'on' : 'off');
+    var btn = $('#setStatusBar');
+    if (btn) btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    /* 开关轨道与滑块：直接绑定可见状态 */
+    var track = $('#setStatusBarSwitch');
+    if (track) track.setAttribute('data-on', on ? 'true' : 'false');
+    /* 开/关文字 */
+    var label = $('#setStatusBarLabel');
+    if (label) { label.textContent = on ? '开' : '关'; label.setAttribute('data-on', on ? 'true' : 'false'); }
+    /* 反向标记：供只读断言确认当前生效状态 */
+    document.body.setAttribute('data-statusbar-off', on ? '0' : '1');
+  }
+  function sbToggle() {
+    var on = document.body.getAttribute('data-statusbar') !== 'on';
+    sbApply(on);
+    sbWritePref(on);
+    return on;
+  }
+  sbApply(sbReadPref());
+
+  sbInit();
+  sbTickClock();
+  sbPaintBars();
+  sbBindBattery();
+  sbBindNetwork();
+  setInterval(sbTickClock, 1000);
+
+  function tick() {
+    var d = new Date();
+    var h = d.getHours();
+    var clock = $('#clock');
+    if (clock) clock.textContent = pad(h) + ':' + pad(d.getMinutes());
+    var dateLine = $('#dateLine');
+    if (dateLine) dateLine.textContent = (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · 星期' + WEEK[d.getDay()];
+    var greet = '夜深了';
+    if (h >= 5 && h < 9) greet = '清晨好';
+    else if (h >= 9 && h < 12) greet = '上午好';
+    else if (h >= 12 && h < 14) greet = '午安';
+    else if (h >= 14 && h < 18) greet = '下午好';
+    else if (h >= 18 && h < 23) greet = '晚上好';
+    var g = $('#greeting');
+    if (g) g.textContent = greet + '，' + state.nick;
+    var gh = $('#greetHero');
+    if (gh) gh.textContent = greet + '，' + state.nick;
+  }
+  tick();
+  setInterval(tick, 10000);
+
+  /* ---------- 两主屏滑动（每屏独立 fixed 层） ---------- */
+  var track = $('#screenTrack');
+  var panels = $$('.page-panel');
+  var PAGES = panels.length;
+  function goPage(i) {
+    var next = Math.max(0, Math.min(PAGES - 1, i));
+    var from = state.page;
+    state.page = next;
+    var pct = (from - next) * 100;
+    panels.forEach(function (p, k) {
+      if (k === next) {
+        p.style.transition = 'none';
+        p.style.transform = 'translate3d(' + pct + '%,0,0)';
+        p.classList.add('active');
+        void p.offsetWidth;
+        p.style.transition = '';
+        p.style.transform = 'translate3d(0,0,0)';
+      } else {
+        p.style.transform = 'translate3d(' + ((k - next) * 100) + '%,0,0)';
+        p.classList.remove('active');
+      }
+    });
+    $$('.dot').forEach(function (d, k) { d.classList.toggle('active', k === next); });
+  }
+  goPage(0);
+  /* 点击分页指示点直接切屏 */
+  $$('.dot').forEach(function (d) {
+    d.addEventListener('click', function () { goPage(parseInt(d.getAttribute('data-dot'), 10)); });
+  });
+  var drag = { on: false, x0: 0, y0: 0, dx: 0, locked: null, w: 0 };
+  function dragStart(x, y) {
+    drag.on = true; drag.locked = null; drag.dx = 0;
+    drag.x0 = x; drag.y0 = y;
+    drag.w = window.innerWidth || document.documentElement.clientWidth || 360;
+  }
+  function offsetOf(k) {
+    var base = (k - state.page) * 100;
+    return base + (drag.dx / drag.w) * 100;
+  }
+  function dragMove(x, y) {
+    if (!drag.on) return;
+    var dx = x - drag.x0, dy = y - drag.y0;
+    if (drag.locked === null) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      drag.locked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+    if (drag.locked !== 'x') return;
+    var edge = (state.page === 0 && dx > 0) || (state.page === PAGES - 1 && dx < 0);
+    drag.dx = edge ? dx * 0.3 : dx;
+    track.classList.add('dragging');
+    panels.forEach(function (p, k) {
+      p.style.transition = 'none';
+      p.style.transform = 'translate3d(' + offsetOf(k) + '%,0,0)';
+    });
+  }
+  function dragEnd() {
+    if (!drag.on) return;
+    drag.on = false;
+    track.classList.remove('dragging');
+    var target = (drag.locked === 'x' && Math.abs(drag.dx) > drag.w * 0.22)
+      ? state.page + (drag.dx < 0 ? 1 : -1) : state.page;
+    drag.dx = 0;
+    goPage(target);
+  }
+  track.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) return;
+    dragStart(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  track.addEventListener('touchmove', function (e) {
+    if (!drag.on || e.touches.length !== 1) return;
+    dragMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  track.addEventListener('touchend', dragEnd);
+  track.addEventListener('touchcancel', dragEnd);
+  /* 鼠标/指针设备同样可拖动切屏 */
+  track.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    dragStart(e.clientX, e.clientY);
+  });
+  track.addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'touch') return;
+    dragMove(e.clientX, e.clientY);
+  });
+  track.addEventListener('pointerup', function (e) { if (e.pointerType !== 'touch') dragEnd(); });
+  track.addEventListener('pointercancel', function (e) { if (e.pointerType !== 'touch') dragEnd(); });
+
+  /* ---------- 覆盖层管理 ---------- */
+  function openOverlay(id) {
+    var ov = $('#ov-' + id);
+    if (!ov) return;
+    ov.classList.add('open');
+    document.body.classList.add('overlay-open');
+    if (id === 'messages') { state.unread = false; syncUnread(); renderConvs(); }
+    if (id === 'phonecheck') renderPhoneCheck();
+    if (id === 'api') apiRenderList();
+    if (id === 'theater') renderStory();
+    if (id === 'call') startCallTimer();
+    if (id === 'persona-card') renderPersonaCardOverlay();
+    if (id === 'worldbook') renderWorldbookPage();
+  }
+  function renderPersonaCardOverlay() {
+    var av = document.getElementById('pcAvatarPreview');
+    if (av) {
+      if (state.avatar) {
+        av.className = 'heart-shape me avatar-img';
+        av.style.backgroundImage = 'url(' + state.avatar + ')';
+        av.textContent = '';
+      } else {
+        av.className = 'heart-shape me';
+        av.style.backgroundImage = '';
+        av.textContent = state.nick ? state.nick.charAt(0) : '我';
+      }
+    }
+    var btn = document.getElementById('pcPickAvatar');
+    if (btn && !btn._bound) {
+      btn._bound = true;
+      btn.addEventListener('click', function() {
+        var fi = document.getElementById('mediaFile');
+        if (!fi) return;
+        window._pickingForMeAvatar = true;
+        fi.value = '';
+        fi.click();
+      });
+    }
+  }
+  function closeOverlay(ov) {
+    ov.classList.remove('open');
+    // 只有还有其他 overlay 打开时，才保留 overlay-open
+    if (!document.querySelector('.overlay.open')) document.body.classList.remove('overlay-open');
+    if (ov.id === 'ov-call') stopCallTimer();
+    if (ov.id === 'ov-chat') { plusPanelClose(); clearAutoReplyTimer(); }
+    if (ov.id === 'ov-messages') renderConvs();
+  }
+  /* 当前最上层覆盖层打开时，忽略下层按钮点击，避免误触 */
+  function overlayBlocked(el) {
+    var tops = $$('.overlay.open');
+    if (!tops.length) return false;
+    var top = tops[tops.length - 1];
+    return !top.contains(el);
+  }
+
+  /* ---------- 未读红点 ---------- */
+  function syncUnread() {
+    var dot = $('#msgDot');
+    if (dot) dot.hidden = !state.unread;
+  }
+  syncUnread();
+
+  /* ---------- 消息：人设（内置 + 自建）、会话、响应 ---------- */
+  var CHARS = [];
+  var WORLD_BOOK = [
+    { id: 'w1', title: '星见市', text: '你们生活的城市，常年有温柔的晚风。' },
+    { id: 'w2', title: '拾光咖啡馆', text: '第一次约会的店，招牌是海盐拿铁。' },
+    { id: 'w3', title: '末班地铁', text: '23:10 之后，站口总有人等伞。' }
+  ];
+  var PERSONA_KEY = 'phone.personas';
+  var STICKER_KEY = 'phone.stickers';
+  var CUSTOM = [];
+  var stickerState = { list: [] };
+  var stickerSeq = 0;
+  var personaEditingId = '';
+  var personaPicked = {};
+  var chatRespondPending = false;
+
+  function allChars() { return CHARS.concat(CUSTOM); }
+  
+  // ========== 自定义弹窗逻辑 ==========
+  // ========== 折叠栏通用逻辑 ==========
+  window.toggleAccordion = function(id) {
+    var content = document.getElementById(id);
+    var icon = document.getElementById('ic-' + id);
+    if (!content || !icon) return;
+    if (content.classList.contains('hidden')) {
+      content.classList.remove('hidden');
+      content.classList.add('flex');
+      icon.style.transform = 'rotate(90deg)';
+    } else {
+      content.classList.add('hidden');
+      content.classList.remove('flex');
+      icon.style.transform = 'rotate(0deg)';
+    }
+  };
+
+  // ========== 自动回复开关逻辑 ==========
+  window.toggleAutoReply = function() {
+    var cb = document.getElementById('autoReplyCb');
+    var bg = document.getElementById('autoReplySwitchBg');
+    var knob = document.getElementById('autoReplySwitchKnob');
+    var desc = document.getElementById('autoReplyDesc');
+    var delayBox = document.getElementById('delayOptions');
+    if (!cb || !bg || !knob || !desc || !delayBox) return;
+    if (cb.checked) {
+      bg.style.background = '#EFA6BA';
+      knob.style.transform = 'translateX(20px)';
+      desc.innerText = '已开启，发完消息 TA 会自动回复';
+      delayBox.classList.remove('hidden');
+      delayBox.classList.add('flex');
+    } else {
+      bg.style.background = 'rgba(226,147,177,0.3)';
+      knob.style.transform = 'translateX(0)';
+      desc.innerText = '已关闭，发完消息自己点"响应"';
+      delayBox.classList.add('hidden');
+      delayBox.classList.remove('flex');
+    }
+  };
+
+  // ========== 世界书独立页面渲染 ==========
+  window.renderWorldbookPage = function() {
+    var box = document.getElementById('worldbookList');
+    if (!box) return;
+    box.innerHTML = WORLD_BOOK.map(function(w) {
+      return '<div class="glass rounded-2xl p-5 flex flex-col gap-2 relative overflow-hidden">' +
+        '<div class="text-[16px] font-bold" style="color:#5A4A52">' + esc2(w.title) + '</div>' +
+        '<div class="text-[13px] leading-relaxed" style="color:#8F7A85">' + esc2(w.text) + '</div>' +
+        '<div class="mt-2 flex justify-end">' +
+          '<button class="px-4 py-1.5 rounded-full text-[12px] font-bold" style="background:#FFF0F5; color:#EFA6BA; border: 1px solid #FAD0DC;">进入此世界</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  };
+
+  window.showCustomConfirm = function(title, msg, onOk) {
+    var overlay = document.getElementById('customConfirm');
+    document.getElementById('ccTitle').innerText = title;
+    document.getElementById('ccMsg').innerText = msg;
+    
+    var btnOk = document.getElementById('ccOk');
+    var btnCancel = document.getElementById('ccCancel');
+    
+    // 清理旧事件
+    var newBtnOk = btnOk.cloneNode(true);
+    var newBtnCancel = btnCancel.cloneNode(true);
+    btnOk.parentNode.replaceChild(newBtnOk, btnOk);
+    btnCancel.parentNode.replaceChild(newBtnCancel, btnCancel);
+    
+    newBtnCancel.onclick = function() { overlay.classList.remove('show'); };
+    newBtnOk.onclick = function() {
+      overlay.classList.remove('show');
+      if (onOk) onOk();
+    };
+    
+    overlay.classList.add('show');
+  };
+
+  // ========== 羁绊之树：长按删除功能 ==========
+  window.deleteChar = function(id) {
+    var isBuiltin = CHARS.some(function(c) { return c.id === id; });
+    if (isBuiltin) {
+      window.showCustomConfirm("无法斩断", "这三位是命中注定的初始羁绊，无法删除哦~", null);
+      return;
+    }
+    window.showCustomConfirm("斩断羁绊", "确定要彻底斩断与此人的羁绊（删除角色）吗？此操作无法撤销。", function() {
+      CUSTOM = CUSTOM.filter(function(c) { return c.id !== id; });
+      try {
+        localStorage.setItem(PERSONA_KEY, JSON.stringify(CUSTOM));
+      } catch (err) {}
+      renderConvs(); 
+    });
+  }
+  function charById(id) {
+    var list = allChars();
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) return list[i]; }
+    return null;
+  }
+  function charIndex(id) {
+    var list = allChars();
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) return i; }
+    return -1;
+  }
+  function charWord(c) {
+    if (c.word) return c.word;
+    var n = String(c.name || 'T').trim();
+    return n.charAt(n.length - 1) || 'T';
+  }
+  function charChats(id) {
+    if (!state.chats[id]) {
+      var c = charById(id);
+      var firstMsg = (c && c.replies && c.replies[0]) ? c.replies[0] : '……';
+      state.chats[id] = [{ me: false, text: firstMsg }];
+    }
+    return state.chats[id];
+  }
+  function charLastMsg(id) {
+    var msgs = state.chats[id];
+    if (!msgs || !msgs.length) return '';
+    var m = msgs[msgs.length - 1];
+    if (m.kind === 'voice') return '[语音] ' + (m.text || '');
+    if (m.kind === 'sticker') return '[表情包] ' + (m.text || '');
+    return m.text || '';
+  }
+  function charUnread(id) {
+    var msgs = state.chats[id];
+    if (!msgs) return 0;
+    var n = 0;
+    for (var i = msgs.length - 1; i >= 0; i--) {
+      if (msgs[i].me) break;
+      if (!msgs[i].read) n++;
+    }
+    return n;
+  }
+  function personaPersist() {
+    try {
+      var slim = CUSTOM.map(function (c) {
+        return { id: c.id, name: c.name, note: c.note, role: c.role, world: c.world, replies: c.replies,
+          talkStyle: c.talkStyle, autoReply: c.autoReply, replyDelay: c.replyDelay, avatar: c.avatar };
+      });
+      localStorage.setItem(PERSONA_KEY, JSON.stringify(slim));
+    } catch (err) { /* 存不下也不影响当前会话 */ }
+  }
+  function personaLoad() {
+    try {
+      var raw = localStorage.getItem(PERSONA_KEY);
+      if (!raw) return;
+      var arr = JSON.parse(raw);
+      if (Object.prototype.toString.call(arr) === '[object Array]') {
+        CUSTOM = arr.filter(function (c) { return c && c.id && c.name; });
+      }
+    } catch (err) { CUSTOM = []; }
+  }
+  function renderConvs() {
+    var box = $('#convList');
+    if (!box) return;
+    var list = allChars();
+    var empty = $('#convEmpty');
+    if (empty) empty.hidden = list.length > 0;
+    
+    // 动态获取屏幕的实际宽高，解决断开和错位问题！
+    var w = window.innerWidth || 375;
+    // 减去顶部导航栏高度
+    var h = (window.innerHeight ? window.innerHeight - 100 : 600);
+    if (h < 400) h = 600;
+
+    var treeCanvas = $('#treeCanvas');
+    if (treeCanvas) {
+      // 让 SVG 的内部画布大小与屏幕像素 1:1 完美绑定
+      treeCanvas.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      treeCanvas.innerHTML = '<defs><linearGradient id="branchGradient" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="#FAD0DC" /><stop offset="40%" stop-color="#EFA6BA" /><stop offset="100%" stop-color="#F4C2D1" /></linearGradient></defs>';
+    }
+
+    if (list.length === 0) {
+      box.innerHTML = '';
+      return;
+    }
+
+    // MY SOUL (根节点) 的完美居中和靠底坐标
+    var rootX = w * 0.5, rootY = h * 0.85;
+
+    // 角色头像分布的坐标，根据屏幕比例动态计算
+    // === 关键修复：所有头像必须按 Y 从低到高排列，让树枝永远向上生长 ===
+    var positions = [];
+    var totalChars = list.length;
+    
+    // 树冠可用区域：Y 从 h*0.10（顶部）到 h*0.72（靠近树干底部） 
+    // 角色越多，就往上、往两侧扩散
+    var topY = h * 0.10;
+    var baseY = h * 0.72;
+    
+    if (totalChars === 1) {
+      positions = [{ x: w * 0.5, y: h * 0.35 }];
+    } else if (totalChars === 2) {
+      positions = [
+        { x: w * 0.28, y: h * 0.42 },
+        { x: w * 0.72, y: h * 0.24 },
+      ];
+    } else if (totalChars === 3) {
+      positions = [
+        { x: w * 0.50, y: h * 0.15 },  // 最高（顶部）
+        { x: w * 0.22, y: h * 0.42 },  // 中左
+        { x: w * 0.78, y: h * 0.42 },  // 中右
+      ];
+    } else {
+      // 4+ 角色：分层交错
+      // 从底到顶按 index 分配 Y 坐标 (index 越大，Y 越小，位置越高)
+      // 这样新增的角色永远往上生长，绝不会把旧角色挤去下面
+      var spanY = baseY - topY;
+      var stepY = spanY / Math.max(totalChars - 1, 1);
+      
+      function seededRandom(seed) {
+        var x = Math.sin(seed + 1) * 10000;
+        return x - Math.floor(x);
+      }
+      
+      for (var i = 0; i < totalChars; i++) {
+        // index 0 在底部，index 越大越高；或者反过来——这里用 index 0 在底部，新增角色往上长
+        var y = baseY - i * stepY;
+        // 左右交错，并加入一点种子随机让位置更自然
+        var side;
+        if (i % 2 === 0) {
+          // 偶数放左侧（贴近左边缘）
+          side = 0.14 + seededRandom(i * 7) * 0.15;
+        } else {
+          // 奇数放右侧
+          side = 0.86 - seededRandom(i * 11) * 0.15;
+        }
+        // 修正：最顶上的角色居中
+        if (i === totalChars - 1 && totalChars % 2 === 1) {
+          side = 0.5;
+        }
+        positions.push({ x: w * side, y: y });
+      }
+    }
+
+    var htmlStr = '';
+    var svgStr = '';
+    
+    // 生成真实的古树主干 (下粗上细，带树尖延伸，主干顶部超过最高头像)
+    // 找到最高头像的 Y，保证主干延伸到它上方
+    var minPosY = rootY;
+    for (var i = 0; i < positions.length; i++) {
+      if (positions[i].y < minPosY) minPosY = positions[i].y;
+    }
+    var treeTopY = Math.max(minPosY - 60, h * 0.03);
+    var treeTopX = rootX - 10;
+    var trunkHeight = rootY - treeTopY;
+    
+    // 把主干分成 3 段 (底 1/3 最粗，中 1/3，顶 1/3 最细)
+    var seg1End = rootY - trunkHeight * 0.33;
+    var seg2End = rootY - trunkHeight * 0.66;
+    
+    // 主干路径：稍微弯曲，让树更自然
+    var trunk1D = 'M '+rootX+' '+rootY+' L '+(rootX-10)+' '+(rootY - trunkHeight*0.15)+' L '+(rootX-15)+' '+seg1End;
+    var trunk2D = 'M '+(rootX-15)+' '+seg1End+' L '+(rootX-5)+' '+(rootY - trunkHeight*0.5)+' L '+(rootX+8)+' '+seg2End;
+    var trunk3D = 'M '+(rootX+8)+' '+seg2End+' L '+(rootX-5)+' '+(rootY - trunkHeight*0.85)+' L '+treeTopX+' '+treeTopY;
+    
+    // 主干阴影（底部粗壮）
+    svgStr += '<path fill="none" stroke="rgba(239,166,186,0.3)" stroke-width="12" stroke-linejoin="bevel" stroke-linecap="round" d="'+trunk1D+'" filter="blur(3px)"/>';
+    // 主干分段实体，粗细渐变
+    svgStr += '<path class="branch-path" style="stroke-width:6;" stroke-linejoin="bevel" stroke-linecap="round" d="'+trunk1D+'" />';
+    svgStr += '<path class="branch-path" style="stroke-width:4;" stroke-linejoin="bevel" stroke-linecap="round" d="'+trunk2D+'" />';
+    svgStr += '<path class="branch-path" style="stroke-width:2;" stroke-linejoin="bevel" stroke-linecap="round" d="'+trunk3D+'" />';
+    
+    // 用函数计算主干在任意 Y 高度的 X 坐标
+    function trunkXAtY(ty) {
+      var t = (rootY - ty) / trunkHeight; // 0 在底部, 1 在顶部
+      if (t <= 0.33) {
+        // 底段
+        var p = t / 0.33;
+        // 从 rootX 到 seg1End 的平滑过渡（简化为中点线性）
+        return rootX + (-15 - 0) * p;
+      } else if (t <= 0.66) {
+        var p = (t - 0.33) / 0.33;
+        return (rootX - 15) + ((rootX + 8) - (rootX - 15)) * p;
+      } else {
+        var p = (t - 0.66) / 0.34;
+        return (rootX + 8) + (treeTopX - (rootX + 8)) * p;
+      }
+    }
+
+    // 绑定长按事件 (使用触摸事件来支持移动端长按)
+    // 注意：把方法挂载到 window 上，确保在 HTML 行内调用时能找到
+    window.treeTouchTimer = null;
+    window.handleTreeTouchStart = function(e, id) {
+      if (window.treeTouchTimer) clearTimeout(window.treeTouchTimer);
+      window.treeTouchTimer = setTimeout(function() {
+        deleteChar(id);
+      }, 600);
+    };
+    window.handleTreeTouchEnd = function() {
+      if (window.treeTouchTimer) clearTimeout(window.treeTouchTimer);
+    };
+    window.handleTreeTouchMove = function() {
+      // 如果手指滑动了，取消长按判定，防止误删
+      if (window.treeTouchTimer) clearTimeout(window.treeTouchTimer);
+    };
+
+    list.forEach(function (c, index) {
+      var pos = positions[index] || { x: w * 0.5, y: h * 0.3 };
+      var unread = charUnread(c.id);
+      
+      // === 完美贴合主干走向的分叉算法 (永远向上生长) ===
+      // 计算这个枝桠从主干的哪里长出来：
+      // 目标：分叉点永远在头像的下方，且不超过主干底部的安全区
+      // 头像越靠上，分叉点也越靠上，但一定在头像下方
+      var forkY = pos.y + 40 + (index * 12);
+      // 分叉点不能超过主干底部 (rootY - 30)
+      if (forkY > rootY - 30) forkY = rootY - 30;
+      // 分叉点不能太靠近主干顶端
+      if (forkY < treeTopY + 20) forkY = treeTopY + 20;
+      
+      // 分叉点的 X 坐标直接从主干当前高度的真实坐标读取
+      var forkX = trunkXAtY(forkY);
+      
+      var isLeft = pos.x < forkX;
+      
+      // 关键！所有折点必须位于 forkY 和 pos.y 之间的"上升"区间
+      // 且 Y 坐标单调递减 (forkY > j1Y > j2Y > pos.y)
+      var totalRise = forkY - pos.y; // 总上升高度
+      
+      // 第一折点：在 forkY 到 pos.y 之间的 25% 处，向主干外侧偏移 (贴合后折出)
+      var j1Y = forkY - totalRise * 0.25;
+      var j1X = forkX + (isLeft ? -Math.min(18, Math.abs(pos.x - forkX) * 0.3) : Math.min(18, Math.abs(pos.x - forkX) * 0.3));
+      
+      // 第二折点：在 65% 处，向头像方向折
+      var j2Y = forkY - totalRise * 0.65;
+      var j2X = pos.x + (isLeft ? 15 : -15);
+      
+      // 用 L 画出带有3次明显折角的硬朗线条
+      var pathD = 'M '+forkX+' '+forkY+
+                  ' L '+j1X+' '+j1Y+
+                  ' L '+j2X+' '+j2Y+
+                  ' L '+pos.x+' '+pos.y;
+                  
+      // 处理极端情况（头像基本在树干正上方）：走之字形
+      if (Math.abs(pos.x - forkX) < 25) {
+        var zzX = forkX + (isLeft ? -15 : 15);
+        var zzY = forkY - totalRise * 0.4;
+        var zzX2 = forkX + (isLeft ? 10 : -10);
+        var zzY2 = forkY - totalRise * 0.7;
+        pathD = 'M '+forkX+' '+forkY+' L '+zzX+' '+zzY+' L '+zzX2+' '+zzY2+' L '+pos.x+' '+pos.y;
+      }
+      
+      // 侧枝实体，极细，使用 bevel 增加折角硬度
+      svgStr += '<path class="branch-path" style="stroke-width:1.5;" stroke-linejoin="bevel" stroke-linecap="round" d="'+pathD+'" />';
+      
+      // 树枝末端（头像中心）的发光连接点特效
+      svgStr += '<circle class="branch-dot" cx="'+pos.x+'" cy="'+pos.y+'" r="4"><animate attributeName="opacity" values="0.4;1;0.4" dur="1.5s" repeatCount="indefinite"/></circle>';
+      
+      // 【高能特效】：能量流光颗粒！沿着贝塞尔曲线流动
+      svgStr += '<circle fill="#FFF" r="2" filter="drop-shadow(0 0 4px #FF5A79)">';
+      svgStr += '<animateMotion dur="'+(2.5 + index*0.5)+'s" repeatCount="indefinite" path="'+pathD+'" />';
+      svgStr += '</circle>';
+
+      // 生成 HTML 节点 
+      // 彻底移除名称标签 (.tree-label)
+      // 增加完整的 touch 事件拦截，防止移动端原生拖拽/选中行为
+      htmlStr += '<div class="tree-node tap" data-conv="' + c.id + '" ' +
+        'oncontextmenu="deleteChar(\'' + c.id + '\'); return false;" ' +
+        'ontouchstart="handleTreeTouchStart(event, \'' + c.id + '\')" ' +
+        'ontouchend="handleTreeTouchEnd()" ' +
+        'ontouchmove="handleTreeTouchMove()" ' +
+        'style="left:'+pos.x+'px; top:'+pos.y+'px; pointer-events:auto;">' +
+        '<div class="avatar-wrap">' +
+          (unread ? '<div class="msg-dot"></div>' : '') +
+          '<div class="avatar">' + charWord(c) + '</div>' +
+        '</div>' +
+      '</div>';
+    });
+
+    // 动态生成 MY SOUL 及其伴生星轨圆环
+    htmlStr += '<div class="tree-node" style="left:'+rootX+'px; top:'+rootY+'px; pointer-events:none;">' +
+      // 左侧伴生球：身份面具 (Persona/Mask)
+      '<div class="orb-btn orb-1" onclick="openOverlay(\'persona-card\')" style="left:-60px; top:5px;" title="马甲切换">' +
+        '<svg class="ic" style="width:16px;height:16px;color:#EFA6BA"><use href="#i-user"/></svg>' +
+      '</div>' +
+      
+      '<div class="user-core"></div>' +
+      '<div style="margin-top: 8px; font-size: 0.75rem; color: #B39CA5; letter-spacing: 1px; font-weight:bold;">MY SOUL</div>' +
+      
+      // 右侧伴生球：世界线/占卜 (World/Tarot)
+      '<div class="orb-btn orb-2" onclick="renderWorldbookPage(); openOverlay(\'worldbook\')" style="right:-60px; top:5px;" title="世界线跃迁">' +
+        '<svg class="ic" style="width:16px;height:16px;color:#EFA6BA"><use href="#i-book"/></svg>' +
+      '</div>' +
+    '</div>';
+
+    box.innerHTML = htmlStr;
+    if (treeCanvas) treeCanvas.innerHTML += svgStr;
+  }
+  function openChat(id) {
+    var c = charById(id);
+    if (!c) return;
+    state.currentChar = c.id;
+    chatRespondPending = false;
+    plusPanelClose();
+    var msgs = charChats(c.id);
+    msgs.forEach(function (m) { m.read = true; });
+    openOverlay('chat');
+    renderChat();
+  }
+  function syncChatHeader() {
+    var c = charById(state.currentChar);
+    if (!c) return;
+    
+    var t = document.getElementById('chatTitle'); 
+    if (t) {
+      t.innerText = c.note || c.name || '未知角色';
+    }
+    
+    var s = document.getElementById('chatSub');
+    if (s) {
+      var isOnline = Math.random() > 0.3; 
+      var statusText = isOnline ? '● 当前在线，随时可以呼唤他' : '○ 暂离，但你的心意他都能收到';
+      s.innerText = (c.name || '') + ' ' + statusText;
+    }
+  }
+  function bubbleInner(m) {
+    if (m.kind === 'sticker') {
+      return '<div class="sticker-bubble"><img src="' + m.data + '" alt="">' +
+        '<div class="sticker-name">' + esc2(m.text || '') + '</div></div>';
+    }
+    if (m.kind === 'voice') {
+      var bars = '';
+      for (var i = 0; i < 12; i++) {
+        var h = 4 + ((i * 7 + (m.text || '').length) % 9);
+        bars += '<i style="height:' + h + 'px"></i>';
+      }
+      return '<div class="bubble ' + (m.me ? 'bubble-me' : 'bubble-him') + ' voice-bubble">' +
+        icon('volume', 15, 'currentColor') +
+        '<span class="wave">' + bars + '</span>' +
+        '<span class="voice-dur">' + esc2(m.dur || '') + '</span></div>' +
+        '<div class="voice-text">' + esc2(m.text || '') + '</div>';
+    }
+    return '<div class="bubble ' + (m.me ? 'bubble-me' : 'bubble-him') + '">' + esc2(m.text) + '</div>';
+  }
+  function renderChat() {
+    syncChatHeader();
+    var list = $('#chatList');
+    if (!list) return;
+    var msgs = charChats(state.currentChar);
+    var curChar = charById(state.currentChar);
+
+    // 应用自定义聊天背景
+    var chatOverlay = $('#ov-chat');
+    if (chatOverlay) {
+      if (state.chatBg) {
+        chatOverlay.style.backgroundImage = 'url(' + state.chatBg + ')';
+        chatOverlay.classList.add('chat-bg-custom');
+      } else {
+        chatOverlay.style.backgroundImage = '';
+        chatOverlay.classList.remove('chat-bg-custom');
+      }
+    }
+
+    // 用 SVG clipPath 定义爱心形状（全局用，可复用）
+    (function() {
+      var svgns = "http://www.w3.org/2000/svg";
+      var svg = document.createElementNS(svgns, "svg");
+      svg.setAttribute("width", "0");
+      svg.setAttribute("height", "0");
+      svg.style.position = "absolute";
+      var defs = document.createElementNS(svgns, "defs");
+      var clip = document.createElementNS(svgns, "clipPath");
+      clip.setAttribute("id", "heart-clip");
+      clip.setAttribute("clipPathUnits", "objectBoundingBox");
+      var path = document.createElementNS(svgns, "path");
+      path.setAttribute("d", "M0.5,1 C0.5,1 0,0.7 0,0.35 C0,0.15 0.15,0 0.3,0 C0.4,0 0.5,0.08 0.5,0.15 C0.5,0.08 0.6,0 0.7,0 C0.85,0 1,0.15 1,0.35 C1,0.7 0.5,1 0.5,1 Z");
+      clip.appendChild(path);
+      defs.appendChild(clip);
+      svg.appendChild(defs);
+      document.body.appendChild(svg);
+    })();
+
+    // 头像渲染辅助：有图片则显示图片，否则显示首字
+    function avatarHtml(imgUrl, word, cls) {
+      if (imgUrl) {
+        return '<span class="heart-shape ' + cls + ' avatar-img" style="background-image:url(' + imgUrl + ')"></span>';
+      }
+      return '<span class="heart-shape ' + cls + '">' + word + '</span>';
+    }
+
+    list.innerHTML = msgs.map(function (m) {
+      var himAvatar = curChar && curChar.avatar ? curChar.avatar : '';
+      var meAvatar = state.avatar ? state.avatar : '';
+      var meWord = state.nick ? state.nick.charAt(0) : '我';
+      return '<div class="chat-row" style="justify-content:' + (m.me ? 'flex-end' : 'flex-start') + '">' +
+        (m.me ? '' : '<span class="wx-avatar-lg heart-ava">' + avatarHtml(himAvatar, charWord(curChar), 'him') + '</span>') +
+        '<div class="bubble-col' + (m.me ? ' ms' : '') + '">' + bubbleInner(m) +
+        (m.source === 'api' ? '<div class="chat-source" data-kind="api">来自配置的 API</div>' : '') +
+        '</div>' +
+        (m.me ? '<span class="wx-avatar-lg heart-ava">' + avatarHtml(meAvatar, meWord, 'me') + '</span>' : '') +
+        '</div>';
+    }).join('');
+    list.scrollTop = list.scrollHeight;
+    syncRespondBtn();
+  }
+  function syncRespondBtn() {
+    var btn = $('#chatRespond');
+    if (!btn) return;
+    btn.setAttribute('data-ready', chatRespondPending ? '1' : '0');
+    // 如果当前角色的自动回复已开启，则隐藏响应键
+    var c = charById(state.currentChar);
+    if (c && c.autoReply) {
+      btn.style.display = 'none';
+    } else {
+      btn.style.display = '';
+    }
+  }
+  /* ---------- 聊天 API：多套配置、拉取模型、真实对话 ---------- */
+  var API_KEY = 'phone.chatapis';
+  var API_STATE = { list: [], activeId: '' };
+  var apiSeq = 0;
+
+  function apiLoad() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(API_KEY); } catch (err) { return; }
+    if (!raw) return;
+    try {
+      var p = JSON.parse(raw);
+      if (p && Array.isArray(p.list)) {
+        API_STATE.list = p.list.filter(function (it) { return it && it.url; }).map(function (it) {
+          return {
+            id: String(it.id || ('api' + (++apiSeq))),
+            name: String(it.name || '未命名'),
+            url: String(it.url || ''),
+            key: String(it.key || ''),
+            model: String(it.model || '')
+          };
+        });
+      }
+      if (p && p.activeId) API_STATE.activeId = String(p.activeId);
+    } catch (err) { /* 旧数据忽略 */ }
+    if (!apiActive() && API_STATE.list.length) API_STATE.activeId = API_STATE.list[0].id;
+  }
+  function apiPersist() {
+    try { window.localStorage.setItem(API_KEY, JSON.stringify(API_STATE)); }
+    catch (err) { toast('保存失败：本机存储不可用'); }
+  }
+  function apiActive() {
+    for (var i = 0; i < API_STATE.list.length; i++) {
+      if (API_STATE.list[i].id === API_STATE.activeId) return API_STATE.list[i];
+    }
+    return null;
+  }
+  function apiEndpoint(cfg, path) {
+    var u = (cfg.url || '').trim().replace(/\/+$/, '');
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    /* 容错：用户直接粘贴完整 chat/completions 地址时不重复拼接 */
+    if (path === '/chat/completions' && /\/chat\/completions$/i.test(u)) return u;
+    if (path === '/models' && /\/models$/i.test(u)) return u;
+    return u + path;
+  }
+  function apiHeaders(cfg) {
+    var h = { 'Content-Type': 'application/json' };
+    if (cfg.key) h.Authorization = 'Bearer ' + cfg.key;
+    return h;
+  }
+  function apiMaskKey(key) {
+    var k = (key || '').trim();
+    if (!k) return '未填写密钥';
+    if (k.length <= 8) return '已填写密钥';
+    return k.slice(0, 4) + '…' + k.slice(-4);
+  }
+  function apiRenderList() {
+    var box = $('#apiList');
+    if (!box) return;
+    box.innerHTML = API_STATE.list.map(function (it) {
+      var on = it.id === API_STATE.activeId;
+      return '<div class="api-card" data-api-id="' + it.id + '" data-active="' + (on ? '1' : '0') + '">' +
+        '<div class="flex-1 min-w-0">' +
+        '<div class="api-name truncate">' + esc2(it.name) + '</div>' +
+        '<div class="api-sub truncate">' + esc2(it.model || '未选模型') + ' · ' + esc2(apiMaskKey(it.key)) + '</div>' +
+        '<div class="api-sub truncate">' + esc2(it.url) + '</div>' +
+        '</div>' +
+        '<span class="api-tag" data-on="' + (on ? '1' : '0') + '">' + (on ? '使用中' : '切换') + '</span>' +
+        '<button class="api-mini tap" data-api-edit="' + it.id + '">编辑</button>' +
+        '<button class="api-del tap" data-api-del="' + it.id + '" aria-label="删除">' + icon('trash', 14, 'currentColor') + '</button>' +
+        '</div>';
+    }).join('');
+    var empty = $('#apiEmpty');
+    if (empty) empty.style.display = API_STATE.list.length ? 'none' : '';
+    var sum = $('#setApiSummary');
+    if (sum) {
+      var act = apiActive();
+      sum.textContent = act ? (act.name + ' · ' + (act.model || '未选模型')) : '未配置';
+      sum.setAttribute('data-count', String(API_STATE.list.length));
+      sum.setAttribute('data-active', act ? act.id : '');
+    }
+  }
+  function apiUse(id) {
+    var found = false;
+    API_STATE.list.forEach(function (it) { if (it.id === id) found = true; });
+    if (!found) return;
+    API_STATE.activeId = id;
+    apiPersist();
+    apiRenderList();
+    toast('已切换到这套 API');
+  }
+  function apiRemove(id) {
+    var before = API_STATE.list.length;
+    API_STATE.list = API_STATE.list.filter(function (it) { return it.id !== id; });
+    if (API_STATE.list.length === before) return;
+    if (API_STATE.activeId === id) {
+      API_STATE.activeId = API_STATE.list.length ? API_STATE.list[0].id : '';
+    }
+    apiPersist();
+    apiRenderList();
+    toast('已删除该配置');
+  }
+
+  /* 编辑面板 */
+  var apiSheet = $('#apiSheet');
+  var apiEditingId = '';
+  function apiSheetOpen(cfg) {
+    /* 先关闭可能仍打开的覆盖层，避免下层点击被拦截 */
+    $$('.overlay.open').forEach(function (ov) { ov.classList.remove('open'); });
+    apiEditingId = cfg ? cfg.id : '';
+    var t = $('#apiSheetTitle');
+    if (t) t.textContent = cfg ? '编辑 API' : '新增 API';
+    var n = $('#apiName'); if (n) n.value = cfg ? cfg.name : '';
+    var u = $('#apiUrl'); if (u) u.value = cfg ? cfg.url : '';
+    var k = $('#apiKey'); if (k) k.value = cfg ? cfg.key : '';
+    var m = $('#apiModel'); if (m) m.value = cfg ? cfg.model : '';
+    var l = $('#apiModelList');
+    if (l) l.innerHTML = '';
+    if (cfg && cfg.model) apiRenderModels([cfg.model]);
+    var h = $('#apiFetchHint');
+    if (h) { h.textContent = cfg && cfg.model ? '已选：' + cfg.model : '尚未拉取'; h.setAttribute('data-state', 'idle'); }
+    if (apiSheet) apiSheet.classList.add('open');
+  }
+  function apiSheetClose() { if (apiSheet) apiSheet.classList.remove('open'); }
+  function apiSaveFromSheet() {
+    var url = ($('#apiUrl').value || '').trim();
+    if (!url) { toast('请填写接口地址'); return; }
+    var item = {
+      id: apiEditingId || ('api' + Date.now().toString(36) + (++apiSeq)),
+      name: (($('#apiName').value || '').trim()) || '聊天 API',
+      url: url,
+      key: ($('#apiKey').value || '').trim(),
+      model: ($('#apiModel').value || '').trim()
+    };
+    var idx = -1;
+    API_STATE.list.forEach(function (it, i) { if (it.id === apiEditingId) idx = i; });
+    /* 新增时按地址去重：同一地址不重复保存两条 */
+    if (idx < 0) {
+      API_STATE.list.forEach(function (it, i) {
+        if (it.url.replace(/\/+$/, '') === url.replace(/\/+$/, '')) idx = i;
+      });
+      if (idx >= 0) item.id = API_STATE.list[idx].id;
+    }
+    if (idx >= 0) API_STATE.list[idx] = item; else API_STATE.list.push(item);
+    /* 首套配置自动启用；编辑已有配置时保持原来的启用状态 */
+    if (!apiActive()) API_STATE.activeId = item.id;
+    apiPersist();
+    apiRenderList();
+    apiSheetClose();
+    toast(idx >= 0 ? '已更新这套 API' : '已保存这套 API');
+  }
+  function apiRenderModels(models) {
+    var box = $('#apiModelList');
+    if (!box) return;
+    if (!models.length) {
+      box.innerHTML = '<div class="text-[11px] px-1 py-1" style="color:#C9A8B4">这个地址没有返回模型列表，可以手动填写模型 ID。</div>';
+      return;
+    }
+    box.innerHTML = models.map(function (m) {
+      return '<button class="model-row tap" data-model="' + esc2(m) + '">' +
+        '<span class="flex-1 truncate">' + esc2(m) + '</span>' +
+        '<svg class="ic" style="width:14px;height:14px;color:#C9A8B4"><use href="#i-check"/></svg></button>';
+    }).join('');
+  }
+  function apiFetchModels() {
+    var btn = $('#apiFetch');
+    var hint = $('#apiFetchHint');
+    var url = ($('#apiUrl').value || '').trim();
+    if (!url) { toast('先填写接口地址'); return; }
+    var cfg = { url: url, key: ($('#apiKey').value || '').trim() };
+    if (btn) btn.setAttribute('data-busy', '1');
+    if (hint) { hint.textContent = '正在拉取…'; hint.setAttribute('data-state', 'busy'); }
+    var target = apiEndpoint(cfg, '/models');
+    var settled = false;
+    var done = function (ok, text) {
+      if (settled) return;
+      settled = true;
+      if (btn) btn.setAttribute('data-busy', '0');
+      if (hint) { hint.textContent = text; hint.setAttribute('data-state', ok ? 'ok' : 'fail'); }
+    };
+    /* 部分服务商不支持 /models 或会长时间挂起：12s 后给出确定结果 */
+    setTimeout(function () {
+      done(false, '拉取超时：该地址可能不提供模型列表，可手动填写模型 ID');
+    }, 12000);
+    try {
+      fetch(target, { method: 'GET', headers: apiHeaders(cfg) })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function (data) {
+          var arr = (data && (data.data || data.models)) || [];
+          var names = [];
+          arr.forEach(function (m) {
+            var id = (m && (m.id || m.name || m.model)) || '';
+            if (id && names.indexOf(id) < 0) names.push(String(id));
+          });
+          names.sort();
+          apiRenderModels(names);
+          done(true, names.length ? ('共 ' + names.length + ' 个模型') : '没有模型，可手动填写');
+        })
+        ['catch'](function (err) {
+          apiRenderModels([]);
+          done(false, '拉取失败：' + ((err && err.message) || '网络不可达'));
+        });
+    } catch (err) {
+      apiRenderModels([]);
+      done(false, '拉取失败：请求无法发出');
+    }
+  }
+
+  /* ---------- 聊天：优先使用配置的 API，失败回退本地回应 ---------- */
+  var CHAT_MEMORY = 10;
+  function worldTextOf(ids) {
+    var out = [];
+    (ids || []).forEach(function (id) {
+      for (var i = 0; i < WORLD_BOOK.length; i++) {
+        if (WORLD_BOOK[i].id === id) { out.push(WORLD_BOOK[i].title + '：' + WORLD_BOOK[i].text); break; }
+      }
+    });
+    return out.join('；');
+  }
+  function charSystemPrompt(c) {
+    var prompt = '你是虚拟伴侣应用中的角色「' + c.name + '」。';
+    if (c.note) prompt += '备注：' + c.note + '。';
+    if (c.role) prompt += '角色设定：' + c.role + '。';
+    var w = worldTextOf(c.world);
+    if (w) prompt += '已绑定的世界书设定：' + w + '。';
+    prompt += '用中文以第一人称回复正在和你聊天的「' + state.nick + '」，'
+      + '保持温柔、生活化、有画面感的口吻，回复控制在 60 字以内，不要使用 Markdown，不要说明自己是 AI。';
+    return prompt;
+  }
+  function localReply(c, text) {
+    var pool = (c.replies && c.replies.length) ? c.replies : ['我在听，再说一点好吗。'];
+    var reply = pool[Math.floor(Math.random() * pool.length)];
+    if (/在吗|在么|在干/.test(text)) reply = '一直在，等你这句话很久了。';
+    else if (/晚安|睡了|困/.test(text)) reply = '晚安，' + state.nick + '。梦里也要有我的位置。';
+    else if (/喜欢|爱/.test(text)) reply = '这句话，我截屏收藏了。';
+    return reply;
+  }
+  function apiChat(cfg, c, history) {
+    var body = {
+      model: cfg.model || '',
+      temperature: 0.85,
+      max_tokens: 300,
+      messages: [{ role: 'system', content: charSystemPrompt(c) }].concat(history)
+    };
+    return fetch(apiEndpoint(cfg, '/chat/completions'), {
+      method: 'POST',
+      headers: apiHeaders(cfg),
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      var choice = data && data.choices && data.choices[0];
+      var text = '';
+      if (choice) {
+        if (choice.message && choice.message.content) text = choice.message.content;
+        else if (typeof choice.text === 'string') text = choice.text;
+      }
+      text = String(text || '').replace(/\s+$/, '').slice(0, 600);
+      if (!text) throw new Error('返回内容为空');
+      return text;
+    });
+  }
+  function chatHistoryForApi(msgs) {
+    var tail = msgs.slice(-CHAT_MEMORY);
+    return tail.map(function (m) {
+      var text = m.text || '';
+      if (m.kind === 'sticker') text = '[发了一个表情包：' + (m.text || '') + ']';
+      if (m.kind === 'voice') text = '[语音] ' + (m.text || '');
+      return { role: m.me ? 'user' : 'assistant', content: text };
+    });
+  }
+
+  /* ---------- 发送与响应分离：发送只发自己的消息，点响应才让 TA 回复 ---------- */
+  var chatBusy = false;
+  var autoReplyTimer = null;
+  function clearAutoReplyTimer() {
+    if (autoReplyTimer) { clearTimeout(autoReplyTimer); autoReplyTimer = null; }
+  }
+  function pushMyMessage(msg) {
+    var msgs = charChats(state.currentChar);
+    msgs.push(msg);
+    chatRespondPending = true;
+    renderChat();
+    renderConvs();
+  }
+  // 发完消息后，如果该角色开启了自动回复且配置了可用的 API，则延时后自动触发回复
+  function scheduleAutoReply(c) {
+    clearAutoReplyTimer();
+    if (!c || !c.autoReply) return;
+    var cfg = apiActive();
+    if (!cfg || !cfg.url) {
+      // 未接入 API 时，不自动回复，保持手动"响应"键可用
+      toast('未接入 API，无法自动回复，请先到「设置-聊天接口」配置');
+      return;
+    }
+    var delayMs = (c.replyDelay != null ? c.replyDelay : 3) * 1000;
+    toast('已发送，TA 正在输入…');
+    autoReplyTimer = setTimeout(function () {
+      autoReplyTimer = null;
+      // 确认仍在同一角色聊天页且未被其他操作覆盖
+      if (state.currentChar !== c.id) return;
+      if (chatBusy) return;
+      var msgs = charChats(c.id);
+      var last = msgs[msgs.length - 1];
+      if (!last || !last.me) return;
+      respondChat();
+    }, delayMs);
+  }
+  function sendChat() {
+    if (chatBusy) return;
+    var input = $('#chatInput');
+    if (!input) return;
+    var text = (input.value || '').trim();
+    if (!text) { toast('先写点什么'); return; }
+    input.value = '';
+    plusPanelClose();
+    pushMyMessage({ me: true, text: text });
+    var c = charById(state.currentChar);
+    if (c && c.autoReply) {
+      scheduleAutoReply(c);
+    } else {
+      toast('已发送，点「响应」让 TA 回复');
+    }
+  }
+  function respondChat() {
+    if (chatBusy) return;
+    var msgs = charChats(state.currentChar);
+    var last = msgs[msgs.length - 1];
+    if (!last || !last.me) { toast('先发送一条消息'); return; }
+    var c = charById(state.currentChar);
+    if (!c) return;
+    var btn = $('#chatRespond');
+    var sendBtn = $('#chatSend');
+    chatBusy = true;
+    if (btn) btn.setAttribute('data-busy', '1');
+    if (sendBtn) sendBtn.setAttribute('data-busy', '1');
+    var list = $('#chatList');
+    var typing = document.createElement('div');
+    typing.className = 'chat-row';
+    typing.innerHTML = '<span class="wx-avatar-lg">' + charWord(c) + '</span>' +
+      '<div class="bubble bubble-him typing"><i></i><i></i><i></i></div>';
+    if (list) { list.appendChild(typing); list.scrollTop = list.scrollHeight; }
+    var finish = function (reply, kind) {
+      typing.remove();
+      msgs.push({ me: false, text: reply, source: kind, read: true });
+      chatBusy = false;
+      chatRespondPending = false;
+      if (btn) btn.removeAttribute('data-busy');
+      if (sendBtn) sendBtn.removeAttribute('data-busy');
+      renderChat();
+      renderConvs();
+    };
+    var cfg = apiActive();
+    var userText = last.text || '';
+    if (cfg && cfg.url) {
+      apiChat(cfg, c, chatHistoryForApi(msgs.slice(0, -1)))
+        .then(function (reply) { finish(reply, 'api'); })
+        ['catch'](function (err) {
+          finish(localReply(c, userText), 'local');
+          toast('API 未响应（' + ((err && err.message) || '请求失败') + '），已用本地回应');
+        });
+      return;
+    }
+    setTimeout(function () { finish(localReply(c, userText), 'local'); }, 700 + Math.random() * 600);
+  }
+
+  /* ---------- + 功能栏：语音与表情包 ---------- */
+  var plusPanel = $('#chatPlusPanel');
+  function plusPanelClose() {
+    if (plusPanel) plusPanel.classList.remove('open');
+    var pb = $('#chatPlus'); if (pb) pb.setAttribute('data-on', '0');
+    var vp = $('#voicePanel'); if (vp) vp.hidden = true;
+    var sp = $('#stickerPanel'); if (sp) sp.hidden = true;
+  }
+  function plusPanelToggle() {
+    if (!plusPanel) return;
+    var on = plusPanel.classList.contains('open');
+    if (on) { plusPanelClose(); return; }
+    plusPanel.classList.add('open');
+    var pb = $('#chatPlus'); if (pb) pb.setAttribute('data-on', '1');
+  }
+  var VOICE_LINES = ['今天的风很好，想带你出去走走。', '刚才那首歌，第一句就想到你。', '记得吃饭，别让我隔着屏幕担心。', '晚安，明天也要第一个找我。'];
+  function openVoicePanel() {
+    var vp = $('#voicePanel');
+    var sp = $('#stickerPanel');
+    if (!vp) return;
+    if (sp) sp.hidden = true;
+    vp.hidden = false;
+    vp.innerHTML = '<div class="text-[11px] px-1" style="color:#A08B95">选一句作为语音内容（模拟发语音）</div>' +
+      VOICE_LINES.map(function (t, i) {
+        return '<button class="voice-opt tap" data-voice="' + i + '">' +
+          icon('mic', 15, '#C9788F') +
+          '<span class="flex-1 truncate">' + esc2(t) + '</span>' +
+          '<span class="text-[10px]" style="color:#C9A8B4">' + (2 + i) + '″</span></button>';
+      }).join('');
+  }
+  function sendVoice(text) {
+    var dur = Math.max(1, Math.min(9, Math.round(text.length / 4))) + '″';
+    pushMyMessage({ me: true, kind: 'voice', text: text, dur: dur });
+    plusPanelClose();
+    var c = charById(state.currentChar);
+    if (c && c.autoReply) {
+      scheduleAutoReply(c);
+    } else {
+      toast('语音已发送，点「响应」让 TA 回复');
+    }
+  }
+  function stickerPersist() {
+    try { localStorage.setItem(STICKER_KEY, JSON.stringify(stickerState.list)); }
+    catch (err) { toast('表情包太多，本机存不下了'); }
+  }
+  function stickerLoad() {
+    try {
+      var raw = localStorage.getItem(STICKER_KEY);
+      if (!raw) return;
+      var arr = JSON.parse(raw);
+      if (Object.prototype.toString.call(arr) === '[object Array]') {
+        stickerState.list = arr.filter(function (s) { return s && s.data; });
+      }
+    } catch (err) { stickerState.list = []; }
+  }
+  function renderStickers() {
+    var box = $('#stickerGrid');
+    if (!box) return;
+    if (!stickerState.list.length) {
+      box.innerHTML = '<div class="text text-[11px] col-span-3 text-center py-3" style="color:#C9A8B4">还没有表情包，点上方「导入文件」。</div>';
+      return;
+    }
+    box.innerHTML = stickerState.list.map(function (s) {
+      return '<div class="sticker-cell" data-sticker="' + s.id + '">' +
+        '<img src="' + s.data + '" alt="">' +
+        '<div class="sn">' + esc2(s.name) + '</div>' +
+        '<button class="sd tap" data-sticker-del="' + s.id + '" aria-label="删除">' +
+        '<svg class="ic" style="width:12px;height:12px"><use href="#i-x"/></svg></button>' +
+        '</div>';
+    }).join('');
+  }
+  function openStickerPanel() {
+    var vp = $('#voicePanel');
+    var sp = $('#stickerPanel');
+    if (!sp) return;
+    if (vp) vp.hidden = true;
+    sp.hidden = false;
+    renderStickers();
+  }
+  function stickerNameFromFile(file) {
+    var n = String(file && file.name || '表情包');
+    n = n.replace(/\.[^.]*$/, '').replace(/[_\-+]+/g, ' ').trim();
+    return (n || '表情包').slice(0, 12);
+  }
+  function setStickerHint(text, stateKind) {
+    var h = $('#stickerHint');
+    if (!h) return;
+    h.textContent = text;
+    h.setAttribute('data-state', stateKind || 'idle');
+  }
+  function readAsDataURL(file) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(String(fr.result || '')); };
+      fr.onerror = function () { reject(new Error('读取失败')); };
+      fr.readAsDataURL(file);
+    });
+  }
+  /* 从 PDF 原始字节里抽取可读文本（支持 ASCII 与括号串） */
+  function extractPdfText(bytes) {
+    var s = '';
+    var CHUNK = 0x8000;
+    for (var i = 0; i < bytes.length; i += CHUNK) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + CHUNK, bytes.length)));
+    }
+    var out = [];
+    var re = /\((?:\\.|[^()\\])*\)/g;
+    var m;
+    while ((m = re.exec(s)) !== null) {
+      var t = m[0].slice(1, -1).replace(/\\([()\\])/g, '$1');
+      t = t.replace(/[^\x20-\x7e\u00a0-\uffff]+/g, ' ').trim();
+      if (t.length >= 2 && /[A-Za-z\u4e00-\u9fa5]/.test(t)) out.push(t);
+      if (out.length > 40) break;
+    }
+    return out.join(' ');
+  }
+  /* 从 docx（zip）原始字节里抽取 document.xml 的可见文本 */
+  function extractDocxText(bytes) {
+    var s = '';
+    var CHUNK = 0x8000;
+    for (var i = 0; i < bytes.length; i += CHUNK) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + CHUNK, bytes.length)));
+    }
+    var hits = [];
+    var re = /<w:t[^>]*>([\s\S]{1,400}?)<\/w:t>/g;
+    var m;
+    while ((m = re.exec(s)) !== null) {
+      var t = m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+      t = t.replace(/[^\x20-\x7e\u00a0-\uffff]+/g, ' ').trim();
+      if (t) hits.push(t);
+      if (hits.length > 60) break;
+    }
+    return hits.join(' ');
+  }
+  function stickerNameFromText(text, fallback) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!t) return fallback;
+    /* 取第一行里第一个看起来像名字的片段 */
+    var first = t.split(/[\n\r:：,，。;；]/)[0].trim();
+    if (!first) first = t;
+    return first.slice(0, 12);
+  }
+  function addSticker(name, data) {
+    stickerState.list.push({ id: 'st' + Date.now().toString(36) + (++stickerSeq), name: name, data: data });
+  }
+  function importStickers(files) {
+    var arr = Array.prototype.slice.call(files || []);
+    if (!arr.length) return;
+    var hint = $('#stickerHint');
+    if (hint) hint.setAttribute('data-state', 'busy');
+    setStickerHint('正在识别 ' + arr.length + ' 个文件…', 'busy');
+    var jobs = arr.map(function (file) {
+      var base = stickerNameFromFile(file);
+      var type = String(file.type || '');
+      var lower = String(file.name || '').toLowerCase();
+      if (type.indexOf('image/') === 0 || /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(lower)) {
+        return readAsDataURL(file).then(function (data) { return { name: base, data: data }; });
+      }
+      if (/\.pdf$/.test(lower) || type === 'application/pdf') {
+        return readAsDataURL(file).then(function (data) {
+          return file.arrayBuffer().then(function (buf) {
+            var t = extractPdfText(new Uint8Array(buf));
+            return { name: stickerNameFromText(t, base), data: data, doc: true };
+          });
+        });
+      }
+      if (/\.docx?$/.test(lower) || /word/.test(type)) {
+        return readAsDataURL(file).then(function (data) {
+          return file.arrayBuffer().then(function (buf) {
+            var t = extractDocxText(new Uint8Array(buf));
+            return { name: stickerNameFromText(t, base), data: data, doc: true };
+          });
+        });
+      }
+      return readAsDataURL(file).then(function (data) { return { name: base, data: data }; });
+    });
+    Promise.all(jobs).then(function (items) {
+      var ok = 0, doc = 0;
+      items.forEach(function (it) {
+        if (!it || !it.data) return;
+        addSticker(it.name, it.data);
+        ok++;
+        if (it.doc) doc++;
+      });
+      stickerPersist();
+      renderStickers();
+      setStickerHint('已导入 ' + ok + ' 个' + (doc ? '（其中 ' + doc + ' 个文档已自动识别名字）' : ''), 'ok');
+      toast('表情包已导入 ' + ok + ' 个');
+    })['catch'](function () {
+      setStickerHint('导入失败，换个文件试试', 'fail');
+      toast('导入失败');
+    });
+  }
+
+  /* ---------- 人设创建 / 编辑面板 ---------- */
+  var personaSheet = $('#personaSheet');
+  function personaSheetOpen(c) {
+    if (!personaSheet) return;
+    personaEditingId = c ? c.id : '';
+    personaPicked = {};
+    (c && c.world ? c.world : []).forEach(function (id) { personaPicked[id] = true; });
+    var t = $('#personaSheetTitle');
+    if (t) t.textContent = c ? '编辑人设' : '创建人设';
+    var n = $('#psName'); if (n) n.value = c ? c.name : '';
+    var no = $('#psNote'); if (no) no.value = c ? (c.note || '') : '';
+    var r = $('#psRole'); if (r) r.value = c ? (c.role || '') : '';
+    window._psEditingAvatar = (c && c.avatar) || '';
+    var pav = document.getElementById('psAvatarPreview');
+    if (pav) {
+      if (window._psEditingAvatar) {
+        pav.className = 'heart-shape him avatar-img';
+        pav.style.backgroundImage = 'url(' + window._psEditingAvatar + ')';
+        pav.textContent = '';
+      } else {
+        pav.className = 'heart-shape him';
+        pav.style.backgroundImage = '';
+        pav.textContent = name0Placeholder(c);
+      }
+    }
+    function name0Placeholder(c0) {
+      if (c0 && c0.name) return c0.name.charAt(c0.name.length - 1);
+      return '?';
+    }
+    // 姓名输入变化时同步预览字
+    var psNameField = document.getElementById('psName');
+    if (psNameField && !psNameField._avatarBound) {
+      psNameField._avatarBound = true;
+      psNameField.addEventListener('input', function() {
+        var pav2 = document.getElementById('psAvatarPreview');
+        if (!pav2) return;
+        if (!window._psEditingAvatar) {
+          var v = (this.value || '').trim();
+          pav2.textContent = v ? v.charAt(v.length - 1) : '?';
+        }
+      });
+    }
+    // 渲染面具里的用户头像预览
+    var maskAv = document.getElementById('maskAvatarPreview');
+    if (maskAv) {
+      if (state.avatar) {
+        maskAv.className = 'heart-shape me avatar-img';
+        maskAv.style.backgroundImage = 'url(' + state.avatar + ')';
+        maskAv.textContent = '';
+      } else {
+        maskAv.className = 'heart-shape me';
+        maskAv.style.backgroundImage = '';
+        maskAv.textContent = state.nick ? state.nick.charAt(0) : '我';
+      }
+    }
+    var maskBtn = document.getElementById('maskPickAvatar');
+    if (maskBtn && !maskBtn._avatarBound) {
+      maskBtn._avatarBound = true;
+      maskBtn.addEventListener('click', function() {
+        var fi = document.getElementById('mediaFile');
+        if (!fi) return;
+        window._pickingForMeAvatar = true;
+        fi.value = '';
+        fi.click();
+      });
+    }
+
+    // 选择头像按钮
+    var pickBtn = document.getElementById('psPickAvatar');
+    if (pickBtn && !pickBtn._avatarBound) {
+      pickBtn._avatarBound = true;
+      pickBtn.addEventListener('click', function() {
+        var fileInput = document.getElementById('mediaFile');
+        if (!fileInput) return;
+        if (!window._psAvatarInputBound) {
+          window._psAvatarInputBound = true;
+          // 添加独立的 change 监听器拦截（使用 capture）
+          fileInput.addEventListener('change', function(e) {
+            if (window._psPickingAvatar && this.files && this.files[0]) {
+              var f = this.files[0];
+              window._psPickingAvatar = false;
+              // 立刻阻止其他监听器拿到这个文件（下一帧不清理，让其他监听器因为 _psPickingAvatar 已置false而正常忽略？）
+              // 更稳妥的做法：现在处理 + 下一 tick 清空 files 避免重复处理
+              readImage(f, 480, 0.82, function(url) {
+                window._psEditingAvatar = url;
+                var pav3 = document.getElementById('psAvatarPreview');
+                if (pav3) {
+                  pav3.className = 'heart-shape him avatar-img';
+                  pav3.style.backgroundImage = 'url(' + url + ')';
+                  pav3.textContent = '';
+                }
+              });
+              // 防止原来的 main input listener 重复处理
+              e.stopImmediatePropagation();
+              this.value = '';
+            }
+          }, true); // capture 阶段抢先执行
+        }
+        window._psPickingAvatar = true;
+        fileInput.value = '';
+        fileInput.click();
+      });
+    }
+    // 清除头像按钮  
+    var clearBtn = document.getElementById('psClearAvatar');
+    if (clearBtn && !clearBtn._avatarBound) {
+      clearBtn._avatarBound = true;
+      clearBtn.addEventListener('click', function() {
+        window._psEditingAvatar = '';
+        var pav4 = document.getElementById('psAvatarPreview');
+        if (pav4) {
+          pav4.className = 'heart-shape him';
+          pav4.style.backgroundImage = '';
+          var v = (document.getElementById('psName') || {}).value || '';
+          pav4.textContent = v.trim() ? v.trim().charAt(v.trim().length - 1) : '?';
+        }
+      });
+    }
+
+    // 恢复说话天性
+    var ts = (c && c.talkStyle) || 'normal';
+    var radios = document.querySelectorAll('input[name="pTalkStyle"]');
+    for (var ri = 0; ri < radios.length; ri++) {
+      radios[ri].checked = (radios[ri].value === ts);
+    }
+
+    // 恢复自动回复开关
+    var cb = document.getElementById('autoReplyCb');
+    if (cb) {
+      cb.checked = !!(c && c.autoReply);
+      if (window.toggleAutoReply) window.toggleAutoReply();
+    }
+
+    // 恢复延时选项
+    var delay = (c && c.replyDelay != null) ? String(c.replyDelay) : '3';
+    var dRadios = document.querySelectorAll('input[name="replyDelay"]');
+    for (var di = 0; di < dRadios.length; di++) {
+      dRadios[di].checked = (dRadios[di].value === delay);
+    }
+
+    var wl = $('#psWorldList');
+    if (wl) {
+      wl.innerHTML = WORLD_BOOK.map(function (w) {
+        return '<button class="pick-row tap" data-world="' + w.id + '" data-on="' + (personaPicked[w.id] ? '1' : '0') + '">' +
+          '<span class="flex-1 min-w-0">' +
+          '<span class="block truncate">' + esc2(w.title) + '</span>' +
+          '<span class="block text-[10.5px] truncate" style="color:#C9A8B4">' + esc2(w.text) + '</span>' +
+          '</span>' + icon('check', 14, 'currentColor') + '</button>';
+      }).join('');
+    }
+    personaSheet.classList.add('open');
+  }
+  function personaSheetClose() { if (personaSheet) personaSheet.classList.remove('open'); }
+  function personaSaveFromSheet() {
+    var name = (($('#psName') && $('#psName').value) || '').trim();
+    if (!name) { toast('先姓名'); return; }
+    var note = (($('#psNote') && $('#psNote').value) || '').trim();
+    var role = (($('#psRole') && $('#psRole').value) || '').trim();
+    var world = [];
+    WORLD_BOOK.forEach(function (w) { if (personaPicked[w.id]) world.push(w.id); });
+
+    // 读取说话天性
+    var tsEl = document.querySelector('input[name="pTalkStyle"]:checked');
+    var talkStyle = tsEl ? tsEl.value : 'normal';
+
+    // 读取自动回复开关和延时
+    var cbEl = document.getElementById('autoReplyCb');
+    var autoReply = !!(cbEl && cbEl.checked);
+    var dEl = document.querySelector('input[name="replyDelay"]:checked');
+    var replyDelay = dEl ? parseInt(dEl.value, 10) : 3;
+
+    if (personaEditingId) {
+      var old = charById(personaEditingId);
+      if (old && !old.builtin) {
+        old.name = name; old.note = note; old.role = role; old.world = world;
+        old.word = name.charAt(name.length - 1);
+        old.talkStyle = talkStyle; old.autoReply = autoReply; old.replyDelay = replyDelay;
+        if (window._psEditingAvatar !== undefined) old.avatar = window._psEditingAvatar;
+      }
+    } else {
+      CUSTOM.push({
+        id: 'p' + Date.now().toString(36),
+        name: name, note: note, role: role, world: world,
+        word: name.charAt(name.length - 1),
+        talkStyle: talkStyle, autoReply: autoReply, replyDelay: replyDelay,
+        avatar: window._psEditingAvatar || '',
+        replies: ['嗯，我一直在等你开口。', '你说，我听着。', '今天过得怎么样？']
+      });
+    }
+    personaPersist();
+    personaSheetClose();
+    renderConvs();
+    // 如果当前正在该角色的聊天框中，同步刷新响应键显隐
+    if (state.currentChar) syncRespondBtn();
+    toast(personaEditingId ? '人设已更新' : '人设已创建');
+  }
+
+  function bindChatUi() {
+    bindMaybe('#chatSend', sendChat);
+    bindMaybe('#chatRespond', respondChat);
+    bindMaybe('#chatPlus', plusPanelToggle);
+    bindMaybe('#fnVoice', openVoicePanel);
+    bindMaybe('#fnSticker', openStickerPanel);
+    bindMaybe('#stickerImport', function () {
+      var f = $('#stickerFile');
+      if (f) { f.value = ''; f.click(); }
+    });
+    var sf = $('#stickerFile');
+    if (sf) sf.addEventListener('change', function () { importStickers(sf.files); });
+    var vp = $('#voicePanel');
+    if (vp) vp.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-voice]');
+      if (!b) return;
+      sendVoice(VOICE_LINES[parseInt(b.getAttribute('data-voice'), 10)] || VOICE_LINES[0]);
+    });
+    var sg = $('#stickerGrid');
+    if (sg) sg.addEventListener('click', function (e) {
+      var del = e.target.closest('[data-sticker-del]');
+      if (del) {
+        var did = del.getAttribute('data-sticker-del');
+        stickerState.list = stickerState.list.filter(function (s) { return s.id !== did; });
+        stickerPersist();
+        renderStickers();
+        return;
+      }
+      var cell = e.target.closest('[data-sticker]');
+      if (!cell) return;
+      var sid = cell.getAttribute('data-sticker');
+      for (var i = 0; i < stickerState.list.length; i++) {
+        if (stickerState.list[i].id === sid) {
+          pushMyMessage({ me: true, kind: 'sticker', text: stickerState.list[i].name, data: stickerState.list[i].data });
+          var _c = charById(state.currentChar);
+          if (_c && _c.autoReply) scheduleAutoReply(_c);
+          plusPanelClose();
+          break;
+        }
+      }
+    });
+    var input = $('#chatInput');
+    if (input) {
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+      });
+      input.addEventListener('input', function () {
+        input.style.height = 'auto';
+        input.style.height = Math.min(92, input.scrollHeight) + 'px';
+      });
+    }
+    bindMaybe('#chatBack', function () {
+      plusPanelClose();
+      var ov = $('#ov-chat');
+      if (ov) closeOverlay(ov);
+      renderConvs();
+    });
+    bindMaybe('#chatMenu', function () {
+      var c = charById(state.currentChar);
+      if (!c) return;
+      // 弹出聊天选项：编辑人设 / 更换头像 / 更换背景
+      var overlay = document.getElementById('chatSettingsOverlay');
+      if (!overlay) {
+        // 第一次创建聊天设置覆盖层
+        overlay = document.createElement('div');
+        overlay.id = 'chatSettingsOverlay';
+        overlay.className = 'overlay';
+        overlay.style.zIndex = '120';
+        overlay.innerHTML = '<div class="flex items-center gap-3 px-4 pt-5 pb-3">' +
+          '<button data-close-settings class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">' +
+            '<svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left"/></svg>' +
+          '</button>' +
+          '<div class="text-[15px] font-bold" style="color:#5A4A52">聊天设置</div>' +
+        '</div>' +
+        '<div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3 mt-2">' +
+          '<div class="glass rounded-2xl p-4 flex flex-col gap-2" id="chatSettingsContent"></div>' +
+        '</div>';
+        document.body.appendChild(overlay);
+        overlay.querySelector('[data-close-settings]').addEventListener('click', function() {
+          overlay.classList.remove('open');
+        });
+      }
+      overlay.classList.add('open');
+      // 填充内容
+      var content = overlay.querySelector('#chatSettingsContent');
+      var buttons = [];
+      
+      // 编辑人设（非内置）
+      if (!c.builtin) {
+        buttons.push({ label: '编辑人设', sub: '修改名字、设定、头像、说话方式', action: function() {
+          overlay.classList.remove('open');
+          personaSheetOpen(c);
+        }});
+      }
+      
+      // 更换角色头像
+      buttons.push({ label: '更换角色头像', sub: c.avatar ? '点击更换' : '还没有设置头像', action: function() {
+        overlay.classList.remove('open');
+        var fi = document.getElementById('mediaFile');
+        if (!fi) return;
+        window._charAvatarTargetId = c.id;
+        window._pickingForCharAvatar = true;
+        fi.value = '';
+        fi.click();
+      }});
+      
+      // 更换聊天背景
+      buttons.push({ label: '更换聊天背景', sub: state.chatBg ? '已设置' : '当前为默认背景', action: function() {
+        overlay.classList.remove('open');
+        var fi = document.getElementById('mediaFile');
+        if (!fi) return;
+        window._pickingForChatBg = true;
+        fi.value = '';
+        fi.click();
+      }});
+      
+      // 清除聊天背景
+      if (state.chatBg) {
+        buttons.push({ label: '清除聊天背景', sub: '恢复到默认粉白背景', action: function() {
+          state.chatBg = '';
+          profileSave();
+          overlay.classList.remove('open');
+          renderChat();
+          toast('聊天背景已恢复');
+        }});
+      }
+      
+      content.innerHTML = buttons.map(function(b, i) {
+        return '<button class="chat-settings-item tap" data-idx="' + i + '" ' +
+          'style="text-align:left;padding:14px 16px;background:rgba(255,255,255,0.65);border-radius:16px;border:1px solid rgba(255,255,255,0.9);display:flex;flex-direction:column;gap:3px;cursor:pointer;width:100%;">' +
+          '<span style="font-size:14px;font-weight:bold;color:#5A4A52;">' + b.label + '</span>' +
+          '<span style="font-size:11px;color:#A08B95;">' + b.sub + '</span>' +
+        '</button>';
+      }).join('');
+      content.querySelectorAll('[data-idx]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var i = parseInt(this.getAttribute('data-idx'), 10);
+          buttons[i].action();
+        });
+      });
+      return;
+      // 旧逻辑永不执行：
+      if (c.builtin) { toast('内置角色暂不可编辑'); return; }
+      personaSheetOpen(c);
+    });
+    bindMaybe('#msgAdd', function () { personaSheetOpen(null); });
+    bindMaybe('#personaSheetClose', personaSheetClose);
+    bindMaybe('#personaCancel', personaSheetClose);
+    bindMaybe('#personaSave', personaSaveFromSheet);
+    var ps = $('#personaSheet');
+    if (ps) ps.addEventListener('click', function (e) { if (e.target === ps) personaSheetClose(); });
+    var wl = $('#psWorldList');
+    if (wl) wl.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-world]');
+      if (!row) return;
+      var id = row.getAttribute('data-world');
+      personaPicked[id] = !personaPicked[id];
+      row.setAttribute('data-on', personaPicked[id] ? '1' : '0');
+    });
+    var cl = $('#convList');
+    if (cl) cl.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-conv]');
+      if (!row) return;
+      openChat(row.getAttribute('data-conv'));
+    });
+  }
+
+  /* ---------- 查手机 ---------- */
+  var PC_BATTERY = 68;
+  var PC_SEARCH = ['她喜欢的花语 花店 配送', '惊喜 求婚 场地 费用', '最近总是看手机 是生气了吗', '怎么哄人 高效话术', '异地 见面 车票 最低价'];
+  var PC_DRAFTS = [
+    { t: '凌晨 01:12', c: '其实今天那句“没事”后面，我写了很多字，又都删掉了。' },
+    { t: '昨天 21:40', c: '如果你也在想我，能不能先说一声，我怕我嘴硬。' }
+  ];
+  var PC_ALBUM = ['偷拍·睡颜', '背影·机场', '牵手·逆光', '侧脸·看书', '比耶·傻照', '合照·倾斜'];
+  function renderPhoneCheck() {
+    $('#pcBattery').textContent = PC_BATTERY;
+    $('#pcBatteryBar').style.width = PC_BATTERY + '%';
+    $('#pcSearch').innerHTML = PC_SEARCH.map(function (s, i) {
+      return '<li class="flex items-center gap-2.5 py-2.5 text-[13px]" style="color:#6B5560;border-top:' + (i ? '1px solid rgba(246,204,220,.5)' : 'none') + '">' +
+        icon('search', 14, '#D9A6B4') + '<span class="flex-1 truncate">' + esc2(s) + '</span>' +
+        '<span class="text-[10px]" style="color:#C9A8B4">已隐藏</span></li>';
+    }).join('');
+    $('#pcDrafts').innerHTML = PC_DRAFTS.map(function (d) {
+      return '<div class="rounded-2xl px-3.5 py-3" style="background:rgba(255,255,255,.65);border:1px solid rgba(246,204,220,.6)">' +
+        '<div class="text-[10px] mb-1" style="color:#C9A8B4">' + d.t + ' · 未发送</div>' +
+        '<div class="text-[13px]" style="color:#6B5560">' + esc2(d.c) + '</div></div>';
+    }).join('');
+    $('#pcAlbum').innerHTML = PC_ALBUM.map(function (a, i) {
+      return '<div class="polaroid" style="padding:4px 4px 12px">' +
+        '<div class="ph" style="background:linear-gradient(140deg,#' + (i % 2 ? 'F6CCDC' : 'FCE3EC') + ',#' + (i % 2 ? 'FCE3EC' : 'F4D6E2') + ');display:flex;align-items:center;justify-content:center">' +
+        icon('camera', 18, '#C9A8B4') + '</div>' +
+        '<div class="text-center text-[9px] pt-1" style="color:#A08B95">' + a + '</div></div>';
+    }).join('');
+  }
+
+  /* ---------- 小剧场 ---------- */
+  var STORY = {
+    start: {
+      text: ['末班地铁停运的提示音响起时，你才发现外面下着暴雨。', '站口伞下，有人撑着一把透明的伞，回头看了你一眼。', '“……这么巧？”陆星野别过脸，耳尖有点红，“我、我才不是特意等你的。”'],
+      choices: [
+        { label: '“顺路一起走吗？”（自然地靠近）', next: 'walk' },
+        { label: '“你怎么在这儿？”（盯着他看）', next: 'stare' }
+      ]
+    },
+    walk: {
+      text: ['他没有回答，却把伞往你这边倾了大半。', '雨声很大，你的肩膀却一直是干的。', '“明天……”他忽然开口，“明天也这个点下班吗？”'],
+      choices: [
+        { label: '“嗯，那你明天也带伞。”（笑着答应）', next: 'good' },
+        { label: '“看心情吧。”（逗逗他）', next: 'tsundere' }
+      ]
+    },
+    stare: {
+      text: ['他被你看得后退半步，伞沿滴下一串水珠。', '“别、别用那种眼神看我！”他声音越来越小，“……我就是路过，路过懂不懂。”'],
+      choices: [
+        { label: '戳破他：“你鞋都湿了，是等了很久吧。”', next: 'truth' },
+        { label: '“嗯，路过。”（配合他演戏）', next: 'tsundere' }
+      ]
+    },
+    good: {
+      text: ['他眼睛一下子亮了，又立刻低头看手机掩饰。', '第二天同一时间，站口那把透明伞准时出现。', '此后每个雨夜，它都没有缺席过。', '【结局 · 伞常驻 · 心动值 +99】'],
+      choices: []
+    },
+    tsundere: {
+      text: ['“看心情……”他重复了一遍，忽然停下脚步。', '“行，那我就天天来，看你什么心情。”', '他把伞塞进你手里，自己跑进雨里，回头喊：“伞归你了！我、我车在对面！”', '【结局 · 傲娇的伞 · 心动值 +88】'],
+      choices: []
+    },
+    truth: {
+      text: ['他愣住了，沉默几秒，雨水顺着伞骨滑成一条线。', '“……两个小时。”他声音很轻，“怕你没带伞。”', '那晚之后，他的备忘录多了一把折叠伞，和你的体温一起被记住。', '【结局 · 两小时 · 心动值 +100】'],
+      choices: []
+    }
+  };
+  var storyNode = 'start';
+  var storyLog = [];
+  function renderStory() {
+    var box = $('#storyText'), choices = $('#storyChoices');
+    var node = STORY[storyNode];
+    var html = storyLog.map(function (p) {
+      return '<p class="text-[13px] leading-7" style="color:#9C8892">' + esc2(p) + '</p>';
+    }).join('');
+    html += node.text.map(function (p, i) {
+      var last = i === node.text.length - 1;
+      return '<p class="text-[14px] leading-7 ' + (last ? 'font-medium' : '') + '" ' +
+        'style="color:' + (last ? '#43323B' : '#6B5560') + '">' + esc2(p) + '</p>';
+    }).join('');
+    box.innerHTML = html;
+    box.scrollTop = box.scrollHeight;
+    choices.innerHTML = node.choices.map(function (c, i) {
+      return '<button class="choice tap" data-choice="' + i + '">' + esc2(c.label) + '</button>';
+    }).join('') || '<div class="text-center text-[12px] py-2" style="color:#C9A8B4">故事已抵达终点 · 点击「重来」换个结局</div>';
+  }
+  $('#storyChoices').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-choice]');
+    if (!btn) return;
+    btn.classList.add('picked');
+    var idx = parseInt(btn.getAttribute('data-choice'), 10);
+    var node = STORY[storyNode];
+    var choice = node.choices[idx];
+    setTimeout(function () {
+      storyLog = storyLog.concat(node.text).concat(['— ' + choice.label]);
+      storyNode = choice.next;
+      renderStory();
+    }, 250);
+  });
+  $('#theaterRestart').addEventListener('click', function () { storyNode = 'start'; storyLog = []; renderStory(); });
+
+  /* ---------- 拍立得 4x3 ---------- */
+  var POLA_CAPS = ['初见', '海', '雪', '晚风', '天台', '夜市', '猫', '日落', '信', '花', '云', '雨'];
+  var POLA_GRADS = ['FFE9F0,#F6CCDC', 'FCE3EC,#F4D6E2', 'F4D6E2,#FFE9F0', 'F6CCDC,#FCE3EC', 'FDE8F0,#F6CCDC', 'FFE9F0,#F4D6E2'];
+  var POLA_IMAGES = [];
+  var POLA_BGS = [
+    'linear-gradient(135deg,#FFF3F7,#FDE8F0)',
+    'linear-gradient(135deg,#FDF0F5,#F6CCDC)',
+    'linear-gradient(135deg,#FFFFFF,#FFE9F0)',
+    'linear-gradient(135deg,#FCE3EC,#FFF7F9)'
+  ];
+  function renderPolaroids() {
+    var grid = $('#polaroidGrid');
+    if (!grid) return;
+    var html = '';
+    for (var i = 0; i < 12; i++) {
+      var g = POLA_GRADS[i % POLA_GRADS.length];
+      var inner = POLA_IMAGES[i]
+        ? '<img src="' + POLA_IMAGES[i] + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:3px">'
+        : icon('image', 16, 'rgba(180,120,137,.55)');
+      html += '<div class="polaroid tap" data-pola="' + i + '">' +
+        '<div class="ph" style="background:linear-gradient(150deg,#' + g + ');display:flex;align-items:center;justify-content:center;overflow:hidden">' +
+        inner + '</div>' +
+        '<div class="text-center text-[9px] pt-1.5" style="color:#A08B95">' + POLA_CAPS[i] + '</div></div>';
+    }
+    grid.innerHTML = html;
+  }
+  renderPolaroids();
+  /* 点击拍立得：已设图则换图，否则更换图题 */
+  $('#polaroidGrid').addEventListener('click', function (e) {
+    var p = e.target.closest('[data-pola]');
+    if (!p) return;
+    var i = parseInt(p.getAttribute('data-pola'), 10);
+    if (POLA_IMAGES[i]) { pickPolaroid(i); return; }
+    POLA_CAPS[i] = POLA_CAPS[(i + 3) % POLA_CAPS.length];
+    renderPolaroids();
+  });
+  /* 长按拍立得：选择本地图片 */
+  var polaPressTimer = null, polaPicker = null;
+  function pickPolaroid(i) {
+    if (!polaPicker) {
+      polaPicker = document.createElement('input');
+      polaPicker.type = 'file';
+      polaPicker.accept = 'image/*';
+      polaPicker.style.display = 'none';
+      document.body.appendChild(polaPicker);
+    }
+    polaPicker.onchange = function () {
+      var f = polaPicker.files && polaPicker.files[0];
+      polaPicker.value = '';
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        POLA_IMAGES[i] = String(reader.result);
+        renderPolaroids();
+      };
+      reader.readAsDataURL(f);
+    };
+    polaPicker.click();
+  }
+  function polaPressStart(i) {
+    polaPressTimer = setTimeout(function () { polaPressTimer = null; pickPolaroid(i); }, 600);
+  }
+  function polaPressEnd() {
+    if (polaPressTimer) { clearTimeout(polaPressTimer); polaPressTimer = null; }
+  }
+  $('#polaroidGrid').addEventListener('touchstart', function (e) {
+    var p = e.target.closest('[data-pola]');
+    if (!p) return;
+    polaPressStart(parseInt(p.getAttribute('data-pola'), 10));
+  }, { passive: true });
+  $('#polaroidGrid').addEventListener('touchend', polaPressEnd);
+  $('#polaroidGrid').addEventListener('touchmove', polaPressEnd);
+  $('#polaroidGrid').addEventListener('touchcancel', polaPressEnd);
+  $('#polaroidBg').addEventListener('dblclick', function () {
+    var bg = $('#polaroidBg');
+    var k = (parseInt(bg.getAttribute('data-bg'), 10) + 1) % POLA_BGS.length;
+    bg.setAttribute('data-bg', k);
+    bg.style.background = POLA_BGS[k];
+  });
+  $('#polaroidShuffle').addEventListener('click', function () {
+    var bg = $('#polaroidBg');
+    var k = (parseInt(bg.getAttribute('data-bg'), 10) + 1) % POLA_BGS.length;
+    bg.setAttribute('data-bg', k);
+    bg.style.background = POLA_BGS[k];
+    POLA_CAPS.sort(function () { return Math.random() - 0.5; });
+    renderPolaroids();
+  });
+
+  /* ---------- 便签 ---------- */
+  $('#noteStrip').addEventListener('click', function () {
+    $('#noteText').value = $('#notePreview').textContent;
+    openOverlay('note');
+  });
+  $('#noteSave').addEventListener('click', function () {
+    var v = $('#noteText').value.trim();
+    $('#notePreview').textContent = v || '（空的便签，等一个灵感）';
+    closeOverlay($('#ov-note'));
+  });
+
+  /* ---------- 通话计时 ---------- */
+  var callTimer = null;
+  function startCallTimer() {
+    stopCallTimer();
+    var sec = 0;
+    var el = $('#callStatus');
+    el.textContent = '等待对方接听…';
+    callTimer = setInterval(function () {
+      sec++;
+      if (sec >= 3) el.textContent = '已接通 ' + pad(Math.floor(sec / 60)) + ':' + pad(sec % 60);
+    }, 1000);
+  }
+  function stopCallTimer() { if (callTimer) { clearInterval(callTimer); callTimer = null; } }
+
+  /* ---------- 通用模块内容 ---------- */
+  function soonBody() {
+    return '<div class="glass rounded-3xl p-8 flex flex-col items-center gap-4 mt-6">' +
+      icon('sparkles', 30, '#E293B1') +
+      '<div class="text-[14px]" style="color:#6B5560">内容正在打磨中</div>' +
+      '<div class="text-[12px] text-center leading-6" style="color:#A08B95">框架已就位，后续将在此接入完整玩法与剧情。</div></div>';
+  }
+  var GENERIC = {
+    partner: { title: '伴侣', body: function () {
+      return '<div class="glass rounded-3xl p-5 flex items-center gap-4">' +
+        '<div class="w-14 h-14 rounded-full flex items-center justify-center font-song text-xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889">柚</div>' +
+        '<div class="flex-1"><div class="text-[15px]" style="color:#43323B">小柚 · Lv.7</div>' +
+        '<div class="text-[11px]" style="color:#A08B95">陪伴天数 128 天 · 默契 92%</div></div></div>' +
+        '<div class="glass rounded-3xl p-4"><div class="text-[13px] mb-3" style="color:#6B5560">今日心情</div>' +
+        '<div class="h-2 rounded-full overflow-hidden" style="background:rgba(226,147,177,.18)"><div class="h-full rounded-full" style="width:86%;background:linear-gradient(90deg,#F6CCDC,#E293B1)"></div></div>' +
+        '<div class="text-[11px] mt-2" style="color:#A08B95">心情值 86 · 见到你之后上升了 12</div></div>';
+    } },
+    bond: { title: '心动羁绊', body: function () {
+      var items = [['初遇', '雨夜的便利店', 100], ['心动', '第一次并肩看海', 80], ['默契', '同时说出同一句话', 60], ['羁绊', '交换彼此的歌单', 40]];
+      return items.map(function (it) {
+        return '<div class="glass rounded-2xl p-4 flex items-center gap-3">' +
+          '<span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background:rgba(246,204,220,.55)">' + icon('heart', 16, '#B47889') + '</span>' +
+          '<div class="flex-1"><div class="text-[13px]" style="color:#43323B">' + it[0] + ' · ' + it[1] + '</div>' +
+          '<div class="h-1.5 mt-2 rounded-full overflow-hidden" style="background:rgba(226,147,177,.18)"><div class="h-full rounded-full" style="width:' + it[2] + '%;background:#EFAFC7"></div></div></div>' +
+          '<span class="text-[11px]" style="color:#A08B95">' + it[2] + '</span></div>';
+      }).join('');
+    } },
+    worldbook: { title: '世界书', body: function () {
+      return WORLD_BOOK.map(function (w) {
+        return '<div class="glass rounded-2xl p-4"><div class="text-[13px]" style="color:#43323B">' + esc2(w.title) + '</div>' +
+          '<div class="text-[12px] mt-1 leading-6" style="color:#A08B95">' + esc2(w.text) + '</div></div>';
+      }).join('') + '<div class="text-[11px] px-1" style="color:#C9A8B4">创建人设时可以勾选绑定这些世界书。</div>';
+    } },
+    persona: { title: '人设书', body: function () {
+      var list = allChars();
+      return list.map(function (c) {
+        var rows = [['姓名', c.name], ['备注', c.note || '—'], ['角色设定', c.role || '—'],
+          ['世界书', (c.world || []).map(function (id) {
+            for (var i = 0; i < WORLD_BOOK.length; i++) { if (WORLD_BOOK[i].id === id) return WORLD_BOOK[i].title; }
+            return null;
+          }).filter(Boolean).join(' / ') || '未绑定']];
+        return '<div class="glass rounded-3xl p-2">' + rows.map(function (r, i) {
+          return '<div class="flex gap-4 px-4 py-3 text-[13px]" style="' + (i ? 'border-top:1px solid rgba(246,204,220,.5);' : '') + '">' +
+            '<span class="w-16 shrink-0" style="color:#C9A8B4">' + r[0] + '</span>' +
+            '<span style="color:#6B5560">' + esc2(r[1]) + '</span></div>';
+        }).join('') + '</div>';
+      }).join('');
+    } },
+    memory: { title: '偏好记忆', body: function () {
+      var tags = ['喜欢：海盐拿铁', '喜欢：雨天白噪音', '讨厌：香菜', '纪念日：3月14日', '习惯：睡前一首歌', '愿望：一起看极光'];
+      return '<div class="flex flex-wrap gap-2">' + tags.map(function (t) {
+        return '<span class="pill px-4 py-2 text-[12px]" style="background:rgba(255,255,255,.7);border:1px solid rgba(246,204,220,.8);color:#6B5560">' + t + '</span>';
+      }).join('') + '</div>' + soonBody();
+    } },
+    theme: { title: '美化主题', body: function () {
+      var themes = [['粉白极简', 'linear-gradient(135deg,#FFF7F9,#F6CCDC)', 0], ['雾紫', 'linear-gradient(135deg,#F5F3FF,#DDD6FE)', 1], ['奶油', 'linear-gradient(135deg,#FFFBEB,#FDE68A)', 2]];
+      return '<div class="grid grid-cols-3 gap-3">' + themes.map(function (t) {
+        return '<button class="glass rounded-2xl p-2 tap" data-theme="' + t[2] + '">' +
+          '<div class="h-20 rounded-xl" style="background:' + t[1] + '"></div>' +
+          '<div class="text-center text-[11px] pt-2" style="color:#6B5560">' + t[0] + '</div></button>';
+      }).join('') + '</div>';
+    } }
+  };
+  function openGeneric(title, bodyHtml) {
+    $('#genericTitle').textContent = title;
+    $('#genericBody').innerHTML = bodyHtml;
+    openOverlay('generic');
+  }
+
+  /* ---------- 全局点击 ---------- */
+  document.addEventListener('click', function (e) {
+    var closer = e.target.closest('[data-close]');
+    if (closer) {
+      var ov = closer.closest('.overlay');
+      if (ov) closeOverlay(ov);
+      return;
+    }
+    var tab = e.target.closest('[data-char]');
+    if (tab) { openChat(tab.getAttribute('data-char')); return; }
+    var theme = e.target.closest('[data-theme]');
+    if (theme) {
+      var k = parseInt(theme.getAttribute('data-theme'), 10);
+      var layer = $('#themeLayer');
+      if (k === 1) layer.style.background = 'linear-gradient(180deg,#FBFAFF,#F1ECFB)';
+      else if (k === 2) layer.style.background = 'linear-gradient(180deg,#FFFEF7,#FDF6E3)';
+      else layer.style.background = '';
+      document.body.setAttribute('data-theme', String(k));
+      return;
+    }
+    var opener = e.target.closest('[data-open]');
+    if (opener) {
+      if (overlayBlocked(opener)) return;
+      var key = opener.getAttribute('data-open');
+      if (key === 'soon') { openGeneric(opener.getAttribute('data-name') + ' · 建设中', soonBody()); return; }
+      if (GENERIC[key]) { openGeneric(GENERIC[key].title, GENERIC[key].body()); return; }
+      openOverlay(key);
+    }
+  });
+
+  /* ---------- 设置：状态栏开关 ---------- */
+  var sbBtn = $('#setStatusBar');
+  if (sbBtn) sbBtn.addEventListener('click', function () { sbToggle(); });
+
+  /* ---------- 聊天 API：面板与列表交互 ---------- */
+  function bindApiUi() {
+    bindMaybe('#apiAdd', function () { apiSheetOpen(null); });
+    bindMaybe('#apiSheetClose', apiSheetClose);
+    bindMaybe('#apiCancel', apiSheetClose);
+    bindMaybe('#apiSave', apiSaveFromSheet);
+    bindMaybe('#apiFetch', apiFetchModels);
+    if (apiSheet) apiSheet.addEventListener('click', function (e) { if (e.target === apiSheet) apiSheetClose(); });
+    var apiListBox = $('#apiList');
+    if (apiListBox) apiListBox.addEventListener('click', function (e) {
+      var del = e.target.closest('[data-api-del]');
+      if (del) { apiRemove(del.getAttribute('data-api-del')); return; }
+      var edit = e.target.closest('[data-api-edit]');
+      if (edit) {
+        var eid = edit.getAttribute('data-api-edit');
+        for (var i = 0; i < API_STATE.list.length; i++) {
+          if (API_STATE.list[i].id === eid) { apiSheetOpen(API_STATE.list[i]); break; }
+        }
+        return;
+      }
+      var card = e.target.closest('[data-api-id]');
+      if (card) apiUse(card.getAttribute('data-api-id'));
+    });
+    var apiModelBox = $('#apiModelList');
+    if (apiModelBox) apiModelBox.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-model]');
+      if (!row) return;
+      var m = $('#apiModel');
+      if (m) m.value = row.getAttribute('data-model');
+      $$('[data-model]', apiModelBox).forEach(function (r) { r.setAttribute('data-picked', r === row ? '1' : '0'); });
+      var h = $('#apiFetchHint');
+      if (h) h.textContent = '已选：' + row.getAttribute('data-model');
+    });
+  }
+
+  /* ---------- IndexedDB 图片存储：用于保存头像/背景等大图片 ---------- */
+  var IMG_DB_NAME = 'phone-images-db';
+  var IMG_STORE = 'images';
+  var imgDBPromise = null;
+  function imgDBOpen() {
+    if (imgDBPromise) return imgDBPromise;
+    imgDBPromise = new Promise(function(resolve, reject) {
+      if (!window.indexedDB) { resolve(null); return; }
+      var req = window.indexedDB.open(IMG_DB_NAME, 1);
+      req.onupgradeneeded = function(e) {
+        var db = e.target.result;
+        if (!db.objectStoreNames.contains(IMG_STORE)) db.createObjectStore(IMG_STORE);
+      };
+      req.onsuccess = function(e) { resolve(e.target.result); };
+      req.onerror = function() { resolve(null); };
+    });
+    return imgDBPromise;
+  }
+  function imgDBSave(key, dataUrl) {
+    return imgDBOpen().then(function(db) {
+      if (!db) return false;
+      return new Promise(function(resolve) {
+        try {
+          var tx = db.transaction(IMG_STORE, 'readwrite');
+          tx.objectStore(IMG_STORE).put(dataUrl, key);
+          tx.oncomplete = function() { resolve(true); };
+          tx.onerror = function() { resolve(false); };
+        } catch (e) { resolve(false); }
+      });
+    });
+  }
+  function imgDBGet(key) {
+    return imgDBOpen().then(function(db) {
+      if (!db) return '';
+      return new Promise(function(resolve) {
+        try {
+          var tx = db.transaction(IMG_STORE, 'readonly');
+          var req = tx.objectStore(IMG_STORE).get(key);
+          req.onsuccess = function() { resolve(req.result || ''); };
+          req.onerror = function() { resolve(''); };
+        } catch (e) { resolve(''); }
+      });
+    });
+  }
+  function imgDBDelete(key) {
+    return imgDBOpen().then(function(db) {
+      if (!db) return false;
+      return new Promise(function(resolve) {
+        try {
+          var tx = db.transaction(IMG_STORE, 'readwrite');
+          tx.objectStore(IMG_STORE).delete(key);
+          tx.oncomplete = function() { resolve(true); };
+          tx.onerror = function() { resolve(false); };
+        } catch (e) { resolve(false); }
+      });
+    });
+  }
+
+  /* ---------- 个人资料：持久化、编辑面板、相册换图 ---------- */
+  var PROFILE_KEY = 'phone.profile';
+  var DEFAULT_CARD_BG = 'linear-gradient(135deg,#F6CCDC 0%,#FCE3EC 45%,#F4D6E2 100%)';
+  var DEFAULT_SIGN = '“做我宇宙里最亮的那颗”';
+  var DEFAULT_LOC = '上海 · 31.23°N, 121.47°E';
+
+  function profileSave() {
+    try {
+      window.localStorage.setItem(PROFILE_KEY, JSON.stringify({
+        nick: state.nick, sign: state.sign, loc: state.loc, avatar: state.avatar, cardBg: state.cardBg, chatBg: state.chatBg
+      }));
+    } catch (err) {
+      // 如果 localStorage 满了，只保存小的数据，图片从 IndexedDB 读
+      try {
+        window.localStorage.setItem(PROFILE_KEY, JSON.stringify({
+          nick: state.nick, sign: state.sign, loc: state.loc, avatar: '', cardBg: state.cardBg, chatBg: ''
+        }));
+      } catch (e2) {}
+    }
+  }
+  function profileLoad() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(PROFILE_KEY); } catch (err) { return; }
+    if (!raw) return;
+    try {
+      var p = JSON.parse(raw);
+      if (p.nick) state.nick = p.nick;
+      if (p.sign) state.sign = p.sign;
+      if (p.loc) state.loc = p.loc;
+      if (p.avatar) state.avatar = p.avatar;
+      if (p.cardBg) state.cardBg = p.cardBg;
+      if (p.chatBg) state.chatBg = p.chatBg;
+    } catch (err) { /* 旧数据忽略 */ }
+  }
+  /* 从 IndexedDB 恢复图片状态（在 profileLoad 之后调用） */
+  function loadImagesFromDB() {
+    imgDBGet('userAvatar').then(function(url) {
+      if (url) { state.avatar = url; profileRender(); renderChat(); }
+    });
+    imgDBGet('chatBg').then(function(url) {
+      if (url) { state.chatBg = url; renderChat(); }
+    });
+    imgDBGet('cardBg').then(function(url) {
+      if (url) { state.cardBg = 'url(' + url + ') center/cover no-repeat'; profileRender(); }
+    });
+    // 恢复角色头像
+    var all = CUSTOM.concat(CHARS);
+    all.forEach(function(c) {
+      if (c.avatar && c.avatar.indexOf('data:') === 0) {
+        // 已经内联在角色数据里，不用从 db 读
+      } else {
+        imgDBGet('char:' + c.id).then(function(url) {
+          if (url) { c.avatar = url; renderChat(); }
+        });
+      }
+    });
+  }
+
+  function initial(name) {
+    var s = (name || '').trim();
+    return s ? s.charAt(s.length - 1) : '柚';
+  }
+  function paintAvatar(el) {
+    if (!el) return;
+    if (state.avatar) {
+      el.style.backgroundImage = 'url(' + state.avatar + ')';
+      el.style.backgroundSize = 'cover';
+      el.style.backgroundPosition = 'center';
+      el.textContent = '';
+    } else {
+      el.style.backgroundImage = 'none';
+      el.style.background = 'linear-gradient(150deg,#FFE9F0,#F6CCDC)';
+      el.textContent = initial(state.nick);
+    }
+  }
+  function profileRender() {
+    var nick = $('#nickName'); if (nick) nick.textContent = state.nick;
+    var sign = $('#signature'); if (sign) sign.textContent = state.sign;
+    var loc = $('#ipLoc'); if (loc) loc.textContent = state.loc;
+    var setName = $('#setName'); if (setName) setName.textContent = state.nick;
+    paintAvatar($('#avatar'));
+    paintAvatar($('#sheetAvatar'));
+    var wrap = $('#cardWrap');
+    if (wrap) {
+      if (state.cardBg) { wrap.style.background = state.cardBg; }
+      else { wrap.style.background = CARD_BGS[cardBgIndex] || DEFAULT_CARD_BG; }
+      applyCardDark(wrap);
+    }
+    var sn = $('#setNick'); if (sn && sn.value !== state.nick) sn.value = state.nick;
+    tick();
+  }
+
+  /* 编辑面板 */
+  var sheet = $('#profileSheet');
+  function sheetOpen() {
+    if (!sheet) return;
+    $('#pfNick').value = state.nick;
+    $('#pfSign').value = state.sign.replace(/^“|”$/g, '');
+    $('#pfLoc').value = state.loc;
+    sheet.classList.add('open');
+  }
+  function sheetClose() { if (sheet) sheet.classList.remove('open'); }
+  /* bindMaybe 在下方声明，但聊天绑定在之前执行；使用函数声明保证提升可用 */
+  function bindMaybe(sel, fn) { var el = $(sel); if (el) el.addEventListener('click', fn); }
+
+  bindMaybe('#setProfile', sheetOpen);
+  bindMaybe('#avatarBox', sheetOpen);
+  bindMaybe('#profileClose', sheetClose);
+  if (sheet) sheet.addEventListener('click', function (e) { if (e.target === sheet) sheetClose(); });
+
+  bindMaybe('#pfSave', function () {
+    var n = ($('#pfNick').value || '').trim();
+    var s = ($('#pfSign').value || '').trim();
+    var l = ($('#pfLoc').value || '').trim();
+    state.nick = n || '小柚';
+    state.sign = s ? '“' + s + '”' : DEFAULT_SIGN;
+    state.loc = l || DEFAULT_LOC;
+    profileSave();
+    profileRender();
+    sheetClose();
+  });
+  bindMaybe('#pfReset', function () {
+    state.nick = '小柚'; state.sign = DEFAULT_SIGN; state.loc = DEFAULT_LOC;
+    state.avatar = ''; state.cardBg = '';
+    cardDark = false; cardBgIndex = 0;
+    profileSave();
+    profileRender();
+    sheetOpen();
+  });
+  bindMaybe('#setResetMedia', function () {
+    state.avatar = ''; state.cardBg = '';
+    cardDark = false; cardBgIndex = 0;
+    profileSave();
+    profileRender();
+  });
+
+  /* 相册选图：压缩后写入，头像与背景共用一个 input */
+  var mediaTarget = 'avatar';
+  var mediaInput = $('#mediaFile');
+  function pickImage(target) {
+    mediaTarget = target;
+    if (!mediaInput) return;
+    mediaInput.value = '';
+    mediaInput.click();
+  }
+  bindMaybe('#sheetPickAvatar', function () { pickImage('avatar'); });
+  bindMaybe('#sheetPickBg', function () { pickImage('bg'); });
+  bindMaybe('#setAvatar', function () { pickImage('avatar'); });
+  bindMaybe('#setCardBg', function () { pickImage('bg'); });
+
+  function readImage(file, maxSide, quality, cb) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.width || maxSide, h = img.height || maxSide;
+        var scale = Math.min(1, maxSide / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * scale));
+        var ch = Math.max(1, Math.round(h * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = cw; canvas.height = ch;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, cw, ch);
+        try { cb(canvas.toDataURL('image/jpeg', quality)); }
+        catch (err) { cb(String(reader.result)); }
+      };
+      /* 读取失败时退回原始 dataURL */
+      img.onerror = function () { cb(String(reader.result)); };
+      img.src = String(reader.result);
+    };
+    reader.onerror = function () { toast('图片读取失败'); };
+    reader.readAsDataURL(file);
+  }
+  function toast(msg) {
+    var t = $('#mediaToast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('open');
+    setTimeout(function () { t.classList.remove('open'); }, 1800);
+  }
+  if (mediaInput) mediaInput.addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    var isImg = !file.type || file.type.indexOf('image/') === 0;
+    if (!isImg) { toast('请选择图片文件'); return; }
+    var target = mediaTarget;
+    
+    // 优先处理 聊天设置里的临时目标
+    if (window._pickingForChatBg) {
+      window._pickingForChatBg = false;
+      readImage(file, 1000, 0.8, function (url) {
+        imgDBSave('chatBg', url);
+        state.chatBg = url;
+        renderChat();
+        toast('聊天背景已更新');
+      });
+      return;
+    }
+    if (window._pickingForMeAvatar) {
+      window._pickingForMeAvatar = false;
+      readImage(file, 480, 0.82, function (url) {
+        state.avatar = url;
+        imgDBSave('userAvatar', url);
+        profileRender();
+        renderChat();
+        // 更新面具里的预览
+        var ma = document.getElementById('maskAvatarPreview');
+        if (ma) {
+          ma.className = 'heart-shape me avatar-img';
+          ma.style.backgroundImage = 'url(' + url + ')';
+          ma.textContent = '';
+        }
+        toast('我的头像已更新');
+      });
+      return;
+    }
+    if (window._pickingForCharAvatar && window._charAvatarTargetId) {
+      var targetCharId = window._charAvatarTargetId;
+      window._pickingForCharAvatar = false;
+      window._charAvatarTargetId = null;
+      readImage(file, 480, 0.82, function (url) {
+        var cc = charById(targetCharId);
+        if (cc) {
+          cc.avatar = url;
+          imgDBSave('char:' + targetCharId, url);
+          personaPersist();
+          renderChat();
+          toast('角色头像已更新');
+        }
+      });
+      return;
+    }
+    
+    if (target === 'avatar') {
+      readImage(file, 480, 0.82, function (url) {
+        state.avatar = url;
+        imgDBSave('userAvatar', url);
+        profileSave(); profileRender();
+        renderChat();
+        toast('头像已更新');
+      });
+    } else {
+      readImage(file, 1000, 0.8, function (url) {
+        state.cardBg = 'url(' + url + ') center/cover no-repeat';
+        imgDBSave('cardBg', url);
+        profileSave(); profileRender();
+        detectCardDark(url);
+        toast('背景已更新');
+      });
+    }
+  });
+
+  /* ---------- 名片背景亮度自适应：深色背景自动启用亮色文字 + 柔光阴影 ---------- */
+  var cardDark = false;
+  function applyCardDark(wrap) {
+    var isPhoto = !!(state.cardBg && state.cardBg.indexOf('url(') === 0);
+    var dark = isPhoto && cardDark;
+    wrap.setAttribute('data-card-dark', dark ? '1' : '0');
+    /* 验证专用：名片背景与亮度状态（不修改任何持久化数据） */
+    var probe = $('#cardDarkProbe');
+    if (probe) { probe.setAttribute('data-card-dark', dark ? '1' : '0'); probe.textContent = dark ? '1' : '0'; }
+    var bg = $('#cardBgProbe');
+    if (bg) { bg.setAttribute('data-bg', isPhoto ? 'photo' : 'gradient'); bg.textContent = isPhoto ? 'photo' : 'gradient'; }
+  }
+  /* 验证专用：模拟相册背景 + 亮度判定结果（仅影响当前会话，不写入存储） */
+  function setProbeBg(kind, dark) {
+    var wrap = $('#cardWrap'); if (!wrap) return;
+    if (kind === 'photo') {
+      wrap.style.background = 'url(data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7) center/cover no-repeat';
+      cardDark = !!dark;
+    } else {
+      wrap.style.background = CARD_BGS[cardBgIndex] || DEFAULT_CARD_BG;
+      cardDark = false;
+    }
+    applyProbeOnly(wrap, kind === 'photo' && !!dark, kind === 'photo' ? 'photo' : 'gradient');
+  }
+  function applyProbeOnly(wrap, dark, bgKind) {
+    wrap.setAttribute('data-card-dark', dark ? '1' : '0');
+    var probe = $('#cardDarkProbe');
+    if (probe) { probe.setAttribute('data-card-dark', dark ? '1' : '0'); probe.textContent = dark ? '1' : '0'; }
+    var bg = $('#cardBgProbe');
+    if (bg) { bg.setAttribute('data-bg', bgKind); bg.textContent = bgKind; }
+  }
+  function bindProbe() {
+    var on = $('#probeDarkOn'); var off = $('#probeDarkOff'); var grad = $('#probeGradient');
+    if (on) on.addEventListener('click', function () { setProbeBg('photo', true); });
+    if (off) off.addEventListener('click', function () { setProbeBg('photo', false); });
+    if (grad) grad.addEventListener('click', function () { setProbeBg('gradient', false); });
+  }
+  function detectCardDark(dataUrl) {
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var cw = 24, ch = 24;
+        var canvas = document.createElement('canvas');
+        canvas.width = cw; canvas.height = ch;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, cw, ch);
+        var d = ctx.getImageData(0, 0, cw, ch).data;
+        var sum = 0, n = 0;
+        for (var i = 0; i < d.length; i += 4) {
+          /* 亮度按感知权重；名片下半部有白色遮罩，因此略降低阈值偏向“亮字” */
+          sum += (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+          n++;
+        }
+        cardDark = n ? (sum / n) < 150 : false;
+      } catch (err) { cardDark = true; }
+      var wrap = $('#cardWrap'); if (wrap) applyCardDark(wrap);
+    };
+    img.onerror = function () { cardDark = false; var wrap = $('#cardWrap'); if (wrap) applyCardDark(wrap); };
+    img.src = dataUrl;
+  }
+
+  /* ---------- 设置：便签 / 名片背景 ---------- */
+  var CARD_BGS = [
+    'linear-gradient(135deg,#F6CCDC 0%,#FCE3EC 45%,#F4D6E2 100%)',
+    'linear-gradient(135deg,#E9E4FF 0%,#F3EFFB 45%,#E4EDF9 100%)',
+    'linear-gradient(135deg,#FFF0D8 0%,#FFF8EC 45%,#FDEFD9 100%)',
+    'linear-gradient(135deg,#D9F2EC 0%,#EFFAF7 45%,#E2F3EE 100%)'
+  ];
+  var cardBgIndex = 0;
+  function cycleCardBg() {
+    /* 已使用相册图时，点击名片不再覆盖为预设渐变 */
+    if (state.cardBg && state.cardBg.indexOf('url(') === 0) return;
+    cardDark = false;
+    cardBgIndex = (cardBgIndex + 1) % CARD_BGS.length;
+    state.cardBg = CARD_BGS[cardBgIndex];
+    profileSave();
+    profileRender();
+    /* 验证专用：记录预设背景切换次数 */
+    var cp = $('#cardCycleProbe');
+    if (cp) {
+      var n = parseInt(cp.getAttribute('data-cycles') || '0', 10) + 1;
+      cp.setAttribute('data-cycles', String(n));
+      cp.setAttribute('data-cycle-1', n >= 1 ? '1' : '0');
+      cp.setAttribute('data-cycle-2', n >= 2 ? '1' : '0');
+      cp.textContent = String(n);
+    }
+  }
+  $('#cardWrap').addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('#avatarBox')) return;
+    cycleCardBg();
+  });
+  $('#setNick').addEventListener('input', function () {
+    state.nick = this.value.trim() || '小柚';
+    profileSave();
+    profileRender();
+  });
+  $('#setClearNote').addEventListener('click', function () {
+    $('#notePreview').textContent = '（空的便签，等一个灵感）';
+    $('#noteText').value = '';
+  });
+
+  profileLoad();
+  loadImagesFromDB();
+  apiLoad();
+  bindApiUi();
+  apiRenderList();
+  personaLoad();
+  stickerLoad();
+  bindChatUi();
+
+  /* ---------- 键盘弹出适配：让输入栏贴在键盘上方 ---------- */
+  (function() {
+    var chatOv = document.getElementById('ov-chat');
+    var chatInput = document.getElementById('chatInput');
+    var baseH = window.innerHeight || document.documentElement.clientHeight;
+    var pollTimer = null;
+    var kbOn = false;
+    var kbHeightEst = Math.round((window.innerHeight || 600) * 0.40);
+
+    function getViewH() {
+      if (window.visualViewport && window.visualViewport.height) return window.visualViewport.height;
+      return window.innerHeight;
+    }
+
+    function setKb(on, visibleH) {
+      kbOn = on;
+      if (on) {
+        chatOv.style.setProperty('--kb-visible-h', visibleH + 'px');
+        chatOv.classList.add('keyboard-open');
+        var list = document.getElementById('chatList');
+        if (list) list.scrollTop = list.scrollHeight;
+      } else {
+        chatOv.style.removeProperty('--kb-visible-h');
+        chatOv.classList.remove('keyboard-open');
+      }
+    }
+
+    function checkKb() {
+      if (!chatOv || !chatOv.classList.contains('open')) return;
+      var curH = getViewH();
+      var kbH = Math.max(0, baseH - curH);
+      var focused = document.activeElement === chatInput;
+
+      // 弹出判定：视口被压缩（可靠）或 输入框已聚焦（webview 兜底）
+      if (kbH > 150) {
+        // 视口真实压缩：直接用精确可见高度
+        if (!kbOn || Math.abs(parseFloat(chatOv.style.getPropertyValue('--kb-visible-h') || 0) - curH) > 5) {
+          setKb(true, curH);
+        }
+      } else if (focused) {
+        // webview 未压缩视口但输入框聚焦：用经验值把输入栏抬到键盘上方
+        if (!kbOn) {
+          setKb(true, baseH - kbHeightEst);
+        }
+      } else {
+        // 视口没压缩 且 输入框没聚焦 → 键盘一定收起了
+        if (kbOn) setKb(false, baseH);
+      }
+    }
+
+    window.addEventListener('resize', function() {
+      var h = window.innerHeight;
+      if (Math.abs(h - baseH) < 100) baseH = h;
+      checkKb();
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', checkKb);
+    }
+    window.addEventListener('orientationchange', function() { setTimeout(function() {
+      baseH = window.innerHeight;
+      kbHeightEst = Math.round(baseH * 0.40);
+      checkKb();
+    }, 300); });
+
+    function startPolling() {
+      if (pollTimer) return;
+      pollTimer = setInterval(function() {
+        checkKb();
+        if (!chatOv.classList.contains('open')) {
+          clearInterval(pollTimer); pollTimer = null; return;
+        }
+        if (document.activeElement !== chatInput && !kbOn) {
+          clearInterval(pollTimer); pollTimer = null;
+        }
+      }, 250);
+    }
+
+    if (chatInput) {
+      chatInput.addEventListener('focus', function() {
+        setTimeout(checkKb, 80);
+        setTimeout(checkKb, 250);
+        setTimeout(checkKb, 550);
+        setTimeout(checkKb, 900);
+        startPolling();
+      });
+      chatInput.addEventListener('blur', function() {
+        setTimeout(checkKb, 60);
+        setTimeout(checkKb, 250);
+        setTimeout(checkKb, 600);
+        startPolling();
+      });
+    }
+    // 点击聊天区空白：主动失焦收起键盘
+    var chatList = document.getElementById('chatList');
+    if (chatList) {
+      chatList.addEventListener('touchstart', function(e) {
+        if (document.activeElement === chatInput &&
+            e.target !== chatInput && !chatInput.contains(e.target)) {
+          chatInput.blur();
+          setTimeout(checkKb, 250);
+        }
+      }, {passive: true});
+    }
+  })();
+  renderConvs();
+  bindProbe();
+  /* 恢复相册背景时重新采样亮度，保证深色图刷新后仍是亮色文字 */
+  if (state.cardBg && state.cardBg.indexOf('url(') === 0) {
+    detectCardDark(state.cardBg.replace(/^url\(|\)\s*center\/cover\s*no-repeat$/g, ''));
+  }
+  profileRender();
+})();
+</script>
+   <!-- 自定义弹窗 -->
+  <div id="customConfirm" class="custom-confirm-overlay">
+    <div class="custom-confirm-box">
+      <div class="custom-confirm-title" id="ccTitle">提示</div>
+      <div class="custom-confirm-msg" id="ccMsg"></div>
+      <div class="custom-confirm-btns">
+        <button class="custom-confirm-btn custom-confirm-cancel" id="ccCancel">再想想</button>
+        <button class="custom-confirm-btn custom-confirm-ok" id="ccOk">确认</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
