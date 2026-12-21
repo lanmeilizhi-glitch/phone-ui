@@ -529,6 +529,34 @@
   .custom-confirm-cancel:active { background: rgba(245, 230, 235, 0.9); }
   .custom-confirm-ok { background: #EFA6BA; color: white; border: none; box-shadow: 0 4px 12px rgba(239, 166, 186, 0.4); }
   .custom-confirm-ok:active { background: #E293B1; }
+
+  /* 人设卡学习进度弹窗 */
+  .pc-learning-mask {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  .pc-learning-mask.show { opacity: 1; pointer-events: auto; }
+  .pc-learning-box {
+    width: 260px; padding: 22px 20px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.96), rgba(255,255,255,0.86));
+    border: 1px solid rgba(255,255,255,1);
+    border-radius: 22px;
+    box-shadow: 0 16px 40px rgba(226,147,177,0.25);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .pc-learn-bar {
+    height: 8px; border-radius: 999px; overflow: hidden;
+    background: rgba(226,147,177,0.2);
+  }
+  .pc-learn-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg,#F6CCDC,#EFAFC7);
+    border-radius: 999px;
+    transition: width 0.12s linear;
+  }
 </style>
  </head>
  <body class="antialiased select-none" data-statusbar="on">
@@ -546,6 +574,11 @@
     </symbol>
     <symbol id="i-book" viewBox="0 0 24 24">
      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+    </symbol>
+    <!-- 线下模式图标：地点 pin + 心 -->
+    <symbol id="i-offline" viewBox="0 0 24 24">
+     <path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z" />
+     <path d="M12 13.2c1.6-1.4 2.6-2.6 2.6-3.9a1.35 1.35 0 0 0-1.35-1.35c-.55 0-1.03.27-1.25.7-.22-.43-.7-.7-1.25-.7A1.35 1.35 0 0 0 9.4 9.3c0 1.3 1 2.5 2.6 3.9z" />
     </symbol>
     <symbol id="i-user" viewBox="0 0 24 24">
      <circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" />
@@ -755,9 +788,9 @@
       </button>
       <button data-open="worldbook" class="glass-soft rounded-2xl py-4 flex flex-col items-center gap-2 tap">
        <svg class="ic ic-lg" style="color:#E293B1">
-        <use href="#i-book" />
+        <use href="#i-offline" />
        </svg>
-       <span class="text-[12px]" style="color:#6B5560">世界书</span>
+       <span class="text-[12px]" style="color:#6B5560">线下模式</span>
       </button>
       <button data-open="persona" class="glass-soft rounded-2xl py-4 flex flex-col items-center gap-2 tap">
        <svg class="ic ic-lg" style="color:#E293B1">
@@ -1362,13 +1395,11 @@
           <svg class="ic transition-transform" id="ic-accMask" style="color:#E293B1;width:16px;height:16px"><use href="#i-chevron-right"/></svg>
         </div>
         <div id="accMask" class="hidden flex-col gap-1.5 mt-1 pt-2 border-t border-[rgba(226,147,177,0.2)]">
-          <div class="flex items-center gap-3">
-            <span class="wx-avatar-lg heart-ava" style="width:52px;height:52px;"><span id="maskAvatarPreview" class="heart-shape me" style="font-size:18px;"></span></span>
-            <button type="button" id="maskPickAvatar" class="media-btn tap" style="flex:1;">更换我的头像</button>
+          <div class="text-[10px]" style="color:#A08B95; line-height:1.6;">
+            面具可以在「MY SOUL · 面具」里统一创建与管理。选定好面具后，点击下方按钮进入面具管理页面。
           </div>
-          <div class="text-[10px] text-center" style="color:#A08B95; padding: 4px 0;">
-            面具库正在施工中...
-          </div>
+          <button type="button" class="media-btn tap" onclick="closePersonaSheetThenOpenMask()">打开面具管理</button>
+          <div id="psMaskBrief" class="text-[11px]" style="color:#8F7A85; padding: 2px 0;"></div>
         </div>
       </div>
      </div>
@@ -1384,9 +1415,8 @@
           <svg class="ic transition-transform" id="ic-accCard" style="color:#E293B1;width:16px;height:16px"><use href="#i-chevron-right"/></svg>
         </div>
         <div id="accCard" class="hidden flex-col gap-1.5 mt-1 pt-2 border-t border-[rgba(226,147,177,0.2)]">
-          <div class="text-[11px] text-center" style="color:#A08B95; padding: 10px 0;">
-            人设卡系统构建中，敬请期待！
-          </div>
+          <div id="psPcardBrief" class="text-[10px]" style="color:#A08B95; line-height:1.6;">加载中…</div>
+          <button type="button" class="media-btn tap" onclick="closePersonaSheetThenOpenPCards()">打开人设卡管理</button>
         </div>
       </div>
      </div>
@@ -1415,17 +1445,134 @@
   </div>
   <div id="mediaToast" class="toast"></div>
   <!-- ================= 覆盖层：世界书 ================= -->
+  <!-- ================= 覆盖层：线下模式（世界书） ================= -->
   <div class="overlay" id="ov-worldbook">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
     <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
      <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px] font-bold" style="color:#5A4A52">世界书系统</div>
-     <div class="text-[11px]" style="color:#A08B95">跃迁至不同的时间与空间</div>
+     <div class="text-[15px] font-bold" style="color:#5A4A52">线下模式</div>
+     <div class="text-[11px]" style="color:#A08B95">走出屏幕，和 TA 在某个时间地点相遇</div>
     </div>
+    <button id="wbAdd" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7);color:#A9637F">
+     <svg class="ic" style="width:18px;height:18px"><use href="#i-plus" /></svg>
+    </button>
    </div>
    <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3 mt-2" id="worldbookList"></div>
+  </div>
+  <!-- 线下世界编辑弹窗 -->
+  <div class="sheet-mask" id="wbSheet">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+     <div class="flex-1">
+      <div id="wbSheetTitle" class="text-[15px]" style="color:#43323B">新建线下世界</div>
+      <div class="text-[11px] mt-0.5" style="color:#A08B95">设定一个时间地点，和 TA 在线下相遇</div>
+     </div>
+     <button id="wbSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+      <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
+     </button>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-3.5">
+     <label class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:#A08B95">世界名字（必填）</span>
+      <input id="wbTitle" class="field" maxlength="20" placeholder="例如：雨夜天桥、海边的清晨" autocomplete="off">
+     </label>
+     <label class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:#A08B95">你们的时间</span>
+      <input id="wbTime" class="field" maxlength="30" placeholder="例如：12月24日 平安夜 20:00 / 某个雪夜" autocomplete="off">
+     </label>
+     <div class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+       <span class="text-[11px] px-1" style="color:#A08B95">世界观设定</span>
+       <button type="button" id="wbImport" class="media-btn tap" style="padding:4px 10px;font-size:11px;">导入文本(txt/docx)</button>
+      </div>
+      <textarea id="wbText" class="field-area" rows="5" maxlength="2000" placeholder="这个世界的样貌、规则、氛围、你们所处的位置……也可以点右上角导入 txt / Word(.docx)。"></textarea>
+      <input id="wbDocFile" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" style="display:none">
+     </div>
+     <div class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:#A08B95">在场的角色（可多选，不选=全部）</span>
+      <div id="wbCharList" class="flex flex-col gap-1.5"></div>
+     </div>
+     <div class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:#A08B95">绑定世界书（可多选，引用已有世界观）</span>
+      <div id="wbRefList" class="flex flex-col gap-1.5"></div>
+     </div>
+     <div class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:#A08B95">绑定人设卡（可多选，选中后以该身份出现）</span>
+      <div id="wbMaskList" class="flex flex-col gap-1.5"></div>
+     </div>
+     <div class="flex gap-3 pt-1">
+      <button id="wbCancel" class="media-btn tap">取消</button>
+      <button id="wbSave" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">保存</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <!-- 人设卡编辑/导入弹窗 -->
+  <div class="sheet-mask" id="pcSheet">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+     <div class="flex-1">
+      <div id="pcSheetTitle" class="text-[15px]" style="color:#43323B">新建人设卡</div>
+      <div class="text-[11px] mt-0.5" style="color:#A08B95">把一份设定交给 TA，TA 会认真读完并理解</div>
+     </div>
+     <button id="pcSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+      <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
+     </button>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-3.5">
+     <label class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:#A08B95">人设卡名字（必填）</span>
+      <input id="pcName" class="field" maxlength="20" placeholder="例如：魔法学院的学生 / 他的青梅竹马" autocomplete="off">
+     </label>
+     <div class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+       <span class="text-[11px] px-1" style="color:#A08B95">设定正文</span>
+       <div class="flex gap-2">
+        <button type="button" id="pcImport" class="media-btn tap" style="padding:4px 10px;font-size:11px;">导入txt/docx</button>
+        <button type="button" id="pcPaste" class="media-btn tap" style="padding:4px 10px;font-size:11px;">粘贴文本</button>
+       </div>
+      </div>
+      <textarea id="pcText" class="field-area" rows="8" placeholder="把完整设定写在这里，也可以点右上角导入 txt / Word(.docx) 或粘贴一大段文本。最多 20000 字。"></textarea>
+      <div id="pcLenHint" class="text-[10px] text-right px-1" style="color:#A08B95;">0 / 20000 字</div>
+      <input id="pcDocFile" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" style="display:none">
+     </div>
+     <div class="flex gap-3 pt-1">
+      <button id="pcCancel" class="media-btn tap">取消</button>
+      <button id="pcSave" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">保存并让 TA 学习</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <!-- 人设卡绑定角色弹窗 -->
+  <div class="sheet-mask" id="pcBindSheet">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+     <div class="flex-1">
+      <div id="pcBindTitle" class="text-[15px]" style="color:#43323B">绑定给角色</div>
+      <div class="text-[11px] mt-0.5" style="color:#A08B95">勾选后，这些角色会理解这张人设卡</div>
+     </div>
+     <button id="pcBindClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+      <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
+     </button>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-3.5">
+     <div id="pcBindList" class="flex flex-col gap-1.5"></div>
+     <div class="flex gap-3 pt-1">
+      <button id="pcBindCancel" class="media-btn tap">取消</button>
+      <button id="pcBindSave" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">保存绑定</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <!-- 人设卡学习进度弹窗 -->
+  <div id="pcLearning" class="pc-learning-mask">
+   <div class="pc-learning-box">
+    <div id="pcLearnTitle" class="text-[13px] text-center" style="color:#5A4A52;">TA 正在认真阅读…</div>
+    <div class="pc-learn-bar"><div id="pcLearnBar" class="pc-learn-bar-fill"></div></div>
+    <div id="pcLearnPct" class="text-[11px] text-center" style="color:#A08B95;">0%</div>
+   </div>
   </div>
   <!-- ================= 覆盖层：面具（我的身份） ================= -->
   <div class="overlay" id="ov-persona-card">
@@ -1437,20 +1584,59 @@
      <div class="text-[15px] font-bold" style="color:#5A4A52">我的面具</div>
      <div class="text-[11px]" style="color:#A08B95">切换你在他眼中的身份</div>
     </div>
+    <button id="maskAdd" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7);color:#A9637F">
+     <svg class="ic" style="width:18px;height:18px"><use href="#i-plus" /></svg>
+    </button>
    </div>
    <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3 mt-2">
-    <div class="glass rounded-2xl p-4 flex flex-col gap-3">
-     <div class="text-[13px] font-bold" style="color:#5A4A52">我的头像</div>
-     <div class="flex items-center gap-3">
-      <span class="wx-avatar-lg heart-ava" style="width:64px;height:64px;"><span id="pcAvatarPreview" class="heart-shape me" style="font-size:22px;"></span></span>
-      <button type="button" id="pcPickAvatar" class="media-btn tap" style="flex:1;">从相册选择</button>
+    <div id="maskList" class="flex flex-col gap-2.5"></div>
+   </div>
+  </div>
+  <!-- 面具编辑弹窗 -->
+  <div class="sheet-mask" id="maskSheet">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+     <div class="flex-1">
+      <div id="maskSheetTitle" class="text-[15px]" style="color:#43323B">新建面具</div>
+      <div class="text-[11px] mt-0.5" style="color:#A08B95">给你一个身份，以不同的角色面对 TA</div>
      </div>
-     <div class="text-[10px]" style="color:#A08B95;line-height:1.6;">
-      更换后会同步到聊天页里你的爱心头像。
-     </div>
+     <button id="maskSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+      <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
+     </button>
     </div>
-    <div class="glass-soft rounded-2xl p-5 text-center" style="color:#8F7A85; font-size: 13px;">
-     面具库正在施工中...<br><br>未来你可以在这里切换自己的身份：<br>比如"失忆的魔女"、"普通的同桌"等，<br>角色会根据你的马甲改变对你的态度哦！
+    <div class="px-5 pb-8 flex flex-col gap-3.5">
+     <label class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:#A08B95">面具名字（必填）</span>
+      <input id="mdName" class="field" maxlength="12" placeholder="例如：失忆的魔女" autocomplete="off">
+     </label>
+     <label class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:#A08B95">我在 TA 眼中的昵称</span>
+      <input id="mdNick" class="field" maxlength="12" placeholder="例如：小魔女、阿柚（留空则用面具名）" autocomplete="off">
+     </label>
+     <div class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:#A08B95">面具头像</span>
+      <div class="flex items-center gap-3">
+       <span class="wx-avatar-lg heart-ava" style="width:52px;height:52px;"><span id="mdAvatarPreview" class="heart-shape me" style="font-size:18px;"></span></span>
+       <button type="button" id="mdPickAvatar" class="media-btn tap" style="flex:1;">选择头像图片</button>
+       <button type="button" id="mdClearAvatar" class="media-btn tap" style="flex:0 0 auto;padding:0 14px;">清除</button>
+      </div>
+     </div>
+     <div class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+       <span class="text-[11px] px-1" style="color:#A08B95">身份设定</span>
+       <button type="button" id="mdImport" class="media-btn tap" style="padding:4px 10px;font-size:11px;">导入文本(txt/docx)</button>
+      </div>
+      <textarea id="mdDesc" class="field-area" rows="5" maxlength="2000" placeholder="你的身份、与 TA 的关系、性格……写得越具体，TA 越会按这个人设看待你。也可以点右上角导入 txt / Word(.docx) 文档。"></textarea>
+      <input id="maskDocFile" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" style="display:none">
+     </div>
+     <div class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:#A08B95">绑定角色（可多选，不选=对所有角色生效）</span>
+      <div id="mdCharList" class="flex flex-col gap-1.5"></div>
+     </div>
+     <div class="flex gap-3 pt-1">
+      <button id="maskCancel" class="media-btn tap">取消</button>
+      <button id="maskSave" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">保存</button>
+     </div>
     </div>
    </div>
   </div>
@@ -1503,7 +1689,7 @@
 
   /* ---------- 状态 ---------- */
   var state = { page: 0, nick: '小柚', unread: true, currentChar: 'c1', chats: {},
-    sign: '“做我宇宙里最亮的那颗”', loc: '上海 · 31.23°N, 121.47°E', avatar: '', cardBg: '', chatBg: '' };
+    sign: '“做我宇宙里最亮的那颗”', loc: '上海 · 31.23°N, 121.47°E', avatar: '', cardBg: '', chatBg: '', activeMaskId: '', activeWorldId: '' };
 
   /* ---------- 时钟 / 问候 ---------- */
   var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
@@ -1751,31 +1937,372 @@
     if (id === 'persona-card') renderPersonaCardOverlay();
     if (id === 'worldbook') renderWorldbookPage();
   }
+  // 把 openOverlay 暴露到全局，供模板里的 inline onclick 使用
+  window.openOverlay = openOverlay;
   function renderPersonaCardOverlay() {
-    var av = document.getElementById('pcAvatarPreview');
-    if (av) {
-      if (state.avatar) {
-        av.className = 'heart-shape me avatar-img';
-        av.style.backgroundImage = 'url(' + state.avatar + ')';
-        av.textContent = '';
+    var listBox = document.getElementById('maskList');
+    if (!listBox) return;
+    var html = '';
+    // 顶部：无面具（默认身份）卡片
+    var isDefault = !state.activeMaskId || !maskById(state.activeMaskId);
+    html += '<div class="glass rounded-2xl p-4 flex items-center gap-3 tap" data-mask-id="" style="' +
+      (isDefault ? 'border:1.5px solid #E293B1;' : '') + '">' +
+      '<span class="wx-avatar-lg heart-ava" style="width:48px;height:48px;">' +
+        (state.avatar ? '<span class="heart-shape me avatar-img" style="background-image:url(' + state.avatar + ')"></span>'
+                      : '<span class="heart-shape me">' + (state.nick ? state.nick.charAt(0) : '我') + '</span>') +
+      '</span>' +
+      '<div class="flex-1 min-w-0">' +
+        '<div class="text-[14px] font-bold" style="color:#5A4A52;">默认身份 · ' + esc2(state.nick) + '</div>' +
+        '<div class="text-[11px] mt-0.5" style="color:#A08B95;">不使用面具（你的本名）</div>' +
+      '</div>' +
+      (isDefault ? '<span style="font-size:11px;color:#E293B1;font-weight:bold;">使用中</span>' : '') +
+    '</div>';
+
+    // 面具列表
+    MASKS.forEach(function (m) {
+      var active = state.activeMaskId === m.id;
+      var boundText = '对所有角色生效';
+      if (m.chars && m.chars.length > 0) {
+        var names = m.chars.map(function (cid) {
+          var cc = charById(cid);
+          return cc ? cc.name : '(已删)';
+        }).join('、');
+        boundText = '仅对：' + names;
+      }
+      html += '<div class="glass rounded-2xl p-4 flex items-start gap-3 tap" data-mask-id="' + m.id + '" ' +
+        'style="' + (active ? 'border:1.5px solid #E293B1;' : '') + '">' +
+        '<span class="wx-avatar-lg heart-ava" style="width:48px;height:48px;">' +
+          (m.avatar ? '<span class="heart-shape me avatar-img" style="background-image:url(' + m.avatar + ')"></span>'
+                    : '<span class="heart-shape me">' + (m.name ? m.name.charAt(0) : '面') + '</span>') +
+        '</span>' +
+        '<div class="flex-1 min-w-0">' +
+          '<div class="text-[14px] font-bold" style="color:#5A4A52;">' + esc2(m.name) +
+            (m.nick ? ' <span style="font-size:10px;color:#C9A8B4;font-weight:normal;">· 昵称：' + esc2(m.nick) + '</span>' : '') +
+            (active ? ' <span style="font-size:10px;color:#E293B1;">使用中</span>' : '') + '</div>' +
+          (m.desc ? '<div class="text-[11px] mt-0.5 truncate" style="color:#8F7A85;">' + esc2(m.desc) + '</div>' : '') +
+          '<div class="text-[10px] mt-0.5" style="color:#C9A8B4;">' + esc2(boundText) + '</div>' +
+        '</div>' +
+        '<div class="flex flex-col gap-1 flex-none">' +
+          '<button class="mask-edit-btn tap" data-mask-edit="' + m.id + '" style="padding:6px 10px;font-size:11px;color:#E293B1;border:1px solid rgba(226,147,177,.4);border-radius:12px;background:rgba(255,255,255,.5);">编辑</button>' +
+          '<button class="mask-del-btn tap" data-mask-del="' + m.id + '" style="padding:6px 10px;font-size:11px;color:#B36D82;border:1px solid rgba(226,147,177,.4);border-radius:12px;background:rgba(255,255,255,.5);">删除</button>' +
+        '</div>' +
+      '</div>';
+    });
+
+    if (MASKS.length === 0) {
+      html += '<div class="glass-soft rounded-2xl p-5 text-center" style="color:#8F7A85;font-size:12px;line-height:1.7;">' +
+        '还没有面具。<br>点右上角 <span style="color:#E293B1;font-weight:bold;">+</span> 创建一个身份，<br>以「失忆的魔女」「普通的同桌」等身份去面对 TA。' +
+      '</div>';
+    }
+
+    listBox.innerHTML = html;
+    listBox.querySelectorAll('[data-mask-id]').forEach(function (card) {
+      card.addEventListener('click', function (e) {
+        if (e.target.closest('[data-mask-edit]') || e.target.closest('[data-mask-del]')) return;
+        state.activeMaskId = card.getAttribute('data-mask-id') || '';
+        profileSave();
+        renderPersonaCardOverlay();
+        renderChat();
+        toast(state.activeMaskId ? '面具已戴好' : '已卸下面具');
+      });
+    });
+    listBox.querySelectorAll('[data-mask-edit]').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var m = maskById(b.getAttribute('data-mask-edit'));
+        if (m) maskSheetOpen(m);
+      });
+    });
+    listBox.querySelectorAll('[data-mask-del]').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var mid = b.getAttribute('data-mask-del');
+        window.showCustomConfirm('删除面具', '确定要删除这个面具吗？', function () {
+          MASKS = MASKS.filter(function (m) { return m.id !== mid; });
+          if (state.activeMaskId === mid) state.activeMaskId = '';
+          maskPersist(); profileSave();
+          renderPersonaCardOverlay();
+          renderChat();
+        });
+      });
+    });
+  }
+
+  /// ---------- 导入文本：支持 .txt / .docx ----------
+  // 读取 .txt 直接读文本；.docx 是 ZIP 包，需解压 word/document.xml 并提取文字
+  function readTextFile(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function () { cb(String(reader.result || '')); };
+    reader.onerror = function () { toast('读取文件失败'); };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  // 解析 docx：从 zip 中央目录拿 word/document.xml 的 local header 位置 → 解压 deflate-raw → 提取 <w:t> 文本
+  function readDocxFile(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var buf = new Uint8Array(reader.result);
+        var dv = new DataView(buf.buffer);
+        // 1. 找到 ZIP End of Central Directory (EOCD, 0x06054b50)
+        var eocd = -1;
+        for (var i = buf.length - 22; i >= 0 && i >= buf.length - 65557; i--) {
+          if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if (eocd < 0) { toast('不是有效的 docx 文件'); return; }
+        var cdOffset = dv.getUint32(eocd + 16, true);
+        var cdCount = dv.getUint16(eocd + 10, true);
+        // 2. 遍历中央目录，找 word/document.xml
+        var p = cdOffset, entry = null;
+        for (var j = 0; j < cdCount; j++) {
+          if (dv.getUint32(p, true) !== 0x02014b50) break;
+          var nameLen = dv.getUint16(p + 28, true);
+          var extraLen = dv.getUint16(p + 30, true);
+          var commentLen = dv.getUint16(p + 32, true);
+          var compMethod = dv.getUint16(p + 10, true);
+          var compSize = dv.getUint32(p + 20, true);
+          var localOffset = dv.getUint32(p + 42, true);
+          var name = '';
+          // UTF-8 name
+          for (var k = 0; k < nameLen; k++) name += String.fromCharCode(buf[p + 46 + k]);
+          // 文件名在 zip 里基本都是 ASCII，所以 direct decode 可
+          if (name === 'word/document.xml') {
+            entry = { compMethod: compMethod, compSize: compSize, localOffset: localOffset };
+            break;
+          }
+          p += 46 + nameLen + extraLen + commentLen;
+        }
+        if (!entry) { toast('docx 里找不到 document.xml'); return; }
+        // 3. 定位 local file header，跳过文件名+扩展区，取到压缩数据
+        var lh = entry.localOffset;
+        if (dv.getUint32(lh, true) !== 0x04034b50) { toast('docx 结构损坏'); return; }
+        var lNameLen = dv.getUint16(lh + 26, true);
+        var lExtraLen = dv.getUint16(lh + 28, true);
+        var dataStart = lh + 30 + lNameLen + lExtraLen;
+        var compData = buf.subarray(dataStart, dataStart + entry.compSize);
+        // 4. 解压(deflate-raw 或 store)
+        function handleXml(xml) {
+          // 提取所有 <w:t ...>文字</w:t> 和段落 <w:p> 换行
+          var text = '';
+          // 正则：按段落拆开
+          var paras = xml.split(/<\/w:p>/);
+          paras.forEach(function (para) {
+            var m;
+            var re = /<w:t[^>]*>([\s\S]*?)<\/w:t>/g;
+            var line = '';
+            while ((m = re.exec(para))) line += m[1];
+            // XML 实体反解
+            line = line.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+            if (line.trim()) text += line + '\n';
+          });
+          cb(text.trim());
+        }
+        if (entry.compMethod === 0) {
+          // 未压缩，直接 decode
+          handleXml(new TextDecoder('utf-8').decode(compData));
+        } else if (typeof DecompressionStream !== 'undefined') {
+          var ds = new DecompressionStream('deflate-raw');
+          var stream = new Blob([compData]).stream().pipeThrough(ds);
+          new Response(stream).text().then(handleXml).catch(function () { toast('docx 解压失败'); });
+        } else {
+          toast('当前浏览器不支持解压 docx，请用 txt 格式');
+        }
+      } catch (err) { toast('docx 解析失败'); }
+    };
+    reader.onerror = function () { toast('读取文件失败'); };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function importMaskDoc(file) {
+    if (!file) return;
+    var name = (file.name || '').toLowerCase();
+    var fill = function (text) {
+      if (!text || !text.trim()) { toast('文件里没有读到文字'); return; }
+      text = text.trim().slice(0, 4000);
+      var ta = document.getElementById('mdDesc');
+      if (ta) { ta.value = text; }
+      toast('已导入 ' + text.length + ' 字');
+    };
+    if (name.endsWith('.docx')) readDocxFile(file, fill);
+    else if (name.endsWith('.txt')) readTextFile(file, fill);
+    else toast('仅支持 .txt 和 .docx');
+  }
+
+  (function bindMaskDocImport() {
+    var importBtn = document.getElementById('mdImport');
+    var docInput = document.getElementById('maskDocFile');
+    if (importBtn && docInput && !importBtn._bound) {
+      importBtn._bound = true;
+      importBtn.addEventListener('click', function () {
+        docInput.value = '';
+        docInput.click();
+      });
+      docInput.addEventListener('change', function () {
+        if (this.files && this.files[0]) importMaskDoc(this.files[0]);
+      });
+    }
+  })();
+
+  /* ---------- 面板联动：从人设表单跳转到面具管理 ---------- */
+  window.closePersonaSheetThenOpenMask = function() {
+    personaSheetClose();
+    openOverlay('persona-card');
+  };
+  window.closePersonaSheetThenOpenPCards = function() {
+    personaSheetClose();
+    openGeneric('人设卡', '');
+    renderPersonaCardsPage();
+  };
+
+  /* ---------- 面具编辑弹窗 ---------- */
+  var maskSheet = document.getElementById('maskSheet');
+  function maskSheetOpen(m) {
+    if (!maskSheet) return;
+    maskEditingId = m ? m.id : '';
+    var t = document.getElementById('maskSheetTitle');
+    if (t) t.textContent = m ? '编辑面具' : '新建面具';
+    var nm = document.getElementById('mdName'); if (nm) nm.value = m ? m.name : '';
+    var ds = document.getElementById('mdDesc'); if (ds) ds.value = m ? (m.desc || '') : '';
+    var nk = document.getElementById('mdNick'); if (nk) nk.value = m ? (m.nick || '') : '';
+    window._maskEditingAvatar = m ? (m.avatar || '') : '';
+    window._maskPickedChars = {};
+    if (m && m.chars) m.chars.forEach(function (cid) { window._maskPickedChars[cid] = true; });
+    var pav = document.getElementById('mdAvatarPreview');
+    if (pav) {
+      if (window._maskEditingAvatar) {
+        pav.className = 'heart-shape me avatar-img';
+        pav.style.backgroundImage = 'url(' + window._maskEditingAvatar + ')';
+        pav.textContent = '';
       } else {
-        av.className = 'heart-shape me';
-        av.style.backgroundImage = '';
-        av.textContent = state.nick ? state.nick.charAt(0) : '我';
+        pav.className = 'heart-shape me';
+        pav.style.backgroundImage = '';
+        pav.textContent = (m && m.name) ? m.name.charAt(0) : '面';
       }
     }
-    var btn = document.getElementById('pcPickAvatar');
-    if (btn && !btn._bound) {
-      btn._bound = true;
-      btn.addEventListener('click', function() {
+    // 角色多选
+    var cl = document.getElementById('mdCharList');
+    if (cl) {
+      var chars = allChars();
+      if (chars.length === 0) {
+        cl.innerHTML = '<div class="text-[11px] text-center py-3" style="color:#A08B95;">还没有任何角色</div>';
+      } else {
+        cl.innerHTML = chars.map(function (c) {
+          var on = !!window._maskPickedChars[c.id];
+          return '<label class="flex items-center justify-between p-3 rounded-xl cursor-pointer" style="background:rgba(255,255,255,.5);">' +
+            '<div class="flex items-center gap-2">' +
+              '<span class="wx-avatar-lg heart-ava" style="width:30px;height:30px;">' +
+                (c.avatar ? '<span class="heart-shape him avatar-img" style="background-image:url(' + c.avatar + ')"></span>'
+                          : '<span class="heart-shape him" style="font-size:11px;">' + charWord(c) + '</span>') +
+              '</span>' +
+              '<div>' +
+                '<div class="text-[13px]" style="color:#43323B;">' + esc2(c.name) + '</div>' +
+                (c.note ? '<div class="text-[10px]" style="color:#A08B95;">' + esc2(c.note) + '</div>' : '') +
+              '</div>' +
+            '</div>' +
+            '<input type="checkbox" class="cb-mask-char w-4 h-4 accent-[#E293B1]" data-cid="' + c.id + '"' + (on ? ' checked' : '') + '>' +
+          '</label>';
+        }).join('');
+        cl.querySelectorAll('.cb-mask-char').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            window._maskPickedChars[cb.getAttribute('data-cid')] = cb.checked;
+          });
+        });
+      }
+    }
+    maskSheet.classList.add('open');
+  }
+  function maskSheetClose() { if (maskSheet) maskSheet.classList.remove('open'); }
+
+  function maskSaveFromSheet() {
+    var nm = (document.getElementById('mdName') || {}).value || '';
+    nm = nm.trim();
+    if (!nm) { toast('请填写面具名字'); return; }
+    var desc = ((document.getElementById('mdDesc') || {}).value || '').trim();
+    var nick = ((document.getElementById('mdNick') || {}).value || '').trim();
+    var chars = [];
+    Object.keys(window._maskPickedChars || {}).forEach(function (cid) {
+      if (window._maskPickedChars[cid]) chars.push(cid);
+    });
+    var avatar = window._maskEditingAvatar || '';
+    var maskId;
+    if (maskEditingId) {
+      var m = maskById(maskEditingId);
+      if (m) { m.name = nm; m.nick = nick; m.desc = desc; m.chars = chars; m.avatar = avatar; maskId = m.id; }
+    } else {
+      maskId = 'm' + Date.now().toString(36);
+      MASKS.push({ id: maskId, name: nm, nick: nick, desc: desc, chars: chars, avatar: avatar });
+    }
+    maskPersist();
+    if (avatar) imgDBSave('mask:' + maskId, avatar);
+    maskSheetClose();
+    renderPersonaCardOverlay();
+    renderChat();
+    toast(maskEditingId ? '面具已更新' : '面具已创建');
+  }
+
+  // 绑定输入事件（只绑一次）
+  (function bindMaskSheetOnce() {
+    var addBtn = document.getElementById('maskAdd');
+    if (addBtn && !addBtn._bound) {
+      addBtn._bound = true;
+      addBtn.addEventListener('click', function () { maskSheetOpen(null); });
+    }
+    var closeBtn = document.getElementById('maskSheetClose');
+    if (closeBtn && !closeBtn._bound) {
+      closeBtn._bound = true;
+      closeBtn.addEventListener('click', maskSheetClose);
+    }
+    var cancelBtn = document.getElementById('maskCancel');
+    if (cancelBtn && !cancelBtn._bound) {
+      cancelBtn._bound = true;
+      cancelBtn.addEventListener('click', maskSheetClose);
+    }
+    var saveBtn = document.getElementById('maskSave');
+    if (saveBtn && !saveBtn._bound) {
+      saveBtn._bound = true;
+      saveBtn.addEventListener('click', maskSaveFromSheet);
+    }
+    var pickBtn = document.getElementById('mdPickAvatar');
+    if (pickBtn && !pickBtn._bound) {
+      pickBtn._bound = true;
+      pickBtn.addEventListener('click', function () {
         var fi = document.getElementById('mediaFile');
         if (!fi) return;
-        window._pickingForMeAvatar = true;
+        window._pickingForMaskAvatar = true;
         fi.value = '';
         fi.click();
       });
     }
-  }
+    var clearBtn = document.getElementById('mdClearAvatar');
+    if (clearBtn && !clearBtn._bound) {
+      clearBtn._bound = true;
+      clearBtn.addEventListener('click', function () {
+        window._maskEditingAvatar = '';
+        var pav = document.getElementById('mdAvatarPreview');
+        if (pav) {
+          pav.className = 'heart-shape me';
+          pav.style.backgroundImage = '';
+          var v = (document.getElementById('mdName') || {}).value || '';
+          pav.textContent = v.trim() ? v.trim().charAt(0) : '面';
+        }
+      });
+    }
+    var nameField = document.getElementById('mdName');
+    if (nameField && !nameField._bound) {
+      nameField._bound = true;
+      nameField.addEventListener('input', function () {
+        var pav = document.getElementById('mdAvatarPreview');
+        if (pav && !window._maskEditingAvatar) {
+          var v = (this.value || '').trim();
+          pav.textContent = v ? v.charAt(0) : '面';
+        }
+      });
+    }
+    if (maskSheet && !maskSheet._bound) {
+      maskSheet._bound = true;
+      maskSheet.addEventListener('click', function (e) { if (e.target === maskSheet) maskSheetClose(); });
+    }
+  })();
   function closeOverlay(ov) {
     ov.classList.remove('open');
     // 只有还有其他 overlay 打开时，才保留 overlay-open
@@ -1801,22 +2328,123 @@
 
   /* ---------- 消息：人设（内置 + 自建）、会话、响应 ---------- */
   var CHARS = [];
+  // 线下世界（原“世界书”）：每个条目增加 time / chars / refs / masks 字段
   var WORLD_BOOK = [
-    { id: 'w1', title: '星见市', text: '你们生活的城市，常年有温柔的晚风。' },
-    { id: 'w2', title: '拾光咖啡馆', text: '第一次约会的店，招牌是海盐拿铁。' },
-    { id: 'w3', title: '末班地铁', text: '23:10 之后，站口总有人等伞。' }
+    { id: 'w1', title: '星见市', text: '你们生活的城市，常年有温柔的晚风。', time: '某个夏夜', chars: [], refs: [], masks: [] },
+    { id: 'w2', title: '拾光咖啡馆', text: '第一次约会的店，招牌是海盐拿铁。', time: '周六下午', chars: [], refs: [], masks: [] },
+    { id: 'w3', title: '末班地铁', text: '23:10 之后，站口总有人等伞。', time: '23:10 之后', chars: [], refs: [], masks: [] }
   ];
+  var WORLDBOOK_KEY = 'phone.worldbook';
+  var WORLDBOOK_KEY_META = 'phone.worldbook.active';
+  // 内置的 3 本不可删，其余可删
+  var WORLDBOOK_BUILTIN_IDS = ['w1', 'w2', 'w3'];
+
+  function normalizeWb(w) {
+    if (!w) return null;
+    return {
+      id: w.id, title: w.title || '', text: w.text || '',
+      time: w.time || '', chars: w.chars || [], refs: w.refs || [], masks: w.masks || []
+    };
+  }
+  function worldbookLoad() {
+    try {
+      var raw = localStorage.getItem(WORLDBOOK_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Object.prototype.toString.call(arr) === '[object Array]') {
+          var extra = arr.filter(function (w) { return w && w.id && w.title; }).map(normalizeWb);
+          WORLD_BOOK = WORLD_BOOK.slice(0, 3).concat(extra);
+        }
+      }
+      var act = localStorage.getItem(WORLDBOOK_KEY_META);
+      if (act) state.activeWorldId = act;
+    } catch (e) {}
+  }
+  function worldbookPersist() {
+    try {
+      var custom = WORLD_BOOK.filter(function (w) { return WORLDBOOK_BUILTIN_IDS.indexOf(w.id) < 0; });
+      localStorage.setItem(WORLDBOOK_KEY, JSON.stringify(custom));
+    } catch (e) {}
+  }
+  function worldbookPersistActive() {
+    try { localStorage.setItem(WORLDBOOK_KEY_META, state.activeWorldId || ''); } catch (e) {}
+  }
+  function worldbookById(id) {
+    for (var i = 0; i < WORLD_BOOK.length; i++) if (WORLD_BOOK[i].id === id) return WORLD_BOOK[i];
+    return null;
+  }
   var PERSONA_KEY = 'phone.personas';
   var STICKER_KEY = 'phone.stickers';
+  var PCARDS_KEY = 'phone.personacards';
+  // 人设卡：{ id, name, chars: [], textLen } ；正文存 IndexedDB 的 'pcard:<id>'
+  var PCARDS = [];
+  var PCARD_MAX = 20000;   // 单卡字数上限（2 万字）
+  var MASKS_KEY = 'phone.masks';
   var CUSTOM = [];
+  var MASKS = [];
   var stickerState = { list: [] };
   var stickerSeq = 0;
   var personaEditingId = '';
   var personaPicked = {};
   var chatRespondPending = false;
+  var maskEditingId = '';
 
   function allChars() { return CHARS.concat(CUSTOM); }
   
+  /* ---------- 面具（用户身份马甲）系统 ---------- */
+  // 每个面具：{ id, name, desc, avatar, chars: ['charId', ...] }
+  //   chars 为空数组 = 适用于全部角色
+  // state.activeMaskId = 当前激活的面具 id（'' 表示无面具）
+  function maskLoad() {
+    try {
+      var raw = localStorage.getItem(MASKS_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Object.prototype.toString.call(arr) === '[object Array]') {
+          MASKS = arr.filter(function (m) { return m && m.id && m.name; });
+        }
+      }
+      // 激活的面具 id 存在 profile 里 (state.activeMaskId)
+    } catch (err) { MASKS = []; }
+  }
+  function maskPersist() {
+    try {
+      var slim = MASKS.map(function (m) {
+        return { id: m.id, name: m.name, nick: m.nick || '', desc: m.desc || '', avatar: m.avatar || '', chars: m.chars || [] };
+      });
+      localStorage.setItem(MASKS_KEY, JSON.stringify(slim));
+    } catch (err) { /* 内存中保留 */ }
+  }
+  function maskById(id) {
+    for (var i = 0; i < MASKS.length; i++) if (MASKS[i].id === id) return MASKS[i];
+    return null;
+  }
+  // 取某个 char 当前生效的面具（没有则返回 null）
+  function maskForChar(charId) {
+    if (!state.activeMaskId) return null;
+    var m = maskById(state.activeMaskId);
+    if (!m) return null;
+    // 若面具绑定了指定角色 → 只对这些角色生效；未绑定 → 对所有角色生效
+    if (m.chars && m.chars.length > 0) {
+      return m.chars.indexOf(charId) >= 0 ? m : null;
+    }
+    return m;
+  }
+  // 取指定 char 下"我"的显示信息（头像 / 称呼 / 身份描述）
+  function meIdentityForChar(charId) {
+    var m = maskForChar(charId);
+    if (m) {
+      return {
+        name: m.nick || m.name || state.nick,
+        maskName: m.name || '',
+        avatar: m.avatar || '',
+        desc: m.desc || '',
+        isMask: true
+      };
+    }
+    return { name: state.nick, maskName: '', avatar: state.avatar || '', desc: '', isMask: false };
+  }
+
   // ========== 自定义弹窗逻辑 ==========
   // ========== 折叠栏通用逻辑 ==========
   window.toggleAccordion = function(id) {
@@ -1857,21 +2485,542 @@
     }
   };
 
-  // ========== 世界书独立页面渲染 ==========
+  // ========== 线下模式页面渲染 ==========
+  var wbEditingId = '';
   window.renderWorldbookPage = function() {
     var box = document.getElementById('worldbookList');
     if (!box) return;
-    box.innerHTML = WORLD_BOOK.map(function(w) {
-      return '<div class="glass rounded-2xl p-5 flex flex-col gap-2 relative overflow-hidden">' +
-        '<div class="text-[16px] font-bold" style="color:#5A4A52">' + esc2(w.title) + '</div>' +
+    var html = '';
+    WORLD_BOOK.forEach(function (w) {
+      var isActive = state.activeWorldId === w.id;
+      var isBuiltin = WORLDBOOK_BUILTIN_IDS.indexOf(w.id) >= 0;
+      // 绑定信息摘要
+      var bindParts = [];
+      if (w.time) bindParts.push('时间：' + w.time);
+      if (w.chars && w.chars.length) {
+        var names = w.chars.map(function (cid) { var c = charById(cid); return c ? c.name : '(已删)'; });
+        bindParts.push('角色：' + names.join('、'));
+      }
+      if (w.refs && w.refs.length) {
+        var rnames = w.refs.map(function (rid) { var r = worldbookById(rid); return r ? r.title : '(已删)'; });
+        bindParts.push('世界书：' + rnames.join('、'));
+      }
+      if (w.masks && w.masks.length) {
+        var mnames = w.masks.map(function (mid) { var m = maskById(mid); return m ? m.name : '(已删)'; });
+        bindParts.push('人设卡：' + mnames.join('、'));
+      }
+      html += '<div class="glass rounded-2xl p-5 flex flex-col gap-2 relative overflow-hidden" data-wb-card="' + w.id + '" style="' + (isActive ? 'border:1.5px solid #E293B1;' : '') + '">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div class="text-[16px] font-bold" style="color:#5A4A52">' + esc2(w.title) +
+            (isActive ? ' <span style="font-size:10px;color:#E293B1;">当前线下</span>' : '') + '</div>' +
+          '<div class="flex gap-1 flex-none">' +
+            '<button class="tap" data-wb-edit="' + w.id + '" style="padding:5px 10px;font-size:11px;color:#E293B1;border:1px solid rgba(226,147,177,.4);border-radius:12px;background:rgba(255,255,255,.5);">编辑</button>' +
+            (isBuiltin ? '' : '<button class="tap" data-wb-del="' + w.id + '" style="padding:5px 10px;font-size:11px;color:#B36D82;border:1px solid rgba(226,147,177,.4);border-radius:12px;background:rgba(255,255,255,.5);">删除</button>') +
+          '</div>' +
+        '</div>' +
+        (w.time ? '<div class="text-[11px]" style="color:#E293B1;">⏰ ' + esc2(w.time) + '</div>' : '') +
         '<div class="text-[13px] leading-relaxed" style="color:#8F7A85">' + esc2(w.text) + '</div>' +
+        (bindParts.length ? '<div class="text-[10px] leading-relaxed mt-1" style="color:#C9A8B4;">' + esc2(bindParts.join(' ｜ ')) + '</div>' : '') +
         '<div class="mt-2 flex justify-end">' +
-          '<button class="px-4 py-1.5 rounded-full text-[12px] font-bold" style="background:#FFF0F5; color:#EFA6BA; border: 1px solid #FAD0DC;">进入此世界</button>' +
+          (isActive
+            ? '<button class="tap" data-wb-exit="1" style="padding:6px 14px;border-radius:999px;font-size:12px;font-weight:bold;background:rgba(255,240,245,.9);color:#B36D82;border:1px solid #FAD0DC;">回到线上</button>'
+            : '<button class="tap" data-wb-enter="' + w.id + '" style="padding:6px 14px;border-radius:999px;font-size:12px;font-weight:bold;background:#FFF0F5;color:#EFA6BA;border:1px solid #FAD0DC;">进入这个线下世界</button>') +
         '</div>' +
       '</div>';
-    }).join('');
+    });
+    box.innerHTML = html;
+
+    box.querySelectorAll('[data-wb-enter]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.activeWorldId = b.getAttribute('data-wb-enter');
+        worldbookPersistActive();
+        renderWorldbookPage();
+        toast('已进入线下世界');
+      });
+    });
+    box.querySelectorAll('[data-wb-exit]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.activeWorldId = '';
+        worldbookPersistActive();
+        renderWorldbookPage();
+        toast('已回到线上');
+      });
+    });
+    box.querySelectorAll('[data-wb-edit]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var w = worldbookById(b.getAttribute('data-wb-edit'));
+        if (w) wbSheetOpen(w);
+      });
+    });
+    box.querySelectorAll('[data-wb-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var wid = b.getAttribute('data-wb-del');
+        window.showCustomConfirm('删除线下世界', '确定要删除这个线下世界吗？', function () {
+          WORLD_BOOK = WORLD_BOOK.filter(function (w) { return w.id !== wid; });
+          if (state.activeWorldId === wid) { state.activeWorldId = ''; worldbookPersistActive(); }
+          worldbookPersist();
+          renderWorldbookPage();
+        });
+      });
+    });
   };
 
+  /* ---------- 线下世界编辑弹窗 ---------- */
+  var wbSheet = document.getElementById('wbSheet');
+  // 多选暂存
+  function wbPickedInit(arr) {
+    var o = {};
+    (arr || []).forEach(function (id) { o[id] = true; });
+    return o;
+  }
+  window._wbPickedChars = {};
+  window._wbPickedRefs = {};
+  window._wbPickedMasks = {};
+
+  function renderWbCheckList(containerId, items, pickedObj, cls) {
+    var box = document.getElementById(containerId);
+    if (!box) return;
+    if (!items.length) {
+      box.innerHTML = '<div class="text-[11px] text-center py-2" style="color:#A08B95;">暂无</div>';
+      return;
+    }
+    box.innerHTML = items.map(function (it) {
+      var on = !!pickedObj[it.id];
+      return '<label class="flex items-center justify-between p-3 rounded-xl cursor-pointer" style="background:rgba(255,255,255,.5);">' +
+        '<div class="text-[13px]" style="color:#43323B;">' + esc2(it.label) + '</div>' +
+        '<input type="checkbox" class="' + cls + ' w-4 h-4 accent-[#E293B1]" data-id="' + it.id + '"' + (on ? ' checked' : '') + '>' +
+      '</label>';
+    }).join('');
+    box.querySelectorAll('.' + cls).forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        pickedObj[cb.getAttribute('data-id')] = cb.checked;
+      });
+    });
+  }
+
+  function wbSheetOpen(w) {
+    if (!wbSheet) return;
+    wbEditingId = w ? w.id : '';
+    var t = document.getElementById('wbSheetTitle');
+    if (t) t.textContent = w ? '编辑线下世界' : '新建线下世界';
+    var ti = document.getElementById('wbTitle'); if (ti) ti.value = w ? w.title : '';
+    var tm = document.getElementById('wbTime'); if (tm) tm.value = w ? (w.time || '') : '';
+    var tx = document.getElementById('wbText'); if (tx) tx.value = w ? (w.text || '') : '';
+    window._wbPickedChars = wbPickedInit(w ? w.chars : []);
+    window._wbPickedRefs = wbPickedInit(w ? w.refs : []);
+    window._wbPickedMasks = wbPickedInit(w ? w.masks : []);
+    // 角色多选
+    renderWbCheckList('wbCharList',
+      allChars().map(function (c) { return { id: c.id, label: c.name + (c.note ? ' · ' + c.note : '') }; }),
+      window._wbPickedChars, 'cb-wb-char');
+    // 世界书引用多选（排除自己）
+    renderWbCheckList('wbRefList',
+      WORLD_BOOK.filter(function (x) { return !w || x.id !== w.id; }).map(function (x) { return { id: x.id, label: x.title }; }),
+      window._wbPickedRefs, 'cb-wb-ref');
+    // 人设卡（面具）多选
+    renderWbCheckList('wbMaskList',
+      MASKS.map(function (m) { return { id: m.id, label: m.name }; }),
+      window._wbPickedMasks, 'cb-wb-mask');
+    wbSheet.classList.add('open');
+  }
+  function wbSheetClose() { if (wbSheet) wbSheet.classList.remove('open'); }
+
+  function wbSaveFromSheet() {
+    var title = ((document.getElementById('wbTitle') || {}).value || '').trim();
+    if (!title) { toast('请填写世界名字'); return; }
+    var time = ((document.getElementById('wbTime') || {}).value || '').trim();
+    var text = ((document.getElementById('wbText') || {}).value || '').trim();
+    var chars = Object.keys(window._wbPickedChars || {}).filter(function (k) { return window._wbPickedChars[k]; });
+    var refs = Object.keys(window._wbPickedRefs || {}).filter(function (k) { return window._wbPickedRefs[k]; });
+    var masks = Object.keys(window._wbPickedMasks || {}).filter(function (k) { return window._wbPickedMasks[k]; });
+    if (wbEditingId) {
+      var w = worldbookById(wbEditingId);
+      if (w) { w.title = title; w.time = time; w.text = text; w.chars = chars; w.refs = refs; w.masks = masks; }
+    } else {
+      WORLD_BOOK.push({ id: 'wx' + Date.now().toString(36), title: title, time: time, text: text, chars: chars, refs: refs, masks: masks });
+    }
+    worldbookPersist();
+    wbSheetClose();
+    renderWorldbookPage();
+    toast(wbEditingId ? '线下世界已更新' : '线下世界已创建');
+  }
+
+  (function bindWbSheetOnce() {
+    var add = document.getElementById('wbAdd');
+    if (add && !add._bound) { add._bound = true; add.addEventListener('click', function () { wbSheetOpen(null); }); }
+    var cls = document.getElementById('wbSheetClose');
+    if (cls && !cls._bound) { cls._bound = true; cls.addEventListener('click', wbSheetClose); }
+    var cnc = document.getElementById('wbCancel');
+    if (cnc && !cnc._bound) { cnc._bound = true; cnc.addEventListener('click', wbSheetClose); }
+    var sv = document.getElementById('wbSave');
+    if (sv && !sv._bound) { sv._bound = true; sv.addEventListener('click', wbSaveFromSheet); }
+    var imp = document.getElementById('wbImport');
+    var docIn = document.getElementById('wbDocFile');
+    if (imp && docIn && !imp._bound) {
+      imp._bound = true;
+      imp.addEventListener('click', function () { docIn.value = ''; docIn.click(); });
+      docIn.addEventListener('change', function () {
+        if (!this.files || !this.files[0]) return;
+        var f = this.files[0];
+        var name = (f.name || '').toLowerCase();
+        var fill = function (text) {
+          if (!text || !text.trim()) { toast('文件里没有读到文字'); return; }
+          text = text.trim().slice(0, 4000);
+          var ta = document.getElementById('wbText');
+          if (ta) ta.value = text;
+          toast('已导入 ' + text.length + ' 字');
+        };
+        if (name.endsWith('.docx')) readDocxFile(f, fill);
+        else if (name.endsWith('.txt')) readTextFile(f, fill);
+        else toast('仅支持 .txt 和 .docx');
+      });
+    }
+    if (wbSheet && !wbSheet._bound) {
+      wbSheet._bound = true;
+      wbSheet.addEventListener('click', function (e) { if (e.target === wbSheet) wbSheetClose(); });
+    }
+  })();
+
+  /* ========== 人设卡系统（桌面「人设书」）==========
+     每张卡：{ id, name, chars: [charId...], textLen }
+     卡正文存 IndexedDB 的 'pcard:<id>'（支持到 2 万字）
+  */
+  // ---- 弹窗按钮绑定（一次性）----
+  (function bindPcSheetsOnce() {
+    var cls = document.getElementById('pcSheetClose');
+    if (cls && !cls._bound) { cls._bound = true; cls.addEventListener('click', pcardEditorClose); }
+    var cnc = document.getElementById('pcCancel');
+    if (cnc && !cnc._bound) { cnc._bound = true; cnc.addEventListener('click', pcardEditorClose); }
+    var sv = document.getElementById('pcSave');
+    if (sv && !sv._bound) { sv._bound = true; sv.addEventListener('click', pcardSaveFromEditor); }
+    var ta = document.getElementById('pcText');
+    if (ta && !ta._bound) { ta._bound = true; ta.addEventListener('input', updatePcLenHint); }
+    var imp = document.getElementById('pcImport');
+    var docIn = document.getElementById('pcDocFile');
+    if (imp && docIn && !imp._bound) {
+      imp._bound = true;
+      imp.addEventListener('click', function () { docIn.value = ''; docIn.click(); });
+      docIn.addEventListener('change', function () {
+        if (!this.files || !this.files[0]) return;
+        var f = this.files[0];
+        var name = (f.name || '').toLowerCase();
+        var fill = function (text) {
+          if (!text || !text.trim()) { toast('文件里没有读到文字'); return; }
+          text = text.trim();
+          if (text.length > PCARD_MAX) {
+            toast('文本 ' + text.length + ' 字，超过 ' + PCARD_MAX + ' 上限，已截断');
+            text = text.slice(0, PCARD_MAX);
+          }
+          if (ta) ta.value = text;
+          updatePcLenHint();
+          toast('已导入 ' + text.length + ' 字');
+        };
+        if (name.endsWith('.docx')) readDocxFile(f, fill);
+        else if (name.endsWith('.txt')) readTextFile(f, fill);
+        else toast('仅支持 .txt 和 .docx');
+      });
+    }
+    var paste = document.getElementById('pcPaste');
+    if (paste && !paste._bound) {
+      paste._bound = true;
+      paste.addEventListener('click', function () {
+        // 优先用 Clipboard API 读取剪贴板
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then(function (txt) {
+            if (txt && txt.trim()) {
+              txt = txt.trim();
+              if (txt.length > PCARD_MAX) { toast('超过 ' + PCARD_MAX + ' 字，已截断'); txt = txt.slice(0, PCARD_MAX); }
+              if (ta) ta.value = txt;
+              updatePcLenHint();
+              toast('已粘贴 ' + txt.length + ' 字');
+            } else {
+              toast('剪贴板是空的');
+            }
+          }).catch(function () {
+            toast('无法读取剪贴板，请手动长按文本框粘贴');
+          });
+        } else {
+          toast('请手动长按文本框粘贴');
+        }
+      });
+    }
+    var pcSheetEl = document.getElementById('pcSheet');
+    if (pcSheetEl && !pcSheetEl._bound) {
+      pcSheetEl._bound = true;
+      pcSheetEl.addEventListener('click', function (e) { if (e.target === pcSheetEl) pcardEditorClose(); });
+    }
+    // 绑定角色弹窗
+    var bcls = document.getElementById('pcBindClose');
+    if (bcls && !bcls._bound) { bcls._bound = true; bcls.addEventListener('click', function () { document.getElementById('pcBindSheet').classList.remove('open'); }); }
+    var bcnc = document.getElementById('pcBindCancel');
+    if (bcnc && !bcnc._bound) { bcnc._bound = true; bcnc.addEventListener('click', function () { document.getElementById('pcBindSheet').classList.remove('open'); }); }
+    var bsv = document.getElementById('pcBindSave');
+    if (bsv && !bsv._bound) {
+      bsv._bound = true;
+      bsv.addEventListener('click', function () {
+        var p = window._pcBindCurrent;
+        if (!p) return;
+        var ids = [];
+        document.querySelectorAll('.cb-pc-bind').forEach(function (cb) {
+          if (cb.checked) ids.push(cb.getAttribute('data-cid'));
+        });
+        p.chars = ids;
+        pcardPersist();
+        document.getElementById('pcBindSheet').classList.remove('open');
+        renderPersonaCardsPage();
+        toast(ids.length ? '已绑定给 ' + ids.length + ' 个角色' : '已解除绑定');
+      });
+    }
+    var pcBindEl = document.getElementById('pcBindSheet');
+    if (pcBindEl && !pcBindEl._bound) {
+      pcBindEl._bound = true;
+      pcBindEl.addEventListener('click', function (e) { if (e.target === pcBindEl) pcBindEl.classList.remove('open'); });
+    }
+  })();
+
+  function pcardLoad() {
+    try {
+      var raw = localStorage.getItem(PCARDS_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Object.prototype.toString.call(arr) === '[object Array]') {
+          PCARDS = arr.filter(function (p) { return p && p.id && p.name; });
+        }
+      }
+    } catch (e) { PCARDS = []; }
+    // 预加载所有卡正文到内存缓存（供 charSystemPrompt 同步使用）
+    PCARDS.forEach(function (p) {
+      imgDBGet('pcard:' + p.id).then(function (t) { if (t) window._pcardTextCache[p.id] = t; });
+    });
+  }
+  window._pcardTextCache = window._pcardTextCache || {};
+  function pcardPersist() {
+    try {
+      localStorage.setItem(PCARDS_KEY, JSON.stringify(PCARDS.map(function (p) {
+        return { id: p.id, name: p.name, chars: p.chars || [], textLen: p.textLen || 0 };
+      })));
+    } catch (e) {}
+  }
+  function pcardById(id) {
+    for (var i = 0; i < PCARDS.length; i++) if (PCARDS[i].id === id) return PCARDS[i];
+    return null;
+  }
+  // 读取卡正文（从 IndexedDB），回调 cb(text)
+  function pcardGetText(id, cb) {
+    if (window._pcardTextCache[id] != null) { cb(window._pcardTextCache[id]); return; }
+    imgDBGet('pcard:' + id).then(function (t) {
+      window._pcardTextCache[id] = t || '';
+      cb(t || '');
+    });
+  }
+  // 保存卡正文到 IndexedDB（同时更新缓存）
+  function pcardSetText(id, text) {
+    window._pcardTextCache[id] = text || '';
+    return imgDBSave('pcard:' + id, text || '');
+  }
+  // 某 char 绑定的所有人设卡
+  function pcardsForChar(charId) {
+    return PCARDS.filter(function (p) {
+      return (p.chars || []).indexOf(charId) >= 0;
+    });
+  }
+  // 某张卡当前绑定者名字串
+  function pcardBindNames(p) {
+    var names = (p.chars || []).map(function (cid) { var c = charById(cid); return c ? c.name : '(已删)'; });
+    return names.length ? names.join('、') : '未绑定';
+  }
+
+  // 渲染「人设书」页面（进入 ov-generic 的 persona 页面用）
+  window.renderPersonaCardsPage = function() {
+    var body = document.getElementById('genericBody');
+    if (!body) return;
+    var html = '<div class="flex items-center justify-between px-1">' +
+      '<span class="text-[11px]" style="color:#A08B95;">共 ' + PCARDS.length + ' 张 · 单张最多 ' + PCARD_MAX + ' 字</span>' +
+      '<button class="media-btn tap" id="pcAddBtn" style="padding:6px 14px;font-size:12px;">+ 新建 / 导入</button>' +
+    '</div>';
+    if (!PCARDS.length) {
+      html += '<div class="glass-soft rounded-2xl p-5 text-center" style="color:#8F7A85;font-size:12px;line-height:1.8;">' +
+        '还没有人设卡。<br>点右上角 <span style="color:#E293B1;font-weight:bold;">+</span> 导入一本（支持 txt / docx 或粘贴文本），<br>再把它绑定给 TA，TA 会认真读完并理解这份设定。' +
+      '</div>';
+    } else {
+      PCARDS.forEach(function (p) {
+        var bound = pcardBindNames(p);
+        html += '<div class="glass rounded-2xl overflow-hidden" data-pc-card="' + p.id + '">' +
+          '<div class="flex items-center gap-2 p-4 tap" data-pc-toggle="' + p.id + '">' +
+            '<div class="flex-1 min-w-0">' +
+              '<div class="text-[14px] font-bold truncate" style="color:#5A4A52;">' + esc2(p.name) + '</div>' +
+              '<div class="text-[10px] mt-0.5" style="color:#A08B95;">' + (p.textLen || 0) + ' 字 · 绑定：' + esc2(bound) + '</div>' +
+            '</div>' +
+            '<svg class="ic transition-transform" data-pc-arrow="' + p.id + '" style="color:#E293B1;width:16px;height:16px;"><use href="#i-chevron-right"/></svg>' +
+          '</div>' +
+          '<div class="hidden flex-col gap-2 px-4 pb-4" data-pc-body="' + p.id + '">' +
+            '<div class="text-[12px] leading-relaxed max-h-48 overflow-y-auto no-bar rounded-xl p-3" style="background:rgba(255,255,255,.55);color:#6B5560;white-space:pre-wrap;" data-pc-preview="' + p.id + '">加载中…</div>' +
+            '<div class="flex gap-2 flex-wrap">' +
+              '<button class="media-btn tap" data-pc-edit="' + p.id + '" style="padding:6px 12px;font-size:11px;">编辑</button>' +
+              '<button class="media-btn tap" data-pc-bind="' + p.id + '" style="padding:6px 12px;font-size:11px;">绑定给角色</button>' +
+              '<button class="media-btn tap" data-pc-del="' + p.id + '" style="padding:6px 12px;font-size:11px;color:#B36D82;">删除</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      });
+    }
+    body.innerHTML = html;
+
+    var pcAddBtn = document.getElementById('pcAddBtn');
+    if (pcAddBtn) pcAddBtn.addEventListener('click', function () { pcardEditorOpen(null); });
+
+    // 折叠展开
+    body.querySelectorAll('[data-pc-toggle]').forEach(function (head) {
+      head.addEventListener('click', function () {
+        var id = head.getAttribute('data-pc-toggle');
+        var bd = body.querySelector('[data-pc-body="' + id + '"]');
+        var arrow = body.querySelector('[data-pc-arrow="' + id + '"]');
+        if (!bd) return;
+        if (bd.classList.contains('hidden')) {
+          bd.classList.remove('hidden'); bd.classList.add('flex');
+          if (arrow) arrow.style.transform = 'rotate(90deg)';
+          // 懒加载正文预览
+          var pv = body.querySelector('[data-pc-preview="' + id + '"]');
+          if (pv && pv.getAttribute('data-loaded') !== '1') {
+            pcardGetText(id, function (t) {
+              pv.textContent = t || '（空）';
+              pv.setAttribute('data-loaded', '1');
+            });
+          }
+        } else {
+          bd.classList.add('hidden'); bd.classList.remove('flex');
+          if (arrow) arrow.style.transform = 'rotate(0deg)';
+        }
+      });
+    });
+    body.querySelectorAll('[data-pc-edit]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var p = pcardById(b.getAttribute('data-pc-edit'));
+        if (p) pcardEditorOpen(p);
+      });
+    });
+    body.querySelectorAll('[data-pc-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-pc-del');
+        window.showCustomConfirm('删除人设卡', '确定要删除这张人设卡吗？', function () {
+          PCARDS = PCARDS.filter(function (p) { return p.id !== id; });
+          pcardPersist();
+          imgDBDelete('pcard:' + id);
+          renderPersonaCardsPage();
+        });
+      });
+    });
+    body.querySelectorAll('[data-pc-bind]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var p = pcardById(b.getAttribute('data-pc-bind'));
+        if (p) pcardBindOpen(p);
+      });
+    });
+  };
+
+  /* ---------- 人设卡编辑 / 导入弹窗（复用 wbSheet 风格） ---------- */
+  // 用一个新的 sheet-mask 在 HTML 里（见下方插入）
+  var pcSheet = document.getElementById('pcSheet');
+  var pcEditingId = '';
+  var pcEditingText = ''; // 当前编辑中的正文
+
+  function pcardEditorOpen(p) {
+    if (!pcSheet) return;
+    pcEditingId = p ? p.id : '';
+    var t = document.getElementById('pcSheetTitle');
+    if (t) t.textContent = p ? '编辑人设卡' : '新建人设卡';
+    var nm = document.getElementById('pcName'); if (nm) nm.value = p ? p.name : '';
+    var ta = document.getElementById('pcText'); if (ta) ta.value = '';
+    var hint = document.getElementById('pcLenHint'); if (hint) hint.textContent = '';
+    if (p) {
+      pcardGetText(p.id, function (txt) {
+        if (ta) ta.value = txt || '';
+        updatePcLenHint();
+      });
+    }
+    pcSheet.classList.add('open');
+  }
+  function pcardEditorClose() { if (pcSheet) pcSheet.classList.remove('open'); }
+  function updatePcLenHint() {
+    var ta = document.getElementById('pcText');
+    var hint = document.getElementById('pcLenHint');
+    if (!ta || !hint) return;
+    var len = (ta.value || '').length;
+    hint.textContent = len + ' / ' + PCARD_MAX + ' 字' + (len > PCARD_MAX ? '（超出上限）' : '');
+    hint.style.color = len > PCARD_MAX ? '#D63C5A' : '#A08B95';
+  }
+  function pcardSaveFromEditor() {
+    var name = ((document.getElementById('pcName') || {}).value || '').trim();
+    if (!name) { toast('请填写人设卡名字'); return; }
+    var text = ((document.getElementById('pcText') || {}).value || '');
+    if (text.length > PCARD_MAX) { toast('超过 ' + PCARD_MAX + ' 字上限，请删减'); return; }
+    var id;
+    if (pcEditingId) {
+      var p = pcardById(pcEditingId);
+      if (p) { p.name = name; p.textLen = text.length; id = p.id; }
+    } else {
+      id = 'pc' + Date.now().toString(36);
+      PCARDS.push({ id: id, name: name, chars: [], textLen: text.length });
+    }
+    pcardSetText(id, text);
+    pcardPersist();
+    pcardEditorClose();
+    // 学习进度条动画
+    showPcLearningProgress(name, text.length, function () {
+      renderPersonaCardsPage();
+    });
+  }
+
+  // 「TA 正在学习…」进度条（1.6s 动画，结束后刷新页面）
+  function showPcLearningProgress(name, len, done) {
+    var ov = document.getElementById('pcLearning');
+    if (!ov) { if (done) done(); return; }
+    var bar = document.getElementById('pcLearnBar');
+    var pct = document.getElementById('pcLearnPct');
+    var ttl = document.getElementById('pcLearnTitle');
+    if (ttl) ttl.textContent = '「' + name + '」已导入 · TA 正在认真阅读…';
+    ov.classList.add('show');
+    var start = Date.now(), dur = 1600;
+    function tick() {
+      var k = Math.min(1, (Date.now() - start) / dur);
+      if (bar) bar.style.width = (k * 100).toFixed(0) + '%';
+      if (pct) pct.textContent = (k * 100).toFixed(0) + '%';
+      if (k < 1) requestAnimationFrame(tick);
+      else {
+        setTimeout(function () {
+          ov.classList.remove('show');
+          toast('TA 已读完「' + name + '」' + (len ? '（' + len + ' 字）' : ''));
+          if (done) done();
+        }, 300);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- 人设卡绑定角色弹窗 ---------- */
+  function pcardBindOpen(p) {
+    var ov = document.getElementById('pcBindSheet');
+    if (!ov) return;
+    var body = document.getElementById('pcBindList');
+    var chars = allChars();
+    if (!chars.length) {
+      body.innerHTML = '<div class="text-[12px] text-center py-3" style="color:#A08B95;">还没有角色，先去创建人设</div>';
+    } else {
+      body.innerHTML = chars.map(function (c) {
+        var on = (p.chars || []).indexOf(c.id) >= 0;
+        return '<label class="flex items-center justify-between p-3 rounded-xl cursor-pointer" style="background:rgba(255,255,255,.5);">' +
+          '<div class="text-[13px]" style="color:#43323B;">' + esc2(c.name) + (c.note ? ' <span style="color:#A08B95;font-size:10px;">· ' + esc2(c.note) + '</span>' : '') + '</div>' +
+          '<input type="checkbox" class="cb-pc-bind w-4 h-4 accent-[#E293B1]" data-cid="' + c.id + '"' + (on ? ' checked' : '') + '>' +
+        '</label>';
+      }).join('');
+    }
+    var titleEl = document.getElementById('pcBindTitle');
+    if (titleEl) titleEl.textContent = '绑定「' + p.name + '」给角色';
+    ov.classList.add('open');
+    window._pcBindCurrent = p;
+  }
+
+  // ========== 世界书/线下世界 ==========
   window.showCustomConfirm = function(title, msg, onOk) {
     var overlay = document.getElementById('customConfirm');
     document.getElementById('ccTitle').innerText = title;
@@ -2075,12 +3224,142 @@
     var trunk2D = 'M '+(rootX-15)+' '+seg1End+' L '+(rootX-5)+' '+(rootY - trunkHeight*0.5)+' L '+(rootX+8)+' '+seg2End;
     var trunk3D = 'M '+(rootX+8)+' '+seg2End+' L '+(rootX-5)+' '+(rootY - trunkHeight*0.85)+' L '+treeTopX+' '+treeTopY;
     
+    // ===== 环绕整棵树的红线：松散大螺旋（按用户示意图） =====
+    // 示意图特征：
+    //   - 圈数少（约 2.6 圈），上下贯穿整棵树
+    //   - 振幅非常大（左右各甩出 ~70~95px），明显"散开"
+    //   - 上下两端有明显"开口"（线头甩出）
+    //   - 线比树干更醒目
+    // 依旧用圆柱螺旋线投影，但把圈数减少、半径放大很多，前后分段形成环绕立体感
+    function trunkCenterAt(ty) {
+      var t = (rootY - ty) / trunkHeight; // 0 在底, 1 在顶
+      if (t <= 0.33) {
+        return rootX + (-15) * (t / 0.33);
+      } else if (t <= 0.66) {
+        var p = (t - 0.33) / 0.33;
+        return (rootX - 15) + ((rootX + 8) - (rootX - 15)) * p;
+      } else {
+        var p = (t - 0.66) / 0.34;
+        return (rootX + 8) + (treeTopX - (rootX + 8)) * p;
+      }
+    }
+    // 按 z 正负分段成 path
+    function threadSegments(thread, filterFn) {
+      var segs = [];
+      var cur = [];
+      for (var i = 0; i < thread.length; i++) {
+        var pt = thread[i];
+        if (filterFn(pt.z)) {
+          cur.push(pt);
+        } else if (cur.length) {
+          if (cur.length >= 2) segs.push(cur);
+          cur = [];
+        }
+      }
+      if (cur.length >= 2) segs.push(cur);
+      return segs.map(function (seg) {
+        var d = 'M ';
+        for (var k = 0; k < seg.length; k++) {
+          d += seg[k].x.toFixed(1) + ' ' + seg[k].y.toFixed(1);
+          if (k < seg.length - 1) d += ' L ';
+        }
+        return d;
+      });
+    }
+    // buildThread(phase) → 带相位偏移的螺旋点集（用于每帧旋转）
+    function buildThread(phase) {
+      var bottomY = rootY - 6;
+      var topY = treeTopY + 30;
+      var len = bottomY - topY;
+      var turns = 2.6;
+      var steps = 260;
+      var pts = [];
+      for (var i = 0; i <= steps; i++) {
+        var p = i / steps;
+        var y = bottomY - len * p;
+        var cx = trunkCenterAt(y);
+        var R = 72 * (1 - p * 0.36);
+        var theta = p * turns * Math.PI * 2 + 0.15 + (phase || 0);
+        var x = cx + R * Math.cos(theta);
+        var z = Math.sin(theta);
+        pts.push({ x: x, y: y, z: z });
+      }
+      return pts;
+    }
+    var THREAD = buildThread(0);
+    var backDs = threadSegments(THREAD, function (z) { return z < 0; });
+    var frontDs = threadSegments(THREAD, function (z) { return z >= 0; });
+
+    // 先画"后面"的红线段（被树干遮挡 → 立体感）
+    // 每个 path 加 data-thread 标记，方便动画时更新 d
+    backDs.forEach(function (d, bi) {
+      svgStr += '<path data-thread="back-' + bi + '-glow" fill="none" stroke="rgba(214,60,90,0.18)" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" d="'+d+'" filter="blur(3px)"/>';
+      svgStr += '<path data-thread="back-' + bi + '-main" fill="none" stroke="#C53A56" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" d="'+d+'" opacity="0.55"/>';
+    });
+
     // 主干阴影（底部粗壮）
     svgStr += '<path fill="none" stroke="rgba(239,166,186,0.3)" stroke-width="12" stroke-linejoin="bevel" stroke-linecap="round" d="'+trunk1D+'" filter="blur(3px)"/>';
     // 主干分段实体，粗细渐变
     svgStr += '<path class="branch-path" style="stroke-width:6;" stroke-linejoin="bevel" stroke-linecap="round" d="'+trunk1D+'" />';
     svgStr += '<path class="branch-path" style="stroke-width:4;" stroke-linejoin="bevel" stroke-linecap="round" d="'+trunk2D+'" />';
     svgStr += '<path class="branch-path" style="stroke-width:2;" stroke-linejoin="bevel" stroke-linecap="round" d="'+trunk3D+'" />';
+
+    // 再画"前面"的红线段（盖在树干上），带 data-thread 标记
+    frontDs.forEach(function (d, fi) {
+      svgStr += '<g class="thread-glow">' +
+        '<path data-thread="front-' + fi + '-glow" fill="none" stroke="rgba(214,60,90,0.30)" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" d="'+d+'" filter="blur(4px)"/>' +
+        '<path data-thread="front-' + fi + '-main" fill="none" stroke="#D63C5A" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" d="'+d+'" opacity="0.95"/>' +
+        '<path data-thread="front-' + fi + '-hl" fill="none" stroke="rgba(255,190,205,0.75)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" d="'+d+'"/>' +
+      '</g>';
+    });
+
+    // ===== 爱心小元素：沿红线分布，随相位动 =====
+    (function threadHearts() {
+      var heartD = 'M0,-4.5 C-2.5,-8 -7,-6 -7,-2.5 C-7,1 -3,4 0,6.5 C3,4 7,1 7,-2.5 C7,-6 2.5,-8 0,-4.5 Z';
+      var n = 6;
+      for (var i = 1; i < n; i++) {
+        var idx = Math.round((i / n) * (THREAD.length - 1));
+        var pt = THREAD[idx];
+        var offsetX = (i % 2 === 0 ? 12 : -12);
+        var hx = pt.x + offsetX;
+        var hy = pt.y + (i % 3 - 1) * 6;
+        var s = 0.70 + (i % 3) * 0.14;
+        var op = pt.z >= 0 ? 0.95 : 0.45;
+        var delay = (i * 0.55).toFixed(2);
+        svgStr += '<g data-heart="' + i + '" data-heart-scale="' + s.toFixed(2) + '" data-heart-offsetx="' + offsetX + '" data-heart-offsety="' + ((i % 3 - 1) * 6) + '" transform="translate('+hx.toFixed(1)+' '+hy.toFixed(1)+') scale('+s.toFixed(2)+')">' +
+          '<path class="thread-heart" d="'+heartD+'" fill="#F06A87" opacity="'+op+'" style="animation-delay:'+delay+'s;"/>' +
+          '<path d="'+heartD+'" fill="#FFD4DF" opacity="0.35" transform="scale(0.55) translate(-1.5 -1.5)"/>' +
+        '</g>';
+      }
+    })();
+
+    // 线头：起点（树根）和终点（树顶）的小红结
+    (function() {
+      var first = THREAD[0], last = THREAD[THREAD.length - 1];
+      svgStr += '<circle data-thread-knot="start" cx="'+first.x.toFixed(1)+'" cy="'+first.y.toFixed(1)+'" r="3.6" fill="#D63C5A" opacity="0.95"/>';
+      svgStr += '<circle data-thread-knot="start-in" cx="'+first.x.toFixed(1)+'" cy="'+first.y.toFixed(1)+'" r="1.3" fill="#FFE0E8"/>';
+      svgStr += '<circle data-thread-knot="end" cx="'+last.x.toFixed(1)+'" cy="'+last.y.toFixed(1)+'" r="3.6" fill="#D63C5A" opacity="0.95"/>';
+      svgStr += '<circle data-thread-knot="end-in" cx="'+last.x.toFixed(1)+'" cy="'+last.y.toFixed(1)+'" r="1.3" fill="#FFE0E8"/>';
+    })();
+
+    // 全局样式（只插一次）：心跳动画
+    (function ensureThreadStyle() {
+      if (document.getElementById('thread-style')) return;
+      var st = document.createElement('style');
+      st.id = 'thread-style';
+      st.textContent = '@keyframes heartPulse { 0%, 100% { opacity: 0.85; transform: scale(1); } 50% { opacity: 1; transform: scale(1.25); } }' +
+        '.thread-heart { animation: heartPulse 2.4s ease-in-out infinite; }';
+      document.head.appendChild(st);
+    })();
+
+    // 把线程动画所需的上下文挂到 window 上，供 rAF 循环使用
+    window._threadCtx = {
+      buildThread: buildThread,
+      threadSegments: threadSegments,
+      rootX: rootX, rootY: rootY, treeTopY: treeTopY, trunkHeight: trunkHeight,
+      treeTopX: treeTopX
+    };
+
     
     // 用函数计算主干在任意 Y 高度的 X 坐标
     function trunkXAtY(ty) {
@@ -2200,13 +3479,90 @@
       '<div style="margin-top: 8px; font-size: 0.75rem; color: #B39CA5; letter-spacing: 1px; font-weight:bold;">MY SOUL</div>' +
       
       // 右侧伴生球：世界线/占卜 (World/Tarot)
-      '<div class="orb-btn orb-2" onclick="renderWorldbookPage(); openOverlay(\'worldbook\')" style="right:-60px; top:5px;" title="世界线跃迁">' +
-        '<svg class="ic" style="width:16px;height:16px;color:#EFA6BA"><use href="#i-book"/></svg>' +
+      '<div class="orb-btn orb-2" onclick="renderWorldbookPage(); openOverlay(\'worldbook\')" style="right:-60px; top:5px;" title="线下模式">' +
+        '<svg class="ic" style="width:16px;height:16px;color:#EFA6BA"><use href="#i-offline"/></svg>' +
       '</div>' +
     '</div>';
 
     box.innerHTML = htmlStr;
     if (treeCanvas) treeCanvas.innerHTML += svgStr;
+
+    // ===== 启动红线动态旋转（相位流动）=====
+    startRedThreadAnimation();
+  }
+
+  /* ---------- 红线动态旋转：每帧重算相位，更新 path d ---------- */
+  var _threadRafId = null;
+  var _threadPhase = 0;
+  var _threadLastTs = 0;
+  function startRedThreadAnimation() {
+    if (_threadRafId) { cancelAnimationFrame(_threadRafId); _threadRafId = null; }
+    _threadPhase = 0;
+    _threadLastTs = 0;
+    var canvas = document.getElementById('treeCanvas');
+    if (!canvas) return;
+    // 只有存在红线 path 才需要动
+    if (!canvas.querySelector('[data-thread]')) return;
+
+    function tick(ts) {
+      if (!_threadLastTs) _threadLastTs = ts;
+      var dt = (ts - _threadLastTs) / 1000;
+      _threadLastTs = ts;
+      // 相位流速：每秒 0.35 rad → 约 18 秒转完一圈（舒缓）
+      _threadPhase += dt * 0.35;
+      if (_threadPhase > Math.PI * 2) _threadPhase -= Math.PI * 2;
+
+      var ctx = window._threadCtx;
+      if (!ctx) return;
+      var thread = ctx.buildThread(_threadPhase);
+      var backDs = ctx.threadSegments(thread, function (z) { return z < 0; });
+      var frontDs = ctx.threadSegments(thread, function (z) { return z >= 0; });
+
+      // 更新 back 段
+      for (var bi = 0; bi < backDs.length; bi++) {
+        var g1 = canvas.querySelector('[data-thread="back-' + bi + '-glow"]');
+        var m1 = canvas.querySelector('[data-thread="back-' + bi + '-main"]');
+        if (g1) g1.setAttribute('d', backDs[bi]);
+        if (m1) m1.setAttribute('d', backDs[bi]);
+      }
+      // 更新 front 段
+      for (var fi = 0; fi < frontDs.length; fi++) {
+        var g2 = canvas.querySelector('[data-thread="front-' + fi + '-glow"]');
+        var m2 = canvas.querySelector('[data-thread="front-' + fi + '-main"]');
+        var h2 = canvas.querySelector('[data-thread="front-' + fi + '-hl"]');
+        if (g2) g2.setAttribute('d', frontDs[fi]);
+        if (m2) m2.setAttribute('d', frontDs[fi]);
+        if (h2) h2.setAttribute('d', frontDs[fi]);
+      }
+      // 更新爱心位置（沿 thread 取点）
+      var hearts = canvas.querySelectorAll('[data-heart]');
+      hearts.forEach(function (hg) {
+        var i = parseInt(hg.getAttribute('data-heart'), 10);
+        var n = 6;
+        var idx = Math.round((i / n) * (thread.length - 1));
+        var pt = thread[idx];
+        var ox = parseFloat(hg.getAttribute('data-heart-offsetx')) || 0;
+        var oy = parseFloat(hg.getAttribute('data-heart-offsety')) || 0;
+        var s = parseFloat(hg.getAttribute('data-heart-scale')) || 0.8;
+        hg.setAttribute('transform', 'translate(' + (pt.x + ox).toFixed(1) + ' ' + (pt.y + oy).toFixed(1) + ') scale(' + s.toFixed(2) + ')');
+        // 根据 z 调整透明度
+        var heartPath = hg.querySelector('.thread-heart');
+        if (heartPath) heartPath.setAttribute('opacity', pt.z >= 0 ? 0.95 : 0.45);
+      });
+      // 更新两端线结
+      var first = thread[0], last = thread[thread.length - 1];
+      ['start', 'start-in'].forEach(function (k) {
+        var c = canvas.querySelector('[data-thread-knot="' + k + '"]');
+        if (c) { c.setAttribute('cx', first.x.toFixed(1)); c.setAttribute('cy', first.y.toFixed(1)); }
+      });
+      ['end', 'end-in'].forEach(function (k) {
+        var c = canvas.querySelector('[data-thread-knot="' + k + '"]');
+        if (c) { c.setAttribute('cx', last.x.toFixed(1)); c.setAttribute('cy', last.y.toFixed(1)); }
+      });
+
+      _threadRafId = requestAnimationFrame(tick);
+    }
+    _threadRafId = requestAnimationFrame(tick);
   }
   function openChat(id) {
     var c = charById(id);
@@ -2300,10 +3656,13 @@
       return '<span class="heart-shape ' + cls + '">' + word + '</span>';
     }
 
+    // 当前角色下"我"的身份（面具）
+    var meId = meIdentityForChar(state.currentChar);
+
     list.innerHTML = msgs.map(function (m) {
       var himAvatar = curChar && curChar.avatar ? curChar.avatar : '';
-      var meAvatar = state.avatar ? state.avatar : '';
-      var meWord = state.nick ? state.nick.charAt(0) : '我';
+      var meAvatar = meId.avatar || '';
+      var meWord = meId.name ? meId.name.charAt(0) : '我';
       return '<div class="chat-row" style="justify-content:' + (m.me ? 'flex-end' : 'flex-start') + '">' +
         (m.me ? '' : '<span class="wx-avatar-lg heart-ava">' + avatarHtml(himAvatar, charWord(curChar), 'him') + '</span>') +
         '<div class="bubble-col' + (m.me ? ' ms' : '') + '">' + bubbleInner(m) +
@@ -2555,15 +3914,55 @@
     if (c.role) prompt += '角色设定：' + c.role + '。';
     var w = worldTextOf(c.world);
     if (w) prompt += '已绑定的世界书设定：' + w + '。';
-    prompt += '用中文以第一人称回复正在和你聊天的「' + state.nick + '」，'
+    // 注入这个 char 绑定的「人设卡」全文（协助 TA 理解并扮演）
+    var boundCards = pcardsForChar(c.id);
+    if (boundCards.length) {
+      prompt += '\n\n【以下是 TA 必须完整理解并熟记的人设卡设定】\n';
+      boundCards.forEach(function (pc) {
+        var txt = window._pcardTextCache[pc.id] || '';
+        prompt += '—— 人设卡《' + pc.name + '》 ——\n' + txt + '\n';
+      });
+      prompt += '请完全掌握上述设定中的人物性格、关系与经历，以其中的身份与视角自然回应，不要出戏。\n';
+    }
+    // 若有"当前激活的线下世界"，把线下场景（时间/地点/世界观/引用世界书/人设卡）注入 system prompt
+    if (state.activeWorldId) {
+      var aw = worldbookById(state.activeWorldId);
+      if (aw) {
+        // 只对"绑定的角色"生效（若 chars 非空）
+        var applies = !(aw.chars && aw.chars.length) || aw.chars.indexOf(c.id) >= 0;
+        if (applies) {
+          prompt += '【现在是线下模式】你和对方离开了线上，在现实中相约见面。';
+          prompt += '地点/场景：「' + aw.title + '」。';
+          if (aw.time) prompt += '时间：' + aw.time + '。';
+          if (aw.text) prompt += '场景描述：' + aw.text + '。';
+          if (aw.refs && aw.refs.length) {
+            var refTexts = aw.refs.map(function (rid) {
+              var r = worldbookById(rid);
+              return r ? (r.title + '：' + r.text) : '';
+            }).filter(Boolean).join('；');
+            if (refTexts) prompt += '参考世界观：' + refTexts + '。';
+          }
+          prompt += '请描绘你们在现实中的见面（环境、动作、细节），让回复有现场感，贴合这个线下场景的氛围。';
+        }
+      }
+    }
+    // 如果这条对话有用户面具（马甲），把马甲身份写进 system prompt
+    var meId = meIdentityForChar(c.id);
+    if (meId.isMask) {
+      prompt += '现在正和你聊天的人，以「' + meId.name + '」的身份与你相处';
+      if (meId.desc) prompt += '，身份设定：' + meId.desc;
+      prompt += '。请围绕这个身份称呼和对待对方。';
+    }
+    prompt += '用中文以第一人称回复正在和你聊天的「' + meId.name + '」，'
       + '保持温柔、生活化、有画面感的口吻，回复控制在 60 字以内，不要使用 Markdown，不要说明自己是 AI。';
     return prompt;
   }
   function localReply(c, text) {
     var pool = (c.replies && c.replies.length) ? c.replies : ['我在听，再说一点好吗。'];
     var reply = pool[Math.floor(Math.random() * pool.length)];
+    var meId = meIdentityForChar(c.id);
     if (/在吗|在么|在干/.test(text)) reply = '一直在，等你这句话很久了。';
-    else if (/晚安|睡了|困/.test(text)) reply = '晚安，' + state.nick + '。梦里也要有我的位置。';
+    else if (/晚安|睡了|困/.test(text)) reply = '晚安，' + meId.name + '。梦里也要有我的位置。';
     else if (/喜欢|爱/.test(text)) reply = '这句话，我截屏收藏了。';
     return reply;
   }
@@ -2934,28 +4333,25 @@
       });
     }
     // 渲染面具里的用户头像预览
-    var maskAv = document.getElementById('maskAvatarPreview');
-    if (maskAv) {
-      if (state.avatar) {
-        maskAv.className = 'heart-shape me avatar-img';
-        maskAv.style.backgroundImage = 'url(' + state.avatar + ')';
-        maskAv.textContent = '';
+    var psMaskBrief = document.getElementById('psMaskBrief');
+    if (psMaskBrief) {
+      var activeMask = state.activeMaskId ? maskById(state.activeMaskId) : null;
+      if (activeMask) {
+        psMaskBrief.innerHTML = '当前面具：<span style="color:#E293B1;font-weight:bold;">' + esc2(activeMask.name) + '</span>';
       } else {
-        maskAv.className = 'heart-shape me';
-        maskAv.style.backgroundImage = '';
-        maskAv.textContent = state.nick ? state.nick.charAt(0) : '我';
+        psMaskBrief.innerHTML = '当前未戴面具，使用默认身份。';
       }
     }
-    var maskBtn = document.getElementById('maskPickAvatar');
-    if (maskBtn && !maskBtn._avatarBound) {
-      maskBtn._avatarBound = true;
-      maskBtn.addEventListener('click', function() {
-        var fi = document.getElementById('mediaFile');
-        if (!fi) return;
-        window._pickingForMeAvatar = true;
-        fi.value = '';
-        fi.click();
-      });
+    // 渲染绑定给当前 char 的人设卡摘要
+    var psPcBrief = document.getElementById('psPcardBrief');
+    if (psPcBrief) {
+      var boundPc = c ? pcardsForChar(c.id) : [];
+      if (boundPc.length) {
+        psPcBrief.innerHTML = '已绑定人设卡：<span style="color:#E293B1;font-weight:bold;">' +
+          boundPc.map(function (p) { return esc2(p.name) + '（' + (p.textLen || 0) + '字）'; }).join('、') + '</span>';
+      } else {
+        psPcBrief.innerHTML = '还没有绑定人设卡。可以到「人设卡」里导入并绑定给 TA。';
+      }
     }
 
     // 选择头像按钮
@@ -3494,11 +4890,11 @@
           '<span class="text-[11px]" style="color:#A08B95">' + it[2] + '</span></div>';
       }).join('');
     } },
-    worldbook: { title: '世界书', body: function () {
+    worldbook: { title: '线下模式', body: function () {
       return WORLD_BOOK.map(function (w) {
-        return '<div class="glass rounded-2xl p-4"><div class="text-[13px]" style="color:#43323B">' + esc2(w.title) + '</div>' +
+        return '<div class="glass rounded-2xl p-4"><div class="text-[13px]" style="color:#43323B">' + esc2(w.title) + (w.time ? ' <span style="color:#E293B1;">· ' + esc2(w.time) + '</span>' : '') + '</div>' +
           '<div class="text-[12px] mt-1 leading-6" style="color:#A08B95">' + esc2(w.text) + '</div></div>';
-      }).join('') + '<div class="text-[11px] px-1" style="color:#C9A8B4">创建人设时可以勾选绑定这些世界书。</div>';
+      }).join('') + '<div class="text-[11px] px-1" style="color:#C9A8B4">请从 MY SOUL 右侧圆球（线下模式）进入完整管理页。</div>';
     } },
     persona: { title: '人设书', body: function () {
       var list = allChars();
@@ -3561,6 +4957,10 @@
       if (overlayBlocked(opener)) return;
       var key = opener.getAttribute('data-open');
       if (key === 'soon') { openGeneric(opener.getAttribute('data-name') + ' · 建设中', soonBody()); return; }
+      // 线下模式（worldbook）直接打开专门的覆盖层
+      if (key === 'worldbook') { renderWorldbookPage(); openOverlay('worldbook'); return; }
+      // 人设书 → 人设卡管理页（ov-generic 的 persona 页面）
+      if (key === 'persona') { openGeneric('人设卡', ''); renderPersonaCardsPage(); return; }
       if (GENERIC[key]) { openGeneric(GENERIC[key].title, GENERIC[key].body()); return; }
       openOverlay(key);
     }
@@ -3672,13 +5072,15 @@
   function profileSave() {
     try {
       window.localStorage.setItem(PROFILE_KEY, JSON.stringify({
-        nick: state.nick, sign: state.sign, loc: state.loc, avatar: state.avatar, cardBg: state.cardBg, chatBg: state.chatBg
+        nick: state.nick, sign: state.sign, loc: state.loc, avatar: state.avatar, cardBg: state.cardBg, chatBg: state.chatBg,
+        activeMaskId: state.activeMaskId
       }));
     } catch (err) {
       // 如果 localStorage 满了，只保存小的数据，图片从 IndexedDB 读
       try {
         window.localStorage.setItem(PROFILE_KEY, JSON.stringify({
-          nick: state.nick, sign: state.sign, loc: state.loc, avatar: '', cardBg: state.cardBg, chatBg: ''
+          nick: state.nick, sign: state.sign, loc: state.loc, avatar: '', cardBg: state.cardBg, chatBg: '',
+          activeMaskId: state.activeMaskId
         }));
       } catch (e2) {}
     }
@@ -3695,6 +5097,7 @@
       if (p.avatar) state.avatar = p.avatar;
       if (p.cardBg) state.cardBg = p.cardBg;
       if (p.chatBg) state.chatBg = p.chatBg;
+      if (p.activeMaskId) state.activeMaskId = p.activeMaskId;
     } catch (err) { /* 旧数据忽略 */ }
   }
   /* 从 IndexedDB 恢复图片状态（在 profileLoad 之后调用） */
@@ -3718,6 +5121,13 @@
           if (url) { c.avatar = url; renderChat(); }
         });
       }
+    });
+    // 恢复面具头像（如果有）
+    MASKS.forEach(function(m) {
+      if (m.avatar && m.avatar.indexOf('data:') === 0) return;
+      imgDBGet('mask:' + m.id).then(function(url) {
+        if (url) { m.avatar = url; renderPersonaCardOverlay(); renderChat(); }
+      });
     });
   }
 
@@ -3858,6 +5268,20 @@
         state.chatBg = url;
         renderChat();
         toast('聊天背景已更新');
+      });
+      return;
+    }
+    if (window._pickingForMaskAvatar) {
+      window._pickingForMaskAvatar = false;
+      readImage(file, 480, 0.82, function (url) {
+        window._maskEditingAvatar = url;
+        var pav = document.getElementById('mdAvatarPreview');
+        if (pav) {
+          pav.className = 'heart-shape me avatar-img';
+          pav.style.backgroundImage = 'url(' + url + ')';
+          pav.textContent = '';
+        }
+        toast('面具头像已更新');
       });
       return;
     }
@@ -4022,6 +5446,9 @@
   bindApiUi();
   apiRenderList();
   personaLoad();
+  maskLoad();
+  worldbookLoad();
+  pcardLoad();
   stickerLoad();
   bindChatUi();
 
