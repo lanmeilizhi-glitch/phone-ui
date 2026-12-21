@@ -1485,10 +1485,10 @@
      <div class="flex flex-col gap-1.5">
       <div class="flex items-center justify-between">
        <span class="text-[11px] px-1" style="color:#A08B95">世界观设定</span>
-       <button type="button" id="wbImport" class="media-btn tap" style="padding:4px 10px;font-size:11px;">导入文本(txt/docx)</button>
+       <label for="wbDocFile" class="media-btn tap" style="padding:4px 10px;font-size:11px;display:inline-flex;align-items:center;cursor:pointer;">导入文本(txt/docx)</label>
       </div>
       <textarea id="wbText" class="field-area" rows="5" maxlength="2000" placeholder="这个世界的样貌、规则、氛围、你们所处的位置……也可以点右上角导入 txt / Word(.docx)。"></textarea>
-      <input id="wbDocFile" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" style="display:none">
+      <input id="wbDocFile" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;">
      </div>
      <div class="flex flex-col gap-1.5">
       <span class="text-[11px] px-1" style="color:#A08B95">在场的角色（可多选，不选=全部）</span>
@@ -1530,13 +1530,13 @@
       <div class="flex items-center justify-between">
        <span class="text-[11px] px-1" style="color:#A08B95">设定正文</span>
        <div class="flex gap-2">
-        <button type="button" id="pcImport" class="media-btn tap" style="padding:4px 10px;font-size:11px;">导入txt/docx</button>
+        <label for="pcDocFile" class="media-btn tap" style="padding:4px 10px;font-size:11px;display:inline-flex;align-items:center;cursor:pointer;">导入txt/docx</label>
         <button type="button" id="pcPaste" class="media-btn tap" style="padding:4px 10px;font-size:11px;">粘贴文本</button>
        </div>
       </div>
       <textarea id="pcText" class="field-area" rows="8" placeholder="把完整设定写在这里，也可以点右上角导入 txt / Word(.docx) 或粘贴一大段文本。最多 20000 字。"></textarea>
       <div id="pcLenHint" class="text-[10px] text-right px-1" style="color:#A08B95;">0 / 20000 字</div>
-      <input id="pcDocFile" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" style="display:none">
+      <input id="pcDocFile" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;">
      </div>
      <div class="flex gap-3 pt-1">
       <button id="pcCancel" class="media-btn tap">取消</button>
@@ -2654,11 +2654,10 @@
     if (cnc && !cnc._bound) { cnc._bound = true; cnc.addEventListener('click', wbSheetClose); }
     var sv = document.getElementById('wbSave');
     if (sv && !sv._bound) { sv._bound = true; sv.addEventListener('click', wbSaveFromSheet); }
-    var imp = document.getElementById('wbImport');
     var docIn = document.getElementById('wbDocFile');
-    if (imp && docIn && !imp._bound) {
-      imp._bound = true;
-      imp.addEventListener('click', function () { docIn.value = ''; docIn.click(); });
+    if (docIn && !docIn._bound) {
+      docIn._bound = true;
+      docIn.addEventListener('click', function () { this.value = ''; });
       docIn.addEventListener('change', function () {
         if (!this.files || !this.files[0]) return;
         var f = this.files[0];
@@ -2695,11 +2694,10 @@
     if (sv && !sv._bound) { sv._bound = true; sv.addEventListener('click', pcardSaveFromEditor); }
     var ta = document.getElementById('pcText');
     if (ta && !ta._bound) { ta._bound = true; ta.addEventListener('input', updatePcLenHint); }
-    var imp = document.getElementById('pcImport');
     var docIn = document.getElementById('pcDocFile');
-    if (imp && docIn && !imp._bound) {
-      imp._bound = true;
-      imp.addEventListener('click', function () { docIn.value = ''; docIn.click(); });
+    if (docIn && !docIn._bound) {
+      docIn._bound = true;
+      docIn.addEventListener('click', function () { this.value = ''; });
       docIn.addEventListener('change', function () {
         if (!this.files || !this.files[0]) return;
         var f = this.files[0];
