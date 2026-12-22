@@ -283,7 +283,7 @@
   .probe-hit button{ width:100%; height:100%; padding:0; border:0; background:transparent; appearance:none; -webkit-appearance:none; }
   /* 轻提示 */
   .toast{
-    position:fixed; left:50%; bottom:104px; transform:translate(-50%,10px); z-index:80;
+    position:fixed; left:50%; bottom:104px; transform:translate(-50%,10px); z-index:300;
     padding:8px 16px; border-radius:999px; font-size:12px; color:#4A2F3B;
     background:rgba(255,255,255,.94); border:1px solid rgba(255,255,255,.9);
     box-shadow:0 6px 18px rgba(170,110,135,.2);
@@ -1326,6 +1326,8 @@
     <div class="px-5 pb-8 flex flex-col gap-2.5">
      <button id="msgMenuCopy" class="media-btn tap">复制</button>
      <button id="msgMenuQuoteBtn" class="media-btn tap">引用回复</button>
+     <button id="msgMenuVoicePause" class="media-btn tap" style="display:none">暂停</button>
+     <button id="msgMenuVoiceReplay" class="media-btn tap" style="display:none">从头播放</button>
      <button id="msgMenuSaveImg" class="media-btn tap" style="display:none">保存这张图片</button>
      <button id="msgMenuRegenImg" class="media-btn tap" style="display:none">再生成一张</button>
      <button id="msgMenuEdit" class="media-btn tap" style="display:none">编辑这条消息</button>
@@ -1762,6 +1764,14 @@
       <input id="iaKey" class="field" maxlength="200" type="password" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false"></label>
      <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">模型</span>
       <input id="iaModel" class="field" maxlength="80" placeholder="dall-e-3 / gpt-image-1 / flux-..." autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <div class="flex items-center gap-3">
+      <button id="iaFetch" class="api-mini tap flex items-center gap-1.5" style="padding:8px 14px;font-size:12px">
+       <svg class="ic" style="width:14px;height:14px"><use href="#i-refresh" /></svg>
+       拉取模型
+      </button>
+      <span id="iaFetchHint" class="text-[11px] flex-1" style="color:var(--t-ink-2)">尚未拉取</span>
+     </div>
+     <div id="iaModelList" class="model-scroll no-bar flex flex-col gap-1.5"></div>
      <div class="flex flex-col gap-1.5">
       <span class="text-[11px] px-1" style="color:var(--t-ink-2)">常用尺寸</span>
       <div id="iaSizeRow" class="ia-size-row"></div>
@@ -1808,6 +1818,14 @@
       <input id="vaGroup" class="field" maxlength="80" placeholder="MiniMax 控制台里的 GroupId" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
      <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">模型</span>
       <input id="vaModel" class="field" maxlength="60" placeholder="speech-02-hd / speech-02-turbo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <div class="flex items-center gap-3">
+      <button id="vaFetch" class="api-mini tap flex items-center gap-1.5" style="padding:8px 14px;font-size:12px">
+       <svg class="ic" style="width:14px;height:14px"><use href="#i-refresh" /></svg>
+       拉取模型
+      </button>
+      <span id="vaFetchHint" class="text-[11px] flex-1" style="color:var(--t-ink-2)">尚未拉取</span>
+     </div>
+     <div id="vaModelList" class="model-scroll no-bar flex flex-col gap-1.5"></div>
      <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">音色 ID（voice_id）</span>
       <input id="vaVoice" class="field" maxlength="60" placeholder="如 male-qn-qingse / female-shaonv" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
      <div class="flex flex-col gap-1.5">
@@ -2377,7 +2395,7 @@
 
   /* ---------- 状态 ---------- */
   var state = { page: 0, nick: '小柚', unread: true, currentChar: 'c1', chats: {},
-    bilingual: false, bilingualLang: 'en', voiceReply: false,
+    bilingual: false, bilingualLang: 'en', voiceReply: false, voiceReplyLang: 'auto',
     sign: '“做我宇宙里最亮的那颗”', loc: '上海 · 31.23°N, 121.47°E', avatar: '', cardBg: '', chatBg: '', activeMaskId: '', activeWorldId: '' };
 
   /* ---------- 时钟 / 问候 ---------- */
@@ -4806,7 +4824,9 @@
           (unread ? '<div class="msg-dot num' + (unread > 99 ? ' wide' : '') + '">' + (unread > 99 ? '99+' : unread) + '</div>' : '') +
           (pinned ? '<div class="pin-badge"><svg class="ic" style="width:10px;height:10px"><use href="#i-pin"/></svg></div>' : '') +
           (muted ? '<div class="mute-badge"><svg class="ic" style="width:10px;height:10px"><use href="#i-mute"/></svg></div>' : '') +
-          '<div class="avatar">' + charWord(c) + '</div>' +
+          (c.avatar
+            ? '<div class="avatar" style="background-image:url(' + c.avatar + ');background-size:cover;background-position:center;color:transparent;"></div>'
+            : '<div class="avatar">' + charWord(c) + '</div>') +
         '</div>' +
       '</div>';
     });
@@ -5184,6 +5204,54 @@
       btn.style.display = '';
     }
   }
+  /* ---------- 生图 / 语音 模型拉取（通用） ---------- */
+  function _guessModelsEndpoint(baseUrl) {
+    var u = String(baseUrl || '').trim().replace(/\/+$/, '');
+    if (!u) return '';
+    // 若填的是完整端点（如 .../t2a_v2、.../chat/completions），退回到其父路径再拼 /models
+    if (/\/v1\/t2a_v2$/i.test(u)) return u.replace(/\/t2a_v2$/i, '/models');
+    if (/\/chat\/completions$/i.test(u)) return u.replace(/\/chat\/completions$/i, '/models');
+    if (/\/images\/generations$/i.test(u)) return u.replace(/\/images\/generations$/i, '/models');
+    return u + '/models';
+  }
+  function mmFetchModelNames(baseUrl, key, groupId) {
+    return new Promise(function (resolve, reject) {
+      var ep = _guessModelsEndpoint(baseUrl);
+      if (!ep) { reject(new Error('先填接口地址')); return; }
+      if (groupId && ep.indexOf('GroupId=') < 0) ep += (ep.indexOf('?') >= 0 ? '&' : '?') + 'GroupId=' + encodeURIComponent(groupId);
+      var headers = { 'Content-Type': 'application/json' };
+      if (key) headers['Authorization'] = 'Bearer ' + key;
+      fetch(ep, { method: 'GET', headers: headers }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      }).then(function (data) {
+        var arr = (data && (data.data || data.models || data.list)) || [];
+        var names = [];
+        arr.forEach(function (m) {
+          var id = (m && (m.id || m.name || m.model || m.model_id)) || (typeof m === 'string' ? m : '');
+          if (id) names.push(String(id));
+        });
+        if (!names.length) { reject(new Error('没有返回模型列表')); return; }
+        resolve(names);
+      })['catch'](reject);
+    });
+  }
+  function paintModelList(boxId, names, onPick) {
+    var box = document.getElementById(boxId);
+    if (!box) return;
+    if (!names || !names.length) {
+      box.innerHTML = '<div class="text-[11px] px-1 py-1" style="color:var(--t-ink-3)">这个地址没有返回模型列表，可以手动填写模型 ID。</div>';
+      return;
+    }
+    box.innerHTML = names.map(function (n) {
+      return '<button class="model-row tap" data-mm-model="' + esc2(n) + '"><span class="flex-1 truncate">' + esc2(n) + '</span>' +
+        '<svg class="ic" style="width:14px;height:14px;color:var(--t-ink-3)"><use href="#i-check"/></svg></button>';
+    }).join('');
+    box.querySelectorAll('[data-mm-model]').forEach(function (b) {
+      b.addEventListener('click', function () { onPick && onPick(b.getAttribute('data-mm-model')); });
+    });
+  }
+
   /* ---------- 生图接口（OpenAI 兼容） ---------- */
   var IMAGE_API_KEY = 'phone.imageapi';
   var IMAGE_API = { url: 'https://api.openai.com/v1', key: '', model: 'gpt-image-1', size: '1024x1024', faceImg: '', faceCharId: '' };
@@ -5415,6 +5483,7 @@
     });
   }
   var _voiceAudio = null;
+  var voicePlayState = { idx: -1, paused: false };
   function playVoiceDataUrl(url) {
     try {
       if (_voiceAudio) { _voiceAudio.pause(); _voiceAudio = null; }
@@ -5422,6 +5491,43 @@
       _voiceAudio.play();
       return _voiceAudio;
     } catch (e) { return null; }
+  }
+  // 暂停 / 继续 当前播放的语音（按消息下标）
+  function voiceIsPlaying(idx) { return voicePlayState.idx === idx && !voicePlayState.paused; }
+  function voiceIsPaused(idx) { return voicePlayState.idx === idx && voicePlayState.paused; }
+  function voicePause(idx) {
+    if (voicePlayState.idx !== idx || !_voiceAudio) return false;
+    try { _voiceAudio.pause(); } catch (e) {}
+    voicePlayState.paused = true;
+    var list = document.getElementById('chatList');
+    if (list) {
+      var vb = list.querySelector('.chat-row[data-msg-idx="' + idx + '"] .voice-bubble');
+      if (vb) { vb.classList.add('paused'); vb.classList.remove('playing'); }
+    }
+    return true;
+  }
+  function voiceResume(idx) {
+    if (voicePlayState.idx !== idx || !_voiceAudio) return false;
+    try {
+      _voiceAudio.play();
+      voicePlayState.paused = false;
+      var list = document.getElementById('chatList');
+      if (list) {
+        var vb = list.querySelector('.chat-row[data-msg-idx="' + idx + '"] .voice-bubble');
+        if (vb) { vb.classList.add('playing'); vb.classList.remove('paused'); }
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  function voiceStopAll() {
+    if (_voiceAudio) { try { _voiceAudio.pause(); } catch (e) {} _voiceAudio = null; }
+    voicePlayState.idx = -1;
+    voicePlayState.paused = false;
+    var list = document.getElementById('chatList');
+    if (list) {
+      var vbs = list.querySelectorAll('.voice-bubble.playing, .voice-bubble.paused');
+      for (var i = 0; i < vbs.length; i++) vbs[i].classList.remove('playing', 'paused');
+    }
   }
 
   /* ---------- 聊天 API：多套配置、拉取模型、真实对话 ---------- */
@@ -6063,9 +6169,11 @@
       msg._fresh = true;
       // 语音回复：开启后 TA 的话会用 TTS 合成语音发出来
       if (state.voiceReply && voiceApiReady() && reply && !hasPacket) {
+        // 只取一种语言来读：优先按设置的语言，双语文本里挑对应那句
+        var speakText = voiceSpeakText(msg, c);
         msg.kind = 'voice';
-        msg.dur = Math.max(1, Math.min(9, Math.round(String(reply).replace(/\s+/g, '').length / 4))) + '″';
-        voiceApiTTS(reply).then(function (url) {
+        msg.dur = Math.max(1, Math.min(9, Math.round(String(speakText).replace(/\s+/g, '').length / 4))) + '″';
+        voiceApiTTS(speakText).then(function (url) {
           msg.audio = url;
           try { renderChat(); } catch (e) {}
         })['catch'](function () { /* TTS 失败就保持文字 */ });
@@ -6248,6 +6356,41 @@
   function voiceReplyLoad() {
     try { state.voiceReply = localStorage.getItem(VOICE_REPLY_KEY) === '1'; } catch (e) {}
   }
+  /* ---------- 语音回复的语言 ---------- */
+  var VOICE_REPLY_LANG_KEY = 'phone.voiceReply.lang';
+  var VOICE_REPLY_LANGS = { auto: '自动（按角色）', zh: '中文', en: '英语', ja: '日语', ko: '韩语' };
+  function voiceReplyLangLoad() {
+    try {
+      var v = localStorage.getItem(VOICE_REPLY_LANG_KEY);
+      if (v && VOICE_REPLY_LANGS[v]) state.voiceReplyLang = v;
+    } catch (e) {}
+    if (!state.voiceReplyLang) state.voiceReplyLang = 'auto';
+  }
+  function voiceReplyLangSave() {
+    try { localStorage.setItem(VOICE_REPLY_LANG_KEY, state.voiceReplyLang || 'auto'); } catch (e) {}
+  }
+  // 猜角色的母语（名字 / 角色设定 / 备注）
+  function charVoiceLang(c) {
+    var t = ((c && (c.name || '')) + ' ' + (c && (c.role || '')) + ' ' + (c && (c.note || ''))) || '';
+    if (/[\u3040-\u30ff]/.test(t)) return 'ja';        // 日文假名
+    if (/[\uac00-\ud7af]/.test(t)) return 'ko';        // 韩文
+    if (/[\u4e00-\u9fff]/.test(t)) return 'zh';        // 中文
+    if (/[A-Za-z]/.test(t)) return 'en';
+    return 'zh';
+  }
+  // 选出要读的那一句
+  function voiceSpeakText(msg, c) {
+    var lang = state.voiceReplyLang && state.voiceReplyLang !== 'auto' ? state.voiceReplyLang : charVoiceLang(c);
+    var hasForeign = !!(msg && (msg.foreign || msg.en));
+    var hasZh = !!(msg && msg.zh);
+    if (lang === 'zh') {
+      return (hasZh ? msg.zh : (msg.text || ''));
+    }
+    // 其他语言：如果双语里有外语就用外语，否则退回原文
+    if (hasForeign) return (msg.foreign || msg.en);
+    return (msg && msg.text) || (msg && msg.zh) || '';
+  }
+
   window.toggleVoiceReply = function () {
     if (!voiceApiReady()) { toast('先到「接口设置 → 语音接口」配置 MiniMax'); return; }
     state.voiceReply = !state.voiceReply;
@@ -6852,6 +6995,15 @@
         if (saveImgBtn) saveImgBtn.style.display = isImg ? '' : 'none';
         var regenImgBtn = document.getElementById('msgMenuRegenImg');
         if (regenImgBtn) regenImgBtn.style.display = (isImg && imageApiReady()) ? '' : 'none';
+        // 语音消息：暂停/继续 + 从头播放
+        var isVoice = (m.kind === 'voice') && !m.recalled;
+        var vPause = document.getElementById('msgMenuVoicePause');
+        if (vPause) {
+          vPause.style.display = isVoice ? '' : 'none';
+          vPause.textContent = (voicePlayState.idx === idx && voicePlayState.paused) ? '继续播放' : '暂停';
+        }
+        var vReplay = document.getElementById('msgMenuVoiceReplay');
+        if (vReplay) vReplay.style.display = isVoice ? '' : 'none';
         menu.classList.add('open');
       }
     }
@@ -6931,6 +7083,30 @@
       var idx = pressIdx;
       closeMenu();
       if (idx >= 0) respondChatAt(idx);
+    });
+    // 语音消息：暂停 / 继续
+    var vPauseBtn = document.getElementById('msgMenuVoicePause');
+    if (vPauseBtn) vPauseBtn.addEventListener('click', function () {
+      var idx = pressIdx;
+      closeMenu();
+      if (idx < 0) return;
+      if (voiceIsPlaying(idx)) { voicePause(idx); toast('已暂停'); return; }
+      if (voiceIsPaused(idx)) { voiceResume(idx); return; }
+      // 未在播 → 从头播：复用气泡点击
+      var list = document.getElementById('chatList');
+      var vb = list ? list.querySelector('.chat-row[data-msg-idx="' + idx + '"] .voice-bubble') : null;
+      if (vb) vb.click();
+    });
+    // 语音消息：从头播放
+    var vReplayBtn = document.getElementById('msgMenuVoiceReplay');
+    if (vReplayBtn) vReplayBtn.addEventListener('click', function () {
+      var idx = pressIdx;
+      closeMenu();
+      if (idx < 0) return;
+      voiceStopAll();
+      var list = document.getElementById('chatList');
+      var vb = list ? list.querySelector('.chat-row[data-msg-idx="' + idx + '"] .voice-bubble') : null;
+      if (vb) vb.click();
     });
     // 图片消息：保存这张图片
     var saveImgBtn = document.getElementById('msgMenuSaveImg');
@@ -7018,28 +7194,34 @@
           if (!isNaN(rpIdx) && rpIdx >= 0) rpOpenAt(rpIdx);
           return;
         }
-        // 点击语音气泡 → 播放（配置了 MiniMax TTS 就真读出来，否则模拟波形）
+        // 点击语音气泡 → 播放 / 暂停 / 继续
         var vb = e.target.closest && e.target.closest('.voice-bubble');
         if (vb) {
-          if (vb.classList.contains('playing')) return;
-          // 同时只播一条
-          var playing = document.querySelectorAll('.voice-bubble.playing');
-          for (var pi = 0; pi < playing.length; pi++) playing[pi].classList.remove('playing');
-          var durStr = vb.getAttribute('data-voice-dur') || '3″';
-          var durNum = Math.max(1, parseFloat(durStr) || 3);
           var voiceRow = vb.closest('.chat-row');
           var voiceIdx = voiceRow ? parseInt(voiceRow.getAttribute('data-msg-idx'), 10) : -1;
+          // 正在播这条 → 暂停
+          if (voiceIsPlaying(voiceIdx)) {
+            voicePause(voiceIdx);
+            return;
+          }
+          // 暂停中 → 继续
+          if (voiceIsPaused(voiceIdx)) {
+            if (!voiceResume(voiceIdx)) { voiceStopAll(); } else { return; }
+          }
+          // 播放新的一条
+          voiceStopAll();
+          var durStr = vb.getAttribute('data-voice-dur') || '3″';
+          var durNum = Math.max(1, parseFloat(durStr) || 3);
           var vMsgs = charChats(state.currentChar);
           var vMsg = (voiceIdx >= 0 && vMsgs[voiceIdx]) ? vMsgs[voiceIdx] : null;
           if (vMsg && vMsg.audio) {
-            // 已经生成好的语音（TA 的语音回复），直接播放
-            var _vb2 = vb;
-            _vb2.classList.add('playing');
+            voicePlayState.idx = voiceIdx; voicePlayState.paused = false;
+            vb.classList.add('playing');
             var a2 = playVoiceDataUrl(vMsg.audio);
             if (a2) {
-              a2.addEventListener('ended', function () { _vb2.classList.remove('playing'); });
+              a2.addEventListener('ended', function () { if (voicePlayState.idx === voiceIdx) { voicePlayState.idx = -1; voicePlayState.paused = false; } vb.classList.remove('playing'); });
             }
-            setTimeout(function () { _vb2.classList.remove('playing'); }, Math.max(durNum, 8) * 1000);
+            setTimeout(function () { if (voicePlayState.idx === voiceIdx && !voicePlayState.paused) { vb.classList.remove('playing'); voicePlayState.idx = -1; } }, Math.max(durNum, 8) * 1000);
             return;
           }
           if (vMsg && voiceApiReady()) {
@@ -7047,11 +7229,13 @@
             // 用 TTS 真读
             _thisVb.classList.add('playing');
             voiceApiTTS(vMsg.text || '').then(function (url) {
+              vMsg.audio = url;
+              voicePlayState.idx = voiceIdx; voicePlayState.paused = false;
               var a = playVoiceDataUrl(url);
               if (a) {
-                a.addEventListener('ended', function () { _thisVb.classList.remove('playing'); });
+                a.addEventListener('ended', function () { _thisVb.classList.remove('playing'); voicePlayState.idx = -1; voicePlayState.paused = false; });
               }
-              setTimeout(function () { _thisVb.classList.remove('playing'); }, Math.max(durNum, 8) * 1000);
+              setTimeout(function () { if (voicePlayState.idx === voiceIdx && !voicePlayState.paused) { _thisVb.classList.remove('playing'); voicePlayState.idx = -1; } }, Math.max(durNum, 8) * 1000);
             })['catch'](function (e) {
               _thisVb.classList.remove('playing');
               toast('语音接口请求失败：' + ((e && e.message) || '请检查配置'));
@@ -7433,6 +7617,14 @@
       overlay.classList.add('open');
       var scrollBox = overlay.querySelector('#chatSettingsScroll');
 
+      function voiceLangRowHtml() {
+        var cur = state.voiceReplyLang || 'auto';
+        var keys = ['auto', 'zh', 'en', 'ja', 'ko'];
+        return '<div class="bil-lang-row">' + keys.map(function (k) {
+          var on = cur === k;
+          return '<button class="bil-lang-chip tap' + (on ? ' on' : '') + '" data-vr-lang="' + k + '" style="width:auto;padding:0 10px;font-size:11px;">' + esc2((VOICE_REPLY_LANGS[k] || k).replace('（按角色）', '')) + '</button>';
+        }).join('') + '</div>';
+      }
       function langRowHtml() {
         var cur = state.bilingualLang || 'en';
         var keys = ['en', 'ja', 'ko'];
@@ -7467,7 +7659,7 @@
           window.toggleBilingual();
           paintSettings();
         }});
-        B.push({ label: 'TA 用语音回复', sub: state.voiceReply ? '已开启 · 会用 MiniMax TTS 把说的话读出来' : '未开启 · 开启后 TA 的回复变成语音', icon: 'i-mic', toggle: !!state.voiceReply, act: function() {
+        B.push({ label: 'TA 用语音回复', sub: state.voiceReply ? ('已开启 · 语音语言：' + (VOICE_REPLY_LANGS[state.voiceReplyLang || 'auto'] || '自动')) : '未开启 · 开启后 TA 的回复变成语音', icon: 'i-mic', toggle: !!state.voiceReply, vlang: true, act: function() {
           if (!voiceApiReady()) { toast('先到「接口设置 → 语音接口」配置 MiniMax'); return; }
           state.voiceReply = !state.voiceReply;
           voiceReplySave();
@@ -7534,6 +7726,7 @@
             (b.arrow ? '<svg class="ic set-arrow"><use href="#i-chevron-left"/></svg>' : '') +
           '</button>';
           if (b.lang && b.toggle) rows += langRowHtml();
+          if (b.vlang && b.toggle) rows += voiceLangRowHtml();
         });
         scrollBox.innerHTML = '<div class="set-group"><div class="set-group-title">聊天设置</div><div class="set-card">' + rows + '</div></div>';
 
@@ -7541,6 +7734,15 @@
           btn.addEventListener('click', function () {
             var i = parseInt(btn.getAttribute('data-idx'), 10);
             if (B[i]) B[i].act();
+          });
+        });
+        scrollBox.querySelectorAll('[data-vr-lang]').forEach(function (chip) {
+          chip.addEventListener('click', function (e) {
+            e.stopPropagation();
+            state.voiceReplyLang = chip.getAttribute('data-vr-lang') || 'auto';
+            voiceReplyLangSave();
+            paintSettings();
+            toast('语音语言：' + (VOICE_REPLY_LANGS[state.voiceReplyLang] || ''));
           });
         });
         scrollBox.querySelectorAll('[data-bil-lang]').forEach(function (chip) {
@@ -9351,6 +9553,24 @@
         playVoiceDataUrl(url);
       })['catch'](function (e) { toast('试听失败：' + ((e && e.message) || '请求失败')); });
     });
+    bindMaybe('#vaFetch', function () {
+      var url = (document.getElementById('vaUrl').value || '').trim();
+      var key = (document.getElementById('vaKey').value || '').trim();
+      var gid = (document.getElementById('vaGroup').value || '').trim();
+      if (!url) { toast('先填写接口地址'); return; }
+      var hint = document.getElementById('vaFetchHint');
+      if (hint) hint.textContent = '正在拉取…';
+      mmFetchModelNames(url, key, gid).then(function (names) {
+        paintModelList('vaModelList', names, function (nm) {
+          var m = document.getElementById('vaModel'); if (m) m.value = nm;
+          if (hint) hint.textContent = '已选：' + nm;
+        });
+        if (hint) hint.textContent = '拉到 ' + names.length + ' 个模型，点一个填入';
+      })['catch'](function (e) {
+        if (hint) hint.textContent = '拉取失败：' + ((e && e.message) || '请手动填模型 ID');
+        paintModelList('vaModelList', []);
+      });
+    });
     (function () {
       var t = document.getElementById('vaTemp'), tv = document.getElementById('vaTempVal');
       if (t) t.addEventListener('input', function () { if (tv) tv.textContent = t.value; });
@@ -9368,6 +9588,23 @@
         openStickerViewer({ src: url, getAttribute: function () { return url; } });
         toast('生成好了');
       })['catch'](function (e) { toast('生成失败：' + ((e && e.message) || '请求失败')); });
+    });
+    bindMaybe('#iaFetch', function () {
+      var url = (document.getElementById('iaUrl').value || '').trim();
+      var key = (document.getElementById('iaKey').value || '').trim();
+      if (!url) { toast('先填写接口地址'); return; }
+      var hint = document.getElementById('iaFetchHint');
+      if (hint) hint.textContent = '正在拉取…';
+      mmFetchModelNames(url, key).then(function (names) {
+        paintModelList('iaModelList', names, function (nm) {
+          var m = document.getElementById('iaModel'); if (m) m.value = nm;
+          if (hint) hint.textContent = '已选：' + nm;
+        });
+        if (hint) hint.textContent = '拉到 ' + names.length + ' 个模型，点一个填入';
+      })['catch'](function (e) {
+        if (hint) hint.textContent = '拉取失败：' + ((e && e.message) || '请手动填模型 ID');
+        paintModelList('iaModelList', []);
+      });
     });
     (function () {
       var ish = document.getElementById('imageSheet');
@@ -9933,6 +10170,7 @@
   bilingualLoad();
   voiceApiLoad();
   voiceReplyLoad();
+  voiceReplyLangLoad();
   imageApiLoad();
   (function () { var is = document.getElementById('imageApiSummary'); if (is) is.textContent = imageApiSummaryText(); })();
   (function () { var vs = document.getElementById('voiceApiSummary'); if (vs) vs.textContent = voiceApiSummaryText(); })();
