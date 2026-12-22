@@ -119,6 +119,13 @@
   .avatar-wrap { position: relative; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; }
   .avatar { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #FFF, #FFEBF2); display: flex; align-items: center; justify-content: center; color: #D47B95; font-size: 1.2rem; font-weight: bold; font-family:var(--app-song); box-shadow: 0 8px 16px rgba(245, 185, 200, 0.4), inset 0 2px 4px rgba(255,255,255,0.9); border: 3px solid white; transition: all 0.3s ease; }
   .msg-dot { position: absolute; top: 0; right: 0; width: 12px; height: 12px; background: #FF5A79; border: 2px solid white; border-radius: 50%; z-index: 3; box-shadow: 0 0 8px rgba(255, 90, 121, 0.6); animation: pulse-red 2s infinite; }
+  /* 带数字的未读角标：自动拉宽、居中对齐 */
+  .msg-dot.num{ top:-4px; right:-4px; width:auto; min-width:18px; height:18px; padding:0 4px; border-radius:99px; border:2px solid #fff;
+    display:flex; align-items:center; justify-content:center; font-size:10px; line-height:1; font-weight:700; color:#fff; letter-spacing:0; animation:pulse-red 2s infinite; }
+  .msg-dot.num.wide{ font-size:9px; padding:0 3px; }
+  /* 置顶 / 免打扰徽标 */
+  .pin-badge { position: absolute; top: -3px; left: -3px; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg,#FFE3EE,#F7A8C2); border: 1.5px solid #fff; z-index: 4; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(243,150,180,.5); color: #C25C7E; }
+  .mute-badge { position: absolute; bottom: -2px; right: -2px; width: 17px; height: 17px; border-radius: 50%; background: rgba(255,255,255,.92); border: 1.5px solid #EBD3DC; z-index: 4; display: flex; align-items: center; justify-content: center; color: #B79AA5; }
   @keyframes pulse-red { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
   
   .tree-label { margin-top: 8px; padding: 4px 14px; border-radius: 16px; font-size: 0.8rem; color: #5A4A52; font-weight: bold; white-space: nowrap; background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.6) 100%); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.9); box-shadow: 0 4px 15px rgba(245, 185, 200, 0.2); }
@@ -643,6 +650,65 @@
   .model-scroll{ max-height:210px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   .chat-source{ font-size:10px; color:var(--t-ink-3); margin-top:4px; text-align:right; }
   .chat-source[data-kind="api"]{ color:var(--t-accent); }
+  /* ===== 编辑消息提示条 ===== */
+  .chat-edit-bar{ display:none; align-items:center; gap:8px; padding:7px 14px; border-radius:16px; font-size:11.5px;
+    background:rgba(255,255,255,.72); border:1px solid var(--t-glass-border); color:var(--t-ink-2); margin-bottom:8px; }
+  .chat-edit-bar.open{ display:flex; }
+  .chat-edit-dot{ width:6px; height:6px; border-radius:99px; background:var(--t-accent); box-shadow:0 0 6px var(--t-accent); flex:none; }
+  .chat-edit-bar button{ font-size:11.5px; }
+  /* ===== 引用回复：输入框上方的引用条 + 气泡里的引用块 ===== */
+  .chat-quote-bar{ display:none; align-items:center; gap:8px; padding:7px 12px; border-radius:16px; font-size:11.5px;
+    background:rgba(255,255,255,.72); border:1px solid var(--t-glass-border); color:var(--t-ink-2); margin-bottom:8px; }
+  .chat-quote-bar.open{ display:flex; }
+  .chat-quote-mark{ width:3px; height:16px; border-radius:99px; background:var(--t-accent); flex:none; opacity:.7; }
+  .chat-quote-bar button{ flex:none; width:20px; height:20px; display:flex; align-items:center; justify-content:center; color:var(--t-ink-3); }
+  /* 气泡内的引用块 */
+  .bubble-quote{ position:relative; margin:0 0 6px 0; padding:5px 9px; border-radius:9px; font-size:11.5px; line-height:1.5;
+    background:rgba(255,255,255,.55); color:var(--t-ink-2); border-left:2px solid var(--t-accent); opacity:.9; }
+  .bubble-me .bubble-quote{ background:rgba(255,255,255,.4); }
+  .bubble-quote b{ display:block; font-size:10.5px; font-weight:600; color:var(--t-accent); margin-bottom:2px; }
+  .bubble-quote span{ display:block; white-space:pre-wrap; word-break:break-word; }
+  .bubble-quote[data-quote-jump]{ cursor:pointer; transition:background .2s ease; }
+  .bubble-quote[data-quote-jump]:active{ background:rgba(255,255,255,.85); }
+  /* 点引用跳转后，被引用的那条消息闪一下 */
+  @keyframes jumpFlash { 0%,100%{ box-shadow:0 4px 12px rgba(226,147,177,.12); } 25%,75%{ box-shadow:0 0 0 3px var(--t-accent), 0 6px 18px rgba(226,147,177,.35); } }
+  .chat-row.jump-flash .bubble{ animation:jumpFlash 1.2s ease; }
+  /* 未读分隔线 */
+  .chat-new-divider{ display:flex; align-items:center; gap:10px; padding:6px 2px; }
+  .chat-new-divider::before, .chat-new-divider::after{ content:''; flex:1; height:1px; background:linear-gradient(90deg, transparent, var(--t-accent), transparent); opacity:.45; }
+  .chat-new-divider span{ font-size:10.5px; color:var(--t-accent); letter-spacing:.5px; opacity:.85; white-space:nowrap; }
+  .chat-row.new-msg-row .bubble{ box-shadow:0 4px 14px rgba(226,147,177,.22); }
+
+  /* 单条消息时间 */
+  .chat-msg-time{ font-size:9.5px; line-height:1; color:var(--t-ink-3); opacity:.8; margin-top:3px; letter-spacing:.2px; }
+  .chat-row.recalled-row .chat-msg-time{ display:none; }
+
+  /* ===== 已读回执 ===== */
+  .chat-receipt{ font-size:9.5px; line-height:1; color:var(--t-ink-3); margin-top:3px; text-align:right; letter-spacing:.3px; display:flex; align-items:center; gap:3px; justify-content:flex-end; }
+  .chat-receipt[data-read="1"]{ color:var(--t-accent); }
+  .chat-receipt i{ display:inline-block; width:4px; height:4px; border-radius:99px; background:currentColor; opacity:.55; }
+  .chat-receipt[data-read="1"] i{ opacity:1; }
+  /* 撤回提示行 */
+  .chat-recalled-pill{ font-size:10.5px; color:var(--t-ink-3); background:rgba(255,255,255,.45); padding:4px 12px; border-radius:999px; border:1px solid var(--t-glass-border); }
+  /* 消息高亮（搜索跳转） */
+  .chat-row.search-hit .bubble{ box-shadow:0 0 0 1.5px rgba(226,147,177,.55); transition:box-shadow .3s ease; }
+  .chat-row.search-hit.cur .bubble{ box-shadow:0 0 0 2px var(--t-accent), 0 4px 16px rgba(226,147,177,.3); }
+  /* 搜索条 */
+  #chatSearchBar{ display:none; align-items:center; gap:8px; padding:6px 14px 8px; }
+  #chatSearchBar.open{ display:flex; }
+  #chatSearchBar input{ flex:1; height:34px; padding:0 12px; border-radius:999px; font-size:12.5px; outline:none;
+    background:var(--t-glass-a); border:1px solid var(--t-glass-border); color:var(--t-ink); }
+  #chatSearchBar input::placeholder{ color:var(--t-ink-3); }
+  #chatSearchCount{ font-size:11px; color:var(--t-ink-3); flex:none; text-align:right; white-space:nowrap; }
+  #chatSearchPrev, #chatSearchNext{ flex:none; width:32px; height:32px; border-radius:999px; background:var(--t-glass-a); color:var(--t-ink-2); display:flex; align-items:center; justify-content:center; border:1px solid var(--t-glass-border); }
+  #chatSearchPrev:disabled, #chatSearchNext:disabled{ opacity:.35; }
+  #chatSearchClose{ flex:none; width:34px; height:34px; border-radius:999px; background:var(--t-glass-a); color:var(--t-ink-2); display:flex; align-items:center; justify-content:center; }
+  /* 聊天顶栏搜索按钮 */
+  #chatSearchBtn{ flex:none; width:36px; height:36px; border-radius:999px; display:flex; align-items:center; justify-content:center; color:var(--t-ink-2); background:var(--t-glass-a); }
+  #chatSearchBtn:active{ transform:scale(.9); }
+  /* 消息进入/撤回动画 */
+  @keyframes msgPop{ 0%{ opacity:0; transform:translateY(8px) scale(.96); } 100%{ opacity:1; transform:none; } }
+  .chat-row.msg-new .bubble{ animation:msgPop .28s cubic-bezier(.22,.9,.3,1) both; }
 
   /* ===== 微信式消息：会话列表 / 聊天页 / 功能栏 ===== */
   .wx-row{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:12px 14px; border-radius:18px;
@@ -869,6 +935,9 @@
     <symbol id="i-chevron-left" viewBox="0 0 24 24">
      <path d="m15 18-6-6 6-6" />
     </symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24">
+     <path d="m9 18 6-6-6-6" />
+    </symbol>
     <symbol id="i-image" viewBox="0 0 24 24">
      <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
     </symbol>
@@ -919,6 +988,12 @@
     </symbol>
     <symbol id="i-check" viewBox="0 0 24 24">
      <path d="m4.5 12.5 5 5 10-11" />
+    </symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24">
+     <path d="M12 17v5" /><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+    </symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24">
+     <path d="M9 9v5.34a1 1 0 0 0 .27.7l1.72 1.7a.7.7 0 0 0 1.2-.5V8.76a.7.7 0 0 0-1.2-.49L9 10" /><path d="m2 2 20 20" /><path d="M17 14.5V9a5 5 0 0 0-9.2-2.7" /><path d="M7 13V9.5" /><path d="M17 17v1a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-1" />
     </symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24">
      <path d="M21 12a9 9 0 1 1-3.2-6.9" /><path d="M21 4v5h-5" />
@@ -1058,14 +1133,34 @@
      <div id="chatTitle" class="text-[16px] font-bold truncate" style="color:var(--t-ink)"></div>
      <div id="chatSub" class="text-[11px] truncate mt-0.5" style="color:var(--t-ink-2)"></div>
     </div>
+    <button id="chatSearchBtn" class="tap" aria-label="搜索聊天记录">
+     <svg class="ic" style="width:18px;height:18px"><use href="#i-search" /></svg>
+    </button>
     <button id="chatMenu" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a);color:#A9637F" aria-label="聊天选项">
      <svg class="ic" style="width:18px;height:18px">
       <use href="#i-edit" />
      </svg>
     </button>
    </div>
+   <div id="chatSearchBar">
+    <input id="chatSearchInput" type="search" placeholder="搜索这段对话…" autocomplete="off">
+    <span id="chatSearchCount"></span>
+    <button id="chatSearchPrev" class="tap" aria-label="上一条"><svg class="ic" style="width:15px;height:15px"><use href="#i-chevron-left" /></svg></button>
+    <button id="chatSearchNext" class="tap" aria-label="下一条"><svg class="ic" style="width:15px;height:15px"><use href="#i-chevron-right" /></svg></button>
+    <button id="chatSearchClose" class="tap" aria-label="关闭搜索"><svg class="ic" style="width:16px;height:16px"><use href="#i-x" /></svg></button>
+   </div>
    <div id="chatList" class="flex-1 overflow-y-auto no-bar px-4 flex flex-col gap-3"></div>
    <div class="px-4 pt-2 pb-5 chat-bottom-bar">
+    <div id="chatEditBar" class="chat-edit-bar">
+     <span class="chat-edit-dot"></span>
+     <span id="chatEditLabel" class="flex-1 truncate">正在编辑这条消息</span>
+     <button id="chatEditCancel" class="tap" style="color:var(--t-accent)">取消编辑</button>
+    </div>
+    <div id="chatQuoteBar" class="chat-quote-bar">
+     <span class="chat-quote-mark"></span>
+     <span id="chatQuoteText" class="flex-1 truncate"></span>
+     <button id="chatQuoteCancel" class="tap" aria-label="取消引用"><svg class="ic" style="width:14px;height:14px"><use href="#i-x"/></svg></button>
+    </div>
     <div class="glass rounded-3xl px-2.5 py-2 flex items-end gap-2">
      <textarea id="chatInput" class="flex-1 bg-transparent text-[14px] no-bar" rows="1" style="color:var(--t-ink);max-height:92px;resize:none;outline:none;padding:6px 2px" placeholder="输入消息…" autocomplete="off"></textarea>
      <button id="chatPlus" class="plus-btn tap" data-on="0" aria-label="更多功能">
@@ -1130,8 +1225,31 @@
     <div class="px-5 pb-8 flex flex-col gap-2.5">
      <button id="msgMenuCopy" class="media-btn tap">复制</button>
      <button id="msgMenuQuoteBtn" class="media-btn tap">引用回复</button>
+     <button id="msgMenuEdit" class="media-btn tap" style="display:none">编辑这条消息</button>
+     <button id="msgMenuRegen" class="media-btn tap" style="display:none">换个回复</button>
+     <button id="msgMenuRecall" class="media-btn tap" style="display:none">撤回这条消息</button>
+     <button id="msgMenuResend" class="media-btn tap" style="display:none">重新发送</button>
      <button id="msgMenuDel" class="media-btn tap" style="color:#E2557B">删除这条消息</button>
      <button id="msgMenuCancel" class="media-btn tap">取消</button>
+    </div>
+   </div>
+  </div>
+  <!-- 会话菜单（长按树上的头像） -->
+  <div class="sheet-mask" id="convMenu">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-4 pb-3">
+     <span id="convMenuAvatar" class="w-10 h-10 rounded-full flex items-center justify-center font-song text-lg shrink-0" style="background:linear-gradient(135deg,#FFF,#FFEBF2);color:#D47B95;border:2px solid #fff;box-shadow:0 4px 10px rgba(243,150,180,.35)"></span>
+     <div class="flex-1 min-w-0">
+      <div id="convMenuName" class="text-[14px] truncate" style="color:var(--t-ink)"></div>
+      <div id="convMenuSub" class="text-[11px] mt-0.5" style="color:var(--t-ink-2)"></div>
+     </div>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-2.5">
+     <button id="convMenuChat" class="media-btn tap">去和 TA 聊天</button>
+     <button id="convMenuPin" class="media-btn tap">置顶</button>
+     <button id="convMenuMute" class="media-btn tap">免打扰</button>
+     <button id="convMenuDel" class="media-btn tap" style="color:#E2557B">删除角色</button>
+     <button id="convMenuCancel" class="media-btn tap">取消</button>
     </div>
    </div>
   </div>
@@ -3325,6 +3443,61 @@
   };
 
   // ========== 羁绊之树：长按删除功能 ==========
+  /* ---------- 会话菜单：长按树上的头像 ---------- */
+  var convMenuCharId = '';
+  window.openConvMenu = function(id) {
+    var c = charById(id);
+    if (!c) return;
+    convMenuCharId = id;
+    var menu = document.getElementById('convMenu');
+    if (!menu) return;
+    var av = document.getElementById('convMenuAvatar');
+    if (av) av.textContent = charWord(c);
+    var nm = document.getElementById('convMenuName');
+    if (nm) nm.textContent = c.note || c.name || '未知角色';
+    var sub = document.getElementById('convMenuSub');
+    if (sub) sub.textContent = (c.name || '') + ' · ' + (isPinned(id) ? '已置顶' : '未置顶') + (isMuted(id) ? ' · 免打扰' : '');
+    var pinB = document.getElementById('convMenuPin');
+    if (pinB) pinB.textContent = isPinned(id) ? '取消置顶' : '置顶到树顶';
+    var muteB = document.getElementById('convMenuMute');
+    if (muteB) muteB.textContent = isMuted(id) ? '取消免打扰' : '免打扰（不再提醒未读）';
+    menu.classList.add('open');
+  };
+  (function bindConvMenu() {
+    var menu = document.getElementById('convMenu');
+    if (!menu || menu._bound) return;
+    menu._bound = true;
+    function close() {
+      menu.classList.remove('open');
+      // 保证只吞掉「长按松手」的这一次点击，不残留
+      setTimeout(function () { window._convMenuSuppress = false; }, 80);
+    }
+    var chatB = document.getElementById('convMenuChat');
+    var pinB = document.getElementById('convMenuPin');
+    var muteB = document.getElementById('convMenuMute');
+    var delB = document.getElementById('convMenuDel');
+    var cancelB = document.getElementById('convMenuCancel');
+    if (chatB) chatB.addEventListener('click', function () {
+      var id = convMenuCharId; close(); if (id) openChat(id);
+    });
+    if (pinB) pinB.addEventListener('click', function () {
+      var id = convMenuCharId; if (!id) return;
+      var now = togglePinned(id);
+      close(); renderConvs();
+      toast(now ? '已置顶' : '已取消置顶');
+    });
+    if (muteB) muteB.addEventListener('click', function () {
+      var id = convMenuCharId; if (!id) return;
+      var now = toggleMuted(id);
+      close(); renderConvs();
+      toast(now ? '已开启免打扰' : '已取消免打扰');
+    });
+    if (delB) delB.addEventListener('click', function () {
+      var id = convMenuCharId; close(); if (id) window.deleteChar(id);
+    });
+    if (cancelB) cancelB.addEventListener('click', close);
+    menu.addEventListener('click', function (e) { if (e.target === menu) close(); });
+  })();
   window.deleteChar = function(id) {
     var isBuiltin = CHARS.some(function(c) { return c.id === id; });
     if (isBuiltin) {
@@ -3336,7 +3509,11 @@
       try {
         localStorage.setItem(PERSONA_KEY, JSON.stringify(CUSTOM));
       } catch (err) {}
+      // 顺手清掉这个角色的置顶 / 免打扰记录
+      idListSave(PINNED_KEY, idListLoad(PINNED_KEY).filter(function(x) { return x !== id; }));
+      idListSave(MUTED_KEY, idListLoad(MUTED_KEY).filter(function(x) { return x !== id; }));
       renderConvs(); 
+      toast('已删除角色');
     });
   }
   function charById(id) {
@@ -3370,7 +3547,97 @@
     if (m.kind === 'sticker') return '[表情包] ' + (m.text || '');
     return m.text || '';
   }
+  /* ---------- TA 主动发消息 ---------- */
+  var PROACTIVE_KEY_PREFIX = 'phone.proactive.';
+  function isProactive(id) {
+    try { return localStorage.getItem(PROACTIVE_KEY_PREFIX + id) === '1'; } catch (e) { return false; }
+  }
+  function setProactive(id, on) {
+    try { localStorage.setItem(PROACTIVE_KEY_PREFIX + id, on ? '1' : '0'); } catch (e) {}
+  }
+  var PROACTIVE_LINES = [
+    '在忙吗？突然有点想你。',
+    '刚刚看到一样东西，很像你。',
+    '刚才在想你会不会也在想我。',
+    '记得好好吃饭，别让我担心。',
+    '今天过得怎么样，想听你说。',
+    '如果这会儿有空，就回我一句吧。'
+  ];
+  function proactivePickLine(c) {
+    // 50% 从角色自己的 replies 里抽，否则从通用句子池里抽
+    var pool = (c && c.replies && c.replies.length) ? c.replies : [];
+    var usePool = pool.length && Math.random() < 0.5;
+    var arr = usePool ? pool : PROACTIVE_LINES;
+    var line = arr[Math.floor(Math.random() * arr.length)];
+    // 双语开着时拼成 [EN]/[ZH]
+    if (state.bilingual) {
+      return '[EN] I was just thinking about you.\n[ZH] ' + line;
+    }
+    return line;
+  }
+  function pushProactiveMessage(c) {
+    if (!c) return;
+    var msgs = charChats(c.id);
+    var reply = proactivePickLine(c);
+    var msg = { me: false, text: reply, source: 'local', read: false, t: Date.now() };
+    if (state.bilingual) {
+      var parsed = parseBilingualReply(reply);
+      if (parsed) { msg.en = parsed.en; msg.zh = parsed.zh; msg.text = parsed.en; }
+    }
+    // 如果用户此刻正停在这个角色的聊天页 → 直接标记已读并显示
+    if (state.currentChar === c.id && isChatOpen()) {
+      msg.read = true;
+      msg._fresh = true;
+    }
+    msgs.push(msg);
+    if (state.currentChar === c.id && isChatOpen()) renderChat();
+    renderConvs();
+  }
+  function isChatOpen() {
+    var ov = document.getElementById('ov-chat');
+    return !!(ov && ov.classList.contains('open'));
+  }
+  // 手动触发：让这个角色现在主动给我发一条（不做任何定时）
+  function proactiveSendNow(charId) {
+    var c = charById(charId || state.currentChar);
+    if (!c) return false;
+    if (chatBusy) { toast('稍等，TA 正在回复…'); return false; }
+    pushProactiveMessage(c);
+    return true;
+  }
+
+  /* ---------- 会话置顶 / 免打扰 ---------- */
+  var PINNED_KEY = 'phone.pinned';
+  var MUTED_KEY = 'phone.muted';
+  function idListLoad(key) {
+    try {
+      var raw = localStorage.getItem(key);
+      var arr = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(arr)) return arr;
+    } catch (e) {}
+    return [];
+  }
+  function idListSave(key, arr) {
+    try { localStorage.setItem(key, JSON.stringify(arr)); } catch (e) {}
+  }
+  function isPinned(id) { return idListLoad(PINNED_KEY).indexOf(id) >= 0; }
+  function isMuted(id) { return idListLoad(MUTED_KEY).indexOf(id) >= 0; }
+  function togglePinned(id) {
+    var arr = idListLoad(PINNED_KEY);
+    var i = arr.indexOf(id);
+    if (i >= 0) arr.splice(i, 1); else arr.push(id);
+    idListSave(PINNED_KEY, arr);
+    return i < 0;
+  }
+  function toggleMuted(id) {
+    var arr = idListLoad(MUTED_KEY);
+    var i = arr.indexOf(id);
+    if (i >= 0) arr.splice(i, 1); else arr.push(id);
+    idListSave(MUTED_KEY, arr);
+    return i < 0;
+  }
   function charUnread(id) {
+    if (isMuted(id)) return 0;
     var msgs = state.chats[id];
     if (!msgs) return 0;
     var n = 0;
@@ -3499,6 +3766,41 @@
         positions.push({ x: w * side, y: y });
       }
     }
+
+    // ===== 置顶排序：置顶角色换到树冠最高位置，和原本占那个位置的角色的位置互换 =====
+    (function applyPinnedOrder() {
+      if (!list.length) return;
+      var pinnedIdx = [];
+      for (var i = 0; i < list.length; i++) if (isPinned(list[i].id)) pinnedIdx.push(i);
+      if (!pinnedIdx.length) return;
+      var newPos = positions.slice();
+      // 槽位按高度排序（y 越小越高）
+      var order = positions.map(function (p, i) { return i; }).sort(function (a, b) { return positions[a].y - positions[b].y; });
+      // 对每个置顶角色：找当前还没处理过的最高的槽位，交换
+      var consumed = {};
+      for (var k = 0; k < pinnedIdx.length; k++) {
+        var ci = pinnedIdx[k];
+        var topSlot = -1;
+        for (var t = 0; t < order.length; t++) {
+          if (consumed[order[t]]) continue;
+          topSlot = order[t];
+          break;
+        }
+        if (topSlot < 0) break;
+        consumed[topSlot] = true;
+        if (topSlot === ci) continue;   // 本来就在最高的槽位
+        // 找原本占这个槽位的角色
+        var occupant = -1;
+        for (var q = 0; q < list.length; q++) {
+          if (q !== ci && newPos[q] === positions[topSlot]) { occupant = q; break; }
+        }
+        var oldPos = newPos[ci];
+        newPos[ci] = positions[topSlot];
+        if (occupant >= 0) newPos[occupant] = oldPos;
+        // 置换后 occupant 所处位置也可能影响后续，重新按新位置比较即可
+      }
+      positions = newPos;
+    })();
 
     var htmlStr = '';
     var svgStr = '';
@@ -3682,7 +3984,8 @@
     window.handleTreeTouchStart = function(e, id) {
       if (window.treeTouchTimer) clearTimeout(window.treeTouchTimer);
       window.treeTouchTimer = setTimeout(function() {
-        deleteChar(id);
+        window._convMenuSuppress = true;
+        openConvMenu(id);
       }, 600);
     };
     window.handleTreeTouchEnd = function() {
@@ -3696,6 +3999,8 @@
     list.forEach(function (c, index) {
       var pos = positions[index] || { x: w * 0.5, y: h * 0.3 };
       var unread = charUnread(c.id);
+      var pinned = isPinned(c.id);
+      var muted = isMuted(c.id);
       
       // === 完美贴合主干走向的分叉算法 (永远向上生长) ===
       // 计算这个枝桠从主干的哪里长出来：
@@ -3754,13 +4059,15 @@
       // 彻底移除名称标签 (.tree-label)
       // 增加完整的 touch 事件拦截，防止移动端原生拖拽/选中行为
       htmlStr += '<div class="tree-node tap" data-conv="' + c.id + '" ' +
-        'oncontextmenu="deleteChar(\'' + c.id + '\'); return false;" ' +
+        'oncontextmenu="openConvMenu(\'' + c.id + '\'); return false;" ' +
         'ontouchstart="handleTreeTouchStart(event, \'' + c.id + '\')" ' +
         'ontouchend="handleTreeTouchEnd()" ' +
         'ontouchmove="handleTreeTouchMove()" ' +
         'style="left:'+pos.x+'px; top:'+pos.y+'px; pointer-events:auto;">' +
         '<div class="avatar-wrap">' +
-          (unread ? '<div class="msg-dot"></div>' : '') +
+          (unread ? '<div class="msg-dot num' + (unread > 99 ? ' wide' : '') + '">' + (unread > 99 ? '99+' : unread) + '</div>' : '') +
+          (pinned ? '<div class="pin-badge"><svg class="ic" style="width:10px;height:10px"><use href="#i-pin"/></svg></div>' : '') +
+          (muted ? '<div class="mute-badge"><svg class="ic" style="width:10px;height:10px"><use href="#i-mute"/></svg></div>' : '') +
           '<div class="avatar">' + charWord(c) + '</div>' +
         '</div>' +
       '</div>';
@@ -3868,7 +4175,17 @@
     state.currentChar = c.id;
     chatRespondPending = false;
     plusPanelClose();
+    if (typeof chatSearchClose === 'function') chatSearchClose();
+    if (typeof chatEditCancel === 'function') chatEditCancel();
+    if (typeof chatQuoteCancel === 'function') chatQuoteCancel();
     var msgs = charChats(c.id);
+    // 先记下未读消息从第几条开始（用来画「以下是新消息」分隔线）
+    var unreadN = 0;
+    for (var ui = msgs.length - 1; ui >= 0; ui--) {
+      if (msgs[ui].me) break;
+      if (!msgs[ui].read) unreadN++; else break;
+    }
+    state._chatDividerIdx = unreadN > 0 ? (msgs.length - unreadN) : -1;
     msgs.forEach(function (m) { m.read = true; });
     openOverlay('chat');
     renderChat();
@@ -3908,13 +4225,23 @@
     }
     // 双语：同一个气泡里，上面英文，虚线分隔，下面中文翻译
     if (!m.me && state.bilingual && (m.en || m.zh)) {
-      return '<div class="bubble bubble-him bilingual">' +
+      return '<div class="bubble bubble-him bilingual">' + bubbleQuoteHtml(m) +
         '<div class="bil-en">' + esc2(m.en || m.text || '') + '</div>' +
         '<div class="bil-sep"></div>' +
         '<div class="bil-zh">' + esc2(m.zh || '') + '</div>' +
       '</div>';
     }
-    return '<div class="bubble ' + (m.me ? 'bubble-me' : 'bubble-him') + '">' + esc2(m.text) + '</div>';
+    return '<div class="bubble ' + (m.me ? 'bubble-me' : 'bubble-him') + '">' + bubbleQuoteHtml(m) + esc2(m.text) + '</div>';
+  }
+  // 气泡里「引用」的那一条（渲染为个小引用块）
+  function bubbleQuoteHtml(m) {
+    if (!m || !m.quote) return '';
+    var q = m.quote;
+    var jump = (typeof q.idx === 'number' && q.idx >= 0) ? (' data-quote-jump="' + q.idx + '"') : '';
+    return '<div class="bubble-quote' + (jump ? ' tap' : '') + '"' + jump + '>' +
+      (q.name ? '<b>' + esc2(q.name) + '</b>' : '') +
+      '<span>' + esc2(String(q.text || '').slice(0, 120)) + '</span>' +
+    '</div>';
   }
   /* ---------- 状态栏文字自适应：背景深→浅字，背景浅→深字 ---------- */
   function applyStatusbarForChatBg(url) {
@@ -4013,30 +4340,65 @@
       if (d.getFullYear() === y.getFullYear() && d.getMonth() === y.getMonth() && d.getDate() === y.getDate()) return '昨天 ' + hh + ':' + mm;
       return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hh + ':' + mm;
     }
+    // 预计算：每条「我」的消息之后是否已有 TA 的回复（用于已读回执）
+    var _lastHimIdx = -1;
+    for (var _ri = msgs.length - 1; _ri >= 0; _ri--) { if (!msgs[_ri].me) { _lastHimIdx = _ri; break; } }
+    // 打开聊天时记下的「第一条未读」位置（只画一次）
+    var _dividerIdx = (typeof state._chatDividerIdx === 'number') ? state._chatDividerIdx : -1;
     list.innerHTML = msgs.map(function (m, idx) {
       var himAvatar = curChar && curChar.avatar ? curChar.avatar : '';
       var meAvatar = meId.avatar || '';
       var meWord = meId.name ? meId.name.charAt(0) : '我';
       var timeSep = '';
       if (m.t && (idx === 0 || (m.t - _lastT) > 5 * 60 * 1000)) {
-        timeSep = '<div class="chat-time">' + fmtChatTime(m.t) + '</div>';
+        timeSep += '<div class="chat-time">' + fmtChatTime(m.t) + '</div>';
       }
       if (m.t) _lastT = m.t;
-      return timeSep + '<div class="chat-row" data-msg-idx="' + idx + '" style="justify-content:' + (m.me ? 'flex-end' : 'flex-start') + '">' +
+      var isUnreadRow = (_dividerIdx >= 0 && idx >= _dividerIdx);
+      if (_dividerIdx >= 0 && idx === _dividerIdx) {
+        timeSep += '<div class="chat-new-divider"><span>以下为新消息</span></div>';
+      }
+      // 撤回的消息：只留一行提示
+      if (m.recalled && m.me) {
+        return timeSep + '<div class="chat-row recalled-row" data-msg-idx="' + idx + '" style="justify-content:flex-end">' +
+          '<span class="chat-recalled-pill">你撤回了一条消息</span></div>';
+      }
+      // 是否为刚发送/刚收到的消息（用于进场动画）
+      var isNew = !!m._fresh;
+      if (m._fresh) m._fresh = false;
+      // 已读回执：只有「我」的消息，且后面已有 TA 的回复
+      var isRead = (m.me && _lastHimIdx > idx);
+      var receipt = '';
+      if (m.me) {
+        receipt = '<div class="chat-receipt" data-read="' + (isRead ? '1' : '0') + '">' +
+          (isRead ? '已读' : '已送达') +
+          '<svg class="ic" style="width:11px;height:11px"><use href="#i-check"/></svg></div>';
+      }
+      var msgTime = m.t ? '<div class="chat-msg-time">' + fmtChatTime(m.t) + '</div>' : '';
+      return timeSep + '<div class="chat-row' + (isNew ? ' msg-new' : '') + (isUnreadRow ? ' new-msg-row' : '') + '" data-msg-idx="' + idx + '" style="justify-content:' + (m.me ? 'flex-end' : 'flex-start') + '">' +
         (m.me ? '' : '<span class="wx-avatar-lg heart-ava chat-avatar-tap" data-cp-act="profile">' + avatarHtml(himAvatar, charWord(curChar), 'him') + '</span>') +
         '<div class="bubble-col' + (m.me ? ' ms' : '') + '">' + bubbleInner(m) +
         (m.source === 'api' ? '<div class="chat-source" data-kind="api">来自配置的 API</div>' : '') +
+        msgTime +
+        receipt +
         '</div>' +
         (m.me ? '<span class="wx-avatar-lg heart-ava">' + avatarHtml(meAvatar, meWord, 'me') + '</span>' : '') +
         '</div>';
     }).join('');
+    state._chatDividerIdx = -1;
     list.scrollTop = list.scrollHeight;
     syncRespondBtn();
+    if (typeof chatSearch !== 'undefined' && chatSearch.open && chatSearch.query) {
+      applyChatSearch(chatSearch.query, false);
+    }
   }
   function syncRespondBtn() {
     var btn = $('#chatRespond');
     if (!btn) return;
-    btn.setAttribute('data-ready', chatRespondPending ? '1' : '0');
+    var _ms = charChats(state.currentChar);
+    var _lm = _ms[_ms.length - 1];
+    var _ready = chatRespondPending && !!(_lm && _lm.me && !_lm.recalled);
+    btn.setAttribute('data-ready', _ready ? '1' : '0');
     // 如果当前角色的自动回复已开启，则隐藏响应键
     var c = charById(state.currentChar);
     if (c && c.autoReply) {
@@ -4368,7 +4730,7 @@
     });
   }
   function chatHistoryForApi(msgs) {
-    var tail = msgs.slice(-CHAT_MEMORY);
+    var tail = msgs.filter(function (m) { return !m.recalled; }).slice(-CHAT_MEMORY);
     return tail.map(function (m) {
       var text = m.text || '';
       if (m.kind === 'sticker') text = '[发了一个表情包：' + (m.text || '') + ']';
@@ -4387,6 +4749,7 @@
   function pushMyMessage(msg) {
     var msgs = charChats(state.currentChar);
     if (!msg.t) msg.t = Date.now();
+    msg._fresh = true;
     msgs.push(msg);
     chatRespondPending = true;
     renderChat();
@@ -4436,9 +4799,77 @@
       if (chatBusy) return;
       var msgs = charChats(c.id);
       var last = msgs[msgs.length - 1];
-      if (!last || !last.me) return;
+      if (!last || !last.me || last.recalled) return;
       respondChat();
     }, delayMs);
+  }
+  /* ===== 引用回复（可视化） ===== */
+  var chatQuote = null;   // { idx, name, text }
+  function chatQuoteStart(idx) {
+    var msgs = charChats(state.currentChar);
+    var m = msgs[idx];
+    if (!m || m.recalled) return;
+    if (!m.text) { toast('这条没有文字可以引用'); return; }
+    var c = charById(state.currentChar);
+    var meId = meIdentityForChar(state.currentChar);
+    chatQuote = {
+      idx: idx,
+      name: m.me ? (meId.name || '我') : (c ? (c.name || '') : ''),
+      text: String(m.text || '').slice(0, 120)
+    };
+    var bar = document.getElementById('chatQuoteBar');
+    var txt = document.getElementById('chatQuoteText');
+    if (txt) txt.textContent = '引用 ' + (chatQuote.name ? chatQuote.name + '：' : '') + '“' + chatQuote.text.slice(0, 34) + '”';
+    if (bar) bar.classList.add('open');
+    var input = $('#chatInput');
+    if (input) { try { input.focus(); } catch (e) {} }
+  }
+  function chatQuoteCancel() {
+    chatQuote = null;
+    var bar = document.getElementById('chatQuoteBar');
+    if (bar) bar.classList.remove('open');
+  }
+  // 点击引用块 → 滚到被引用的那条消息，并闪一下
+  function jumpToMessage(idx) {
+    var list = document.getElementById('chatList');
+    if (!list) return;
+    var row = list.querySelector('.chat-row[data-msg-idx="' + idx + '"]');
+    if (!row) { toast('找不到那条消息了'); return; }
+    if (row.scrollIntoView) { try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { row.scrollIntoView(); } }
+    row.classList.remove('jump-flash');
+    // 强制重排，让动画能重新播放
+    void row.offsetWidth;
+    row.classList.add('jump-flash');
+    setTimeout(function () { row.classList.remove('jump-flash'); }, 1300);
+  }
+
+  /* ===== 编辑自己发的消息 ===== */
+  var chatEditingIdx = -1;
+  function chatEditStart(idx) {
+    var msgs = charChats(state.currentChar);
+    var m = msgs[idx];
+    if (!m || m.recalled) return;
+    if (m.kind === 'sticker' || m.kind === 'voice') { toast('这条消息不能编辑'); return; }
+    chatEditingIdx = idx;
+    if (typeof chatQuoteCancel === 'function') chatQuoteCancel();
+    var input = $('#chatInput');
+    if (input) {
+      input.value = m.text || '';
+      input.style.height = 'auto';
+      input.style.height = Math.min(92, input.scrollHeight) + 'px';
+      input.focus();
+    }
+    var bar = document.getElementById('chatEditBar');
+    if (bar) bar.classList.add('open');
+    var lab = document.getElementById('chatEditLabel');
+    if (lab) lab.textContent = m.me ? '正在编辑这条消息' : '正在编辑 TA 的回复';
+  }
+  function chatEditCancel() {
+    chatEditingIdx = -1;
+    var bar = document.getElementById('chatEditBar');
+    if (bar) bar.classList.remove('open');
+    var input = $('#chatInput');
+    if (input) { input.value = ''; input.style.height = 'auto'; }
   }
   function sendChat() {
     if (chatBusy) return;
@@ -4446,9 +4877,31 @@
     if (!input) return;
     var text = (input.value || '').trim();
     if (!text) { toast('先写点什么'); return; }
+    // 编辑模式：替换原消息而不是发新消息（自己的消息 / TA 的回复都支持）
+    if (chatEditingIdx >= 0) {
+      var emsgs = charChats(state.currentChar);
+      var target = emsgs[chatEditingIdx];
+      if (target && !target.recalled) {
+        target.text = text;
+        // 编辑后旧的英文/中文译文已经对不上，清掉，避免气泡里出现旧翻译
+        if (target !== null && (target.en || target.zh)) { delete target.en; delete target.zh; }
+        target._fresh = true;
+        chatEditCancel();
+        renderChat();
+        renderConvs();
+        toast('已修改');
+        return;
+      }
+      chatEditCancel();
+    }
     input.value = '';
     plusPanelClose();
-    pushMyMessage({ me: true, text: text });
+    var _out = { me: true, text: text };
+    if (chatQuote) {
+      _out.quote = { name: chatQuote.name || '', text: chatQuote.text || '', idx: chatQuote.idx };
+      chatQuoteCancel();
+    }
+    pushMyMessage(_out);
     var c = charById(state.currentChar);
     if (c && c.autoReply) {
       scheduleAutoReply(c);
@@ -4475,7 +4928,7 @@
     if (chatBusy) return;
     var msgs = charChats(state.currentChar);
     var last = msgs[msgs.length - 1];
-    if (!last || !last.me) { toast('先发送一条消息'); return; }
+    if (!last || !last.me || last.recalled) { toast('先发送一条消息'); return; }
     var c = charById(state.currentChar);
     if (!c) return;
     var btn = $('#chatRespond');
@@ -4497,6 +4950,7 @@
         var parsed = parseBilingualReply(reply);
         if (parsed) { msg.en = parsed.en; msg.zh = parsed.zh; msg.text = parsed.en; }
       }
+      msg._fresh = true;
       msgs.push(msg);
       chatBusy = false;
       chatRespondPending = false;
@@ -4518,6 +4972,66 @@
       return;
     }
     setTimeout(function () { finish(localReply(c, userText), 'local'); }, 700 + Math.random() * 600);
+  }
+
+  /* 原地重新生成：替换指定下标的 TA 回复（后面消息不动） */
+  function respondChatAt(idx) {
+    if (chatBusy) { toast('稍等，TA 正在回复…'); return; }
+    var msgs = charChats(state.currentChar);
+    var m = msgs[idx];
+    if (!m || m.me) return;
+    var c = charById(state.currentChar);
+    if (!c) return;
+    var prev = msgs[idx - 1];
+    if (!prev || !prev.me || prev.recalled) { toast('这条回复前面没有你的消息'); return; }
+    var btn = $('#chatRespond');
+    var sendBtn = $('#chatSend');
+    chatBusy = true;
+    if (btn) btn.setAttribute('data-busy', '1');
+    if (sendBtn) sendBtn.setAttribute('data-busy', '1');
+    // 在目标位置插入一个 typing 气泡
+    var list = $('#chatList');
+    var row = list ? list.querySelector('.chat-row[data-msg-idx="' + idx + '"]') : null;
+    var typing = document.createElement('div');
+    typing.className = 'chat-row';
+    typing.innerHTML = '<span class="wx-avatar-lg">' + charWord(c) + '</span>' +
+      '<div class="bubble bubble-him typing"><i></i><i></i><i></i></div>';
+    if (row && row.parentNode) {
+      row.parentNode.insertBefore(typing, row);
+      row.style.display = 'none';
+    } else if (list) {
+      list.appendChild(typing);
+    }
+    if (list) list.scrollTop = list.scrollHeight;
+    var done = function (reply, kind) {
+      if (typing && typing.parentNode) typing.parentNode.removeChild(typing);
+      var nm = { me: false, text: reply, source: kind, read: true, t: Date.now() };
+      if (state.bilingual) {
+        var parsed = parseBilingualReply(reply);
+        if (parsed) { nm.en = parsed.en; nm.zh = parsed.zh; nm.text = parsed.en; }
+      }
+      nm._fresh = true;
+      var cur = charChats(state.currentChar);
+      cur[idx] = nm;
+      chatBusy = false;
+      if (btn) btn.removeAttribute('data-busy');
+      if (sendBtn) sendBtn.removeAttribute('data-busy');
+      renderChat();
+      renderConvs();
+      toast('已重新生成');
+    };
+    var cfg = apiActive();
+    var userText = prev.text || '';
+    if (cfg && cfg.url) {
+      apiChat(cfg, c, chatHistoryForApi(msgs.slice(0, idx)))
+        .then(function (reply) { done(reply, 'api'); })
+        ['catch'](function (err) {
+          done(localReply(c, userText), 'local');
+          toast('API 未响应（' + ((err && err.message) || '请求失败') + '），已用本地回应');
+        });
+      return;
+    }
+    setTimeout(function () { done(localReply(c, userText), 'local'); }, 500 + Math.random() * 500);
   }
 
   /* ---------- + 功能栏：语音与表情包 ---------- */
@@ -4947,7 +5461,35 @@
       var menu = document.getElementById('msgMenu');
       if (menu) {
         var q = document.getElementById('msgMenuQuote');
-        if (q) q.textContent = '“' + String(m.text || '').slice(0, 40) + '”';
+        if (q) {
+          var _tStr = '';
+          if (m.t) {
+            var _d = new Date(m.t), _now = new Date();
+            var _hh = (_d.getHours() < 10 ? '0' : '') + _d.getHours();
+            var _mm = (_d.getMinutes() < 10 ? '0' : '') + _d.getMinutes();
+            var _same = _d.getFullYear() === _now.getFullYear() && _d.getMonth() === _now.getMonth() && _d.getDate() === _now.getDate();
+            _tStr = (_same ? '' : (_d.getMonth() + 1) + '月' + _d.getDate() + '日 ') + _hh + ':' + _mm + ' · ';
+          }
+          q.textContent = _tStr + '“' + String(m.text || '').slice(0, 40) + '”';
+        }
+        // 只有自己发出的还能聊天支持的消息才允许撤回/重发
+        var mine = !!m.me;
+        var canResend = mine && !m.recalled && (m.kind === 'sticker' || m.kind === 'voice' || (m.text && String(m.text).trim().length > 0));
+        var recallBtn = document.getElementById('msgMenuRecall');
+        if (recallBtn) recallBtn.style.display = (mine && !m.recalled) ? '' : 'none';
+        var resendBtn = document.getElementById('msgMenuResend');
+        if (resendBtn) resendBtn.style.display = canResend ? '' : 'none';
+        // 编辑：文字消息（自己的消息 / TA 的回复都能改原文）
+        var editBtn = document.getElementById('msgMenuEdit');
+        var canEdit = !m.recalled && m.text && m.kind !== 'sticker' && m.kind !== 'voice';
+        if (editBtn) {
+          editBtn.textContent = mine ? '编辑这条消息' : '编辑这条回复';
+          editBtn.style.display = canEdit ? '' : 'none';
+        }
+        // 重新回复：任意一条 TA 的回复（会从这条起截断，重新生成）
+        var regenBtn = document.getElementById('msgMenuRegen');
+        var canRegen = !mine && !m.recalled;
+        if (regenBtn) regenBtn.style.display = canRegen ? '' : 'none';
         menu.classList.add('open');
       }
     }
@@ -4999,13 +5541,9 @@
       closeMenu();
     });
     if (quoteBtn) quoteBtn.addEventListener('click', function () {
-      var m = curMsg(); if (!m) return;
-      var input = document.getElementById('chatInput');
-      if (input) {
-        input.value = '「' + String(m.text || '').slice(0, 30) + '」' + (input.value || '');
-        input.focus();
-      }
+      var idx = pressIdx;
       closeMenu();
+      if (idx >= 0) chatQuoteStart(idx);
     });
     if (delBtn) delBtn.addEventListener('click', function () {
       var msgs = charChats(state.currentChar);
@@ -5018,6 +5556,48 @@
       closeMenu();
     });
     if (cancelBtn) cancelBtn.addEventListener('click', closeMenu);
+    // 编辑：把自己发的文字消息放进输入框改
+    var editBtn = document.getElementById('msgMenuEdit');
+    if (editBtn) editBtn.addEventListener('click', function () {
+      var idx = pressIdx;
+      closeMenu();
+      if (idx >= 0) chatEditStart(idx);
+    });
+    // 重新回复：只替换这一条 TA 回复，后面的对话保持不动
+    var regenBtn = document.getElementById('msgMenuRegen');
+    if (regenBtn) regenBtn.addEventListener('click', function () {
+      var idx = pressIdx;
+      closeMenu();
+      if (idx >= 0) respondChatAt(idx);
+    });
+    // 撤回：把消息标记为已撤回（保留占位，让 TA 的上下文也一致）
+    var recallBtn = document.getElementById('msgMenuRecall');
+    if (recallBtn) recallBtn.addEventListener('click', function () {
+      var msgs = charChats(state.currentChar);
+      var idx = pressIdx;
+      if (idx >= 0 && idx < msgs.length && msgs[idx].me) {
+        msgs[idx].recalled = true;
+        var _last = msgs[msgs.length - 1];
+        chatRespondPending = !!(_last && _last.me && !_last.recalled);
+        renderChat();
+        renderConvs();
+        toast('已撤回');
+      }
+      closeMenu();
+    });
+    // 重新发送：以原内容再发一遍（撤回的旧消息保持撤回）
+    var resendBtn = document.getElementById('msgMenuResend');
+    if (resendBtn) resendBtn.addEventListener('click', function () {
+      var m = curMsg();
+      if (!m || !m.me) { closeMenu(); return; }
+      var copy = {};
+      for (var k in m) { if (Object.prototype.hasOwnProperty.call(m, k)) copy[k] = m[k]; }
+      delete copy.recalled; delete copy.read; delete copy.t; delete copy._seen;
+      closeMenu();
+      pushMyMessage(copy);
+      var c = charById(state.currentChar);
+      if (c && c.autoReply) scheduleAutoReply(c);
+    });
     if (menuEl) menuEl.addEventListener('click', function (e) { if (e.target === menuEl) closeMenu(); });
   })();
 
@@ -5045,6 +5625,13 @@
       list._cpBound = true;
       var lastTap = 0;
       list.addEventListener('click', function (e) {
+        // 点击气泡里的「引用块」→ 跳回被引用的那条消息
+        var qj = e.target.closest && e.target.closest('[data-quote-jump]');
+        if (qj) {
+          var qi = parseInt(qj.getAttribute('data-quote-jump'), 10);
+          if (!isNaN(qi)) jumpToMessage(qi);
+          return;
+        }
         var av = e.target.closest && e.target.closest('.chat-avatar-tap');
         if (!av) return;
         var _menu = document.getElementById('msgMenu');
@@ -5129,6 +5716,113 @@
     mask.classList.add('open');
   }
 
+
+  /* ===== 聊天搜索 ===== */
+  var chatSearch = { open: false, query: '', hits: [], cur: -1 };
+  function chatSearchOpen() {
+    chatSearch.open = true;
+    var bar = document.getElementById('chatSearchBar');
+    if (bar) bar.classList.add('open');
+    var inp = document.getElementById('chatSearchInput');
+    if (inp) { inp.value = chatSearch.query || ''; setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60); }
+    applyChatSearch(chatSearch.query, true);
+    if (typeof chatSearchSyncCount === 'function') chatSearchSyncCount();
+  }
+  function chatSearchClose() {
+    chatSearch.open = false;
+    chatSearch.query = '';
+    chatSearch.hits = []; chatSearch.cur = -1;
+    var bar = document.getElementById('chatSearchBar');
+    if (bar) bar.classList.remove('open');
+    var inp = document.getElementById('chatSearchInput');
+    if (inp) inp.value = '';
+    chatSearchSyncCount();
+    var rows = document.querySelectorAll('#chatList .chat-row.search-hit, #chatList .chat-row.cur');
+    for (var i = 0; i < rows.length; i++) rows[i].classList.remove('search-hit', 'cur');
+  }
+  function applyChatSearch(q, scrollFirst) {
+    var list = document.getElementById('chatList');
+    if (!list) return;
+    var rows = list.querySelectorAll('.chat-row');
+    for (var i = 0; i < rows.length; i++) rows[i].classList.remove('search-hit', 'cur');
+    var query = String(q || '').trim().toLowerCase();
+    chatSearch.query = q || '';
+    if (!query) { chatSearch.hits = []; chatSearch.cur = -1; chatSearchSyncCount(); return; }
+    var msgs = charChats(state.currentChar);
+    var hits = [];
+    for (var j = 0; j < msgs.length; j++) {
+      var m = msgs[j];
+      if (m.recalled) continue;
+      var txt = String((m.zh || '') + ' ' + (m.en || '') + ' ' + (m.text || '')).toLowerCase();
+      if (txt.indexOf(query) >= 0) {
+        hits.push(j);
+        var row = list.querySelector('.chat-row[data-msg-idx="' + j + '"]');
+        if (row) row.classList.add('search-hit');
+      }
+    }
+    chatSearch.hits = hits;
+    chatSearch.cur = hits.length ? 0 : -1;
+    chatSearchSyncCount();
+    if (scrollFirst && hits.length) chatSearchScrollTo(0);
+  }
+  function chatSearchSyncCount() {
+    var cnt = document.getElementById('chatSearchCount');
+    var prev = document.getElementById('chatSearchPrev');
+    var next = document.getElementById('chatSearchNext');
+    var n = chatSearch.hits.length;
+    if (cnt) {
+      if (!chatSearch.query || !String(chatSearch.query).trim()) cnt.textContent = '';
+      else if (!n) cnt.textContent = '无结果';
+      else cnt.textContent = (chatSearch.cur + 1) + '/' + n;
+    }
+    if (prev) prev.disabled = !n;
+    if (next) next.disabled = !n;
+  }
+  function chatSearchStep(dir) {
+    var n = chatSearch.hits.length;
+    if (!n) return;
+    var k = (chatSearch.cur + dir + n) % n;
+    chatSearchScrollTo(k);
+    chatSearchSyncCount();
+  }
+  function chatSearchScrollTo(k) {
+    if (!chatSearch.hits.length) return;
+    var list = document.getElementById('chatList');
+    if (!list) return;
+    var olds = list.querySelectorAll('.chat-row.cur');
+    for (var q = 0; q < olds.length; q++) olds[q].classList.remove('cur');
+    var idx = chatSearch.hits[k];
+    var row = list.querySelector('.chat-row[data-msg-idx="' + idx + '"]');
+    if (row) {
+      row.classList.add('cur');
+      if (row.scrollIntoView) { try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { row.scrollIntoView(); } }
+    }
+    chatSearch.cur = k;
+  }
+  (function bindChatSearch() {
+    var btn = document.getElementById('chatSearchBtn');
+    var bar = document.getElementById('chatSearchBar');
+    var inp = document.getElementById('chatSearchInput');
+    var closeB = document.getElementById('chatSearchClose');
+    if (btn) btn.addEventListener('click', function () {
+      if (chatSearch.open) chatSearchClose(); else chatSearchOpen();
+    });
+    if (inp) {
+      inp.addEventListener('input', function () { applyChatSearch(inp.value, true); });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          chatSearchStep(1);
+        } else if (e.key === 'Escape') { chatSearchClose(); }
+      });
+    }
+    if (closeB) closeB.addEventListener('click', chatSearchClose);
+    var prevB = document.getElementById('chatSearchPrev');
+    var nextB = document.getElementById('chatSearchNext');
+    if (prevB) prevB.addEventListener('click', function () { chatSearchStep(-1); });
+    if (nextB) nextB.addEventListener('click', function () { chatSearchStep(1); });
+  })();
+
   function bindChatUi() {
     bindMaybe('#chatSend', sendChat);
     bindMaybe('#chatRespond', respondChat);
@@ -5181,8 +5875,13 @@
         input.style.height = Math.min(92, input.scrollHeight) + 'px';
       });
     }
+    bindMaybe('#chatEditCancel', chatEditCancel);
+    bindMaybe('#chatQuoteCancel', chatQuoteCancel);
     bindMaybe('#chatBack', function () {
       plusPanelClose();
+      if (typeof chatSearchClose === 'function') chatSearchClose();
+      if (typeof chatEditCancel === 'function') chatEditCancel();
+      if (typeof chatQuoteCancel === 'function') chatQuoteCancel();
       var ov = $('#ov-chat');
       if (ov) closeOverlay(ov);
       renderConvs();
@@ -5225,6 +5924,14 @@
         }});
       }
       
+      // 手动让 TA 主动发一句
+      buttons.push({ label: '让 TA 主动发一句', sub: '点一下，TA 现在就给你发一条消息', action: function() {
+        overlay.classList.remove('open');
+        if (typeof proactiveSendNow === 'function' && proactiveSendNow(c.id)) {
+          toast('TA 发来一条消息');
+        }
+      }});
+
       // 更换角色头像
       buttons.push({ label: '更换角色头像', sub: c.avatar ? '点击更换' : '还没有设置头像', action: function() {
         overlay.classList.remove('open');
@@ -5257,19 +5964,35 @@
         }});
       }
       
-      content.innerHTML = buttons.map(function(b, i) {
-        return '<button class="chat-settings-item tap" data-idx="' + i + '" ' +
-          'style="text-align:left;padding:14px 16px;background:rgba(255,255,255,0.65);border-radius:16px;border:1px solid rgba(255,255,255,0.9);display:flex;flex-direction:column;gap:3px;cursor:pointer;width:100%;">' +
-          '<span style="font-size:14px;font-weight:bold;color:var(--t-ink);">' + b.label + '</span>' +
-          '<span style="font-size:11px;color:var(--t-ink-2);">' + b.sub + '</span>' +
-        '</button>';
-      }).join('');
-      content.querySelectorAll('[data-idx]').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-          var i = parseInt(this.getAttribute('data-idx'), 10);
-          buttons[i].action();
+      function paintSettings() {
+        content.innerHTML = buttons.map(function(b, i) {
+          if (b.isToggle) {
+            var on = !!b.state;
+            return '<button class="chat-settings-item tap" data-idx="' + i + '" ' +
+              'style="text-align:left;padding:14px 16px;background:rgba(255,255,255,0.65);border-radius:16px;border:1px solid rgba(255,255,255,0.9);display:flex;align-items:center;gap:12px;cursor:pointer;width:100%;">' +
+              '<span style="flex:1;display:flex;flex-direction:column;gap:3px;">' +
+                '<span style="font-size:14px;font-weight:bold;color:var(--t-ink);">' + b.label + '</span>' +
+                '<span style="font-size:11px;color:var(--t-ink-2);">' + b.sub + '</span>' +
+              '</span>' +
+              '<span style="flex:none;width:44px;height:26px;border-radius:99px;position:relative;transition:background .25s;background:' + (on ? 'var(--t-accent)' : 'rgba(180,150,165,.28)') + ';">' +
+                '<span style="position:absolute;top:3px;left:' + (on ? '21px' : '3px') + ';width:20px;height:20px;border-radius:99px;background:#fff;box-shadow:0 1px 4px rgba(150,90,120,.3);transition:left .25s;"></span>' +
+              '</span>' +
+            '</button>';
+          }
+          return '<button class="chat-settings-item tap" data-idx="' + i + '" ' +
+            'style="text-align:left;padding:14px 16px;background:rgba(255,255,255,0.65);border-radius:16px;border:1px solid rgba(255,255,255,0.9);display:flex;flex-direction:column;gap:3px;cursor:pointer;width:100%;">' +
+            '<span style="font-size:14px;font-weight:bold;color:var(--t-ink);">' + b.label + '</span>' +
+            '<span style="font-size:11px;color:var(--t-ink-2);">' + b.sub + '</span>' +
+          '</button>';
+        }).join('');
+        content.querySelectorAll('[data-idx]').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            var i = parseInt(this.getAttribute('data-idx'), 10);
+            buttons[i].action(paintSettings, i);
+          });
         });
-      });
+      }
+      paintSettings();
       return;
       // 旧逻辑永不执行：
       if (c.builtin) { toast('内置角色暂不可编辑'); return; }
@@ -5293,6 +6016,10 @@
     if (cl) cl.addEventListener('click', function (e) {
       var row = e.target.closest('[data-conv]');
       if (!row) return;
+      // 长按弹出的会话菜单刚打开 / 正处于打开状态时，别误触发进入聊天
+      if (window._convMenuSuppress) { window._convMenuSuppress = false; return; }
+      var cm = document.getElementById('convMenu');
+      if (cm && cm.classList.contains('open')) return;
       openChat(row.getAttribute('data-conv'));
     });
   }
