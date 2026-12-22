@@ -4,6 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>虚拟伴侣 · 桌面</title>
+  <meta name="theme-color" content="#F6CCDC">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="小手机">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
   /* ===== 字体库：默认字体（内置于 /fonts/，相对路径加载） ===== */
@@ -1318,6 +1326,8 @@
     <div class="px-5 pb-8 flex flex-col gap-2.5">
      <button id="msgMenuCopy" class="media-btn tap">复制</button>
      <button id="msgMenuQuoteBtn" class="media-btn tap">引用回复</button>
+     <button id="msgMenuSaveImg" class="media-btn tap" style="display:none">保存这张图片</button>
+     <button id="msgMenuRegenImg" class="media-btn tap" style="display:none">再生成一张</button>
      <button id="msgMenuEdit" class="media-btn tap" style="display:none">编辑这条消息</button>
      <button id="msgMenuRegen" class="media-btn tap" style="display:none">换个回复</button>
      <button id="msgMenuRecall" class="media-btn tap" style="display:none">撤回这条消息</button>
@@ -1563,6 +1573,12 @@
        <svg class="ic set-arrow"><use href="#i-chevron-left" /></svg>
        <input id="backupImportFile" type="file" accept=".json,application/json" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
       </label>
+      <div class="set-divider"></div>
+      <button id="setClearAll" class="set-row tap">
+       <svg class="ic set-ic" style="color:#E2557B"><use href="#i-trash" /></svg>
+       <span class="set-row-title flex-1" style="color:#E2557B">清除全部数据</span>
+       <span class="set-row-val">本机所有记录</span>
+      </button>
       <div class="set-foot-note">备份内容：所有角色 / 面具 / 人设卡 / 世界书 / 聊天记录 / 头像壁纸 / 主题字体设置。恢复会覆盖当前数据并刷新。</div>
      </div>
     </div>
@@ -1995,14 +2011,14 @@
   </div>
   <div id="mediaToast" class="toast"></div>
   <!-- ================= 覆盖层：世界书 ================= -->
-  <!-- ================= 覆盖层：线下模式（世界书） ================= -->
+  <!-- ================= 覆盖层：邂逅 ================= -->
   <div class="overlay" id="ov-worldbook">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
     <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px] font-bold" style="color:var(--t-ink)">线下模式</div>
+     <div class="text-[15px] font-bold" style="color:var(--t-ink)">邂逅</div>
      <div class="text-[11px]" style="color:var(--t-ink-2)">走出屏幕，和 TA 在某个时间地点相遇</div>
     </div>
     <button id="wbAdd" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a);color:#A9637F">
@@ -2010,6 +2026,54 @@
     </button>
    </div>
    <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3 mt-2" id="worldbookList"></div>
+  </div>
+  <!-- ================= 覆盖层：世界书 ================= -->
+  <div class="overlay" id="ov-lore">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
+     <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
+    </button>
+    <div class="flex-1">
+     <div class="text-[15px] font-bold" style="color:var(--t-ink)">世界书</div>
+     <div class="text-[11px]" style="color:var(--t-ink-2)">世界观 · 角色关系 · 指令 · 格式</div>
+    </div>
+    <button id="loreAdd" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a);color:#A9637F">
+     <svg class="ic" style="width:18px;height:18px"><use href="#i-plus" /></svg>
+    </button>
+   </div>
+   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3 mt-2" id="loreList"></div>
+  </div>
+  <!-- 世界书条目编辑弹窗 -->
+  <div class="sheet-mask" id="loreSheet">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+     <div class="flex-1">
+      <div id="loreSheetTitle" class="text-[15px]" style="color:var(--t-ink)">新建世界书条目</div>
+      <div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">会随对话一起讲给 TA 听</div>
+     </div>
+     <button id="loreSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
+      <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
+     </button>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-3.5">
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">标题</span>
+      <input id="loreTitle" class="field" maxlength="24" placeholder="例如：星见市 · 永不落幕的夏" autocomplete="off"></label>
+     <div class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">类型</span>
+      <div id="loreTypeRow" class="flex flex-wrap gap-2"></div>
+     </div>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">内容</span>
+      <textarea id="loreText" class="field" rows="6" style="width:100%;resize:vertical;line-height:1.7" placeholder="写下世界观设定、角色的独家记忆、给 AI 的指令或格式要求…"></textarea></label>
+     <div class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">仅用于这些角色（不选 = 所有角色）</span>
+      <div id="loreCharList" class="flex flex-wrap gap-2"></div>
+     </div>
+     <div class="flex gap-3 pt-1">
+      <button id="loreCancel" class="media-btn tap">取消</button>
+      <button id="loreSave" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">保存</button>
+     </div>
+    </div>
+   </div>
   </div>
   <!-- 线下世界编辑弹窗 -->
   <div class="sheet-mask" id="wbSheet">
@@ -2313,7 +2377,7 @@
 
   /* ---------- 状态 ---------- */
   var state = { page: 0, nick: '小柚', unread: true, currentChar: 'c1', chats: {},
-    bilingual: false, bilingualLang: 'en',
+    bilingual: false, bilingualLang: 'en', voiceReply: false,
     sign: '“做我宇宙里最亮的那颗”', loc: '上海 · 31.23°N, 121.47°E', avatar: '', cardBg: '', chatBg: '', activeMaskId: '', activeWorldId: '' };
 
   /* ---------- 时钟 / 问候 ---------- */
@@ -2561,6 +2625,7 @@
     if (id === 'call') startCallTimer();
     if (id === 'persona-card') renderPersonaCardOverlay();
     if (id === 'worldbook') renderWorldbookPage();
+    if (id === 'lore') { if (typeof loreLoad === 'function' && !LORE.length) loreLoad(); renderLorePage(); }
     if (id === 'widgets') renderWidgetsPage();
     if (id === 'applib') renderAppLib();
     if (id === 'theme') renderThemePage();
@@ -3113,8 +3178,147 @@
     }
   };
 
-  // ========== 线下模式页面渲染 ==========
+  // ========== 邂逅页面渲染 ==========
   var wbEditingId = '';
+  /* ---------- 世界书（世界观 / 角色关系 / 指令 / 格式） ---------- */
+  var LORE_KEY = 'phone.lore';
+  var LORE = [];   // [{ id, title, type, text, chars: [] }]
+  var LORE_TYPES = {
+    world:     { name: '世界观',   color: '#8C7BB8' },
+    relation:  { name: '角色关系', color: '#D07C9B' },
+    directive: { name: '指令 · 破限', color: '#C2804F' },
+    format:    { name: '格式 · 小剧场', color: '#5E8FA6' }
+  };
+  function loreLoad() {
+    try {
+      var raw = localStorage.getItem(LORE_KEY);
+      var arr = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(arr)) LORE = arr.filter(function (x) { return x && x.id; }).map(function (x) {
+        return { id: x.id, title: x.title || '', type: x.type || 'world', text: x.text || '', chars: x.chars || [] };
+      });
+    } catch (e) { LORE = []; }
+  }
+  function lorePersist() {
+    try { localStorage.setItem(LORE_KEY, JSON.stringify(LORE)); } catch (e) { toast('世界书存不下了'); }
+  }
+  function loreById(id) {
+    for (var i = 0; i < LORE.length; i++) if (LORE[i].id === id) return LORE[i];
+    return null;
+  }
+  window.renderLorePage = function () {
+    var box = document.getElementById('loreList');
+    if (!box) return;
+    if (!LORE.length) {
+      box.innerHTML = '<div class="glass rounded-3xl p-7 flex flex-col items-center gap-3">' +
+        '<svg class="ic ic-lg" style="color:var(--t-accent)"><use href="#i-book"/></svg>' +
+        '<div class="text-[13px]" style="color:var(--t-ink)">还没有世界书条目</div>' +
+        '<div class="text-[11px] text-center leading-6" style="color:var(--t-ink-2)">写一点世界观、角色的独家记忆与约定，<br>或给 AI 的指令 / 格式规则。它们会让 TA 的世界更真实。</div>' +
+        '</div>';
+      return;
+    }
+    box.innerHTML = LORE.map(function (le) {
+      var ty = LORE_TYPES[le.type] || LORE_TYPES.world;
+      var names = (le.chars || []).map(function (cid) { var c = charById(cid); return c ? c.name : '(已删)'; }).join('、');
+      return '<div class="glass rounded-2xl p-5 flex flex-col gap-2" data-lore-card="' + le.id + '">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-2 min-w-0">' +
+            '<span style="font-size:10px;padding:2px 8px;border-radius:999px;color:#fff;background:' + ty.color + ';flex:none;">' + esc2(ty.name) + '</span>' +
+            '<span class="text-[15px] font-bold truncate" style="color:var(--t-ink)">' + esc2(le.title || '未命名条目') + '</span>' +
+          '</div>' +
+          '<div class="flex gap-1 flex-none">' +
+            '<button class="tap" data-lore-edit="' + le.id + '" style="padding:5px 10px;font-size:11px;color:var(--t-accent);border:1px solid rgba(226,147,177,.4);border-radius:12px;background:var(--t-glass-b);">编辑</button>' +
+            '<button class="tap" data-lore-del="' + le.id + '" style="padding:5px 10px;font-size:11px;color:#B36D82;border:1px solid rgba(226,147,177,.4);border-radius:12px;background:var(--t-glass-b);">删除</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="text-[13px] leading-relaxed" style="color:#8F7A85;white-space:pre-wrap;">' + esc2((le.text || '').slice(0, 300)) + ((le.text || '').length > 300 ? '…' : '') + '</div>' +
+        (names ? '<div class="text-[10px]" style="color:var(--t-ink-3);">仅用于：' + esc2(names) + '</div>' : '<div class="text-[10px]" style="color:var(--t-ink-3);">适用于所有角色</div>') +
+      '</div>';
+    }).join('');
+
+    box.querySelectorAll('[data-lore-edit]').forEach(function (b) {
+      b.addEventListener('click', function () { var le = loreById(b.getAttribute('data-lore-edit')); if (le) loreSheetOpen(le); });
+    });
+    box.querySelectorAll('[data-lore-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-lore-del');
+        window.showCustomConfirm('删除世界书条目', '确定要删除《' + ((loreById(id) || {}).title || '') + '》吗？', function () {
+          LORE = LORE.filter(function (x) { return x.id !== id; });
+          lorePersist();
+          renderLorePage();
+          toast('已删除');
+        });
+      });
+    });
+  };
+
+  /* ---------- 世界书条目编辑 sheet ---------- */
+  var loreEditingId = '';
+  var lorePickedType = 'world';
+  var lorePickedChars = {};
+  var loreSheetEl = document.getElementById('loreSheet');
+  function lorePaintTypeRow() {
+    var row = document.getElementById('loreTypeRow');
+    if (!row) return;
+    row.innerHTML = Object.keys(LORE_TYPES).map(function (k) {
+      var t = LORE_TYPES[k];
+      var on = lorePickedType === k;
+      return '<button type="button" class="tap" data-lore-type="' + k + '" style="padding:6px 12px;border-radius:999px;font-size:11.5px;' +
+        (on ? 'background:' + t.color + ';color:#fff;border:1px solid ' + t.color + ';' : 'background:rgba(255,255,255,.6);color:var(--t-ink-2);border:1px solid var(--t-glass-border);') + '">' + esc2(t.name) + '</button>';
+    }).join('');
+    row.querySelectorAll('[data-lore-type]').forEach(function (b) {
+      b.addEventListener('click', function () { lorePickedType = b.getAttribute('data-lore-type'); lorePaintTypeRow(); });
+    });
+  }
+  function lorePaintCharList() {
+    var box = document.getElementById('loreCharList');
+    if (!box) return;
+    box.innerHTML = allChars().map(function (c) {
+      var on = !!lorePickedChars[c.id];
+      return '<button type="button" class="tap" data-lore-char="' + c.id + '" style="padding:6px 12px;border-radius:999px;font-size:11.5px;' +
+        (on ? 'background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#fff;border:1px solid #EFAFC7;' : 'background:rgba(255,255,255,.6);color:var(--t-ink-2);border:1px solid var(--t-glass-border);') + '">' + esc2(c.name || '未命名') + '</button>';
+    }).join('');
+    box.querySelectorAll('[data-lore-char]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-lore-char');
+        lorePickedChars[id] = !lorePickedChars[id];
+        lorePaintCharList();
+      });
+    });
+  }
+  function loreSheetOpen(le) {
+    if (!loreSheetEl) loreSheetEl = document.getElementById('loreSheet');
+    if (!loreSheetEl) return;
+    loreEditingId = le ? le.id : '';
+    lorePickedType = le ? (le.type || 'world') : 'world';
+    lorePickedChars = {};
+    (le && le.chars ? le.chars : []).forEach(function (id) { lorePickedChars[id] = true; });
+    var t = document.getElementById('loreSheetTitle');
+    if (t) t.textContent = le ? '编辑世界书条目' : '新建世界书条目';
+    var ti = document.getElementById('loreTitle'); if (ti) ti.value = le ? (le.title || '') : '';
+    var tx = document.getElementById('loreText'); if (tx) tx.value = le ? (le.text || '') : '';
+    lorePaintTypeRow();
+    lorePaintCharList();
+    loreSheetEl.classList.add('open');
+  }
+  function loreSheetClose() { if (loreSheetEl) loreSheetEl.classList.remove('open'); }
+  function loreSaveFromSheet() {
+    var title = (document.getElementById('loreTitle').value || '').trim();
+    var text = (document.getElementById('loreText').value || '').trim();
+    if (!title) { toast('先给条目起个标题'); return; }
+    var chars = Object.keys(lorePickedChars).filter(function (k) { return lorePickedChars[k]; });
+    if (loreEditingId) {
+      var le = loreById(loreEditingId);
+      if (le) { le.title = title; le.text = text; le.type = lorePickedType; le.chars = chars; }
+    } else {
+      LORE.push({ id: 'le' + Date.now().toString(36), title: title, text: text, type: lorePickedType, chars: chars });
+    }
+    lorePersist();
+    loreSheetClose();
+    if (typeof renderLorePage === 'function') renderLorePage();
+    toast(loreEditingId ? '条目已更新' : '条目已添加');
+    loreEditingId = '';
+  }
+
   window.renderWorldbookPage = function() {
     var box = document.getElementById('worldbookList');
     if (!box) return;
@@ -3306,6 +3510,19 @@
       wbSheet._bound = true;
       wbSheet.addEventListener('click', function (e) { if (e.target === wbSheet) wbSheetClose(); });
     }
+  })();
+
+  (function bindLoreOnce() {
+    var add = document.getElementById('loreAdd');
+    if (add && !add._bound) { add._bound = true; add.addEventListener('click', function () { loreSheetOpen(null); }); }
+    var cls = document.getElementById('loreSheetClose');
+    if (cls && !cls._bound) { cls._bound = true; cls.addEventListener('click', loreSheetClose); }
+    var cnc = document.getElementById('loreCancel');
+    if (cnc && !cnc._bound) { cnc._bound = true; cnc.addEventListener('click', loreSheetClose); }
+    var sv = document.getElementById('loreSave');
+    if (sv && !sv._bound) { sv._bound = true; sv.addEventListener('click', loreSaveFromSheet); }
+    var el = document.getElementById('loreSheet');
+    if (el && !el._bound) { el._bound = true; el.addEventListener('click', function (e) { if (e.target === el) loreSheetClose(); }); }
   })();
 
   /* ========== 人设卡系统（桌面「人设书」）==========
@@ -4605,7 +4822,7 @@
       '<div style="margin-top: 8px; font-size: 0.75rem; color: #B39CA5; letter-spacing: 1px; font-weight:bold;">MY SOUL</div>' +
       
       // 右侧伴生球：世界线/占卜 (World/Tarot)
-      '<div class="orb-btn orb-2" onclick="renderWorldbookPage(); openOverlay(\'worldbook\')" style="right:-60px; top:5px;" title="线下模式">' +
+      '<div class="orb-btn orb-2" onclick="renderWorldbookPage(); openOverlay(\'worldbook\')" style="right:-60px; top:5px;" title="邂逅">' +
         '<svg class="ic" style="width:16px;height:16px;color:#EFA6BA"><use href="#i-offline"/></svg>' +
       '</div>' +
     '</div>';
@@ -5441,6 +5658,18 @@
     if (w) prompt += '已绑定的世界书设定：' + w + '。';
     var mems = memoryLoad(c.id);
     if (mems.length) prompt += '\n【你一直记得关于对方的这些事】' + mems.join('；') + '。请自然地体现出你记得这些，不要生硬罗列。\n';
+    // 世界书：世界观 / 角色关系 / 指令 / 格式（绑定该角色的或对所有角色生效的）
+    if (typeof LORE !== 'undefined' && LORE && LORE.length) {
+      var loreHits = LORE.filter(function (le) {
+        return !(le.chars && le.chars.length) || le.chars.indexOf(c.id) >= 0;
+      });
+      if (loreHits.length) {
+        prompt += '\n\n【世界书 · 这个世界与你的设定（请始终遵守）】\n';
+        loreHits.forEach(function (le) {
+          prompt += '· ' + (le.title || '未命名') + '：' + (le.text || '') + '\n';
+        });
+      }
+    }
     // 注入这个 char 绑定的「人设卡」全文（协助 TA 理解并扮演）
     var boundCards = pcardsForChar(c.id);
     if (boundCards.length) {
@@ -5832,6 +6061,15 @@
         if (parsed) { msg.foreign = parsed.foreign; msg.en = parsed.foreign; msg.zh = parsed.zh; msg.text = parsed.foreign; }
       }
       msg._fresh = true;
+      // 语音回复：开启后 TA 的话会用 TTS 合成语音发出来
+      if (state.voiceReply && voiceApiReady() && reply && !hasPacket) {
+        msg.kind = 'voice';
+        msg.dur = Math.max(1, Math.min(9, Math.round(String(reply).replace(/\s+/g, '').length / 4))) + '″';
+        voiceApiTTS(reply).then(function (url) {
+          msg.audio = url;
+          try { renderChat(); } catch (e) {}
+        })['catch'](function () { /* TTS 失败就保持文字 */ });
+      }
       if (reply) msgs.push(msg);
       // TA 主动发了红包 / 转账
       if (hasPacket) {
@@ -6002,6 +6240,22 @@
     var pb = $('#chatPlus'); if (pb) pb.setAttribute('data-on', '1');
   }
   var VOICE_LINES = ['今天的风很好，想带你出去走走。', '刚才那首歌，第一句就想到你。', '记得吃饭，别让我隔着屏幕担心。', '晚安，明天也要第一个找我。'];
+  /* ---------- TA 用语音回复（TTS 读 TA 的话） ---------- */
+  var VOICE_REPLY_KEY = 'phone.voiceReply';
+  function voiceReplySave() {
+    try { localStorage.setItem(VOICE_REPLY_KEY, state.voiceReply ? '1' : '0'); } catch (e) {}
+  }
+  function voiceReplyLoad() {
+    try { state.voiceReply = localStorage.getItem(VOICE_REPLY_KEY) === '1'; } catch (e) {}
+  }
+  window.toggleVoiceReply = function () {
+    if (!voiceApiReady()) { toast('先到「接口设置 → 语音接口」配置 MiniMax'); return; }
+    state.voiceReply = !state.voiceReply;
+    voiceReplySave();
+    toast(state.voiceReply ? 'TA 会用语音回复你' : 'TA 已切回文字回复');
+    return state.voiceReply;
+  };
+
   /* ---------- 双语翻译：可选语言（英 / 日 / 韩） ---------- */
   var BILINGUAL_KEY = 'phone.bilingual';
   var BILINGUAL_LANG_KEY = 'phone.bilingual.lang';
@@ -6163,6 +6417,58 @@
       toast('生图失败：' + ((e && e.message) || '请求失败'));
     });
   }
+  // 保存聊天里的图片（点菜单「保存这张图片」）
+  function saveChatImage(idx) {
+    var msgs = charChats(state.currentChar);
+    var m = msgs[idx];
+    if (!m || m.kind !== 'image') return;
+    var go = function (dataUrl) {
+      if (!dataUrl) { toast('图片数据丢了，无法保存'); return; }
+      try {
+        var a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = 'chat-image-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        toast('已开始保存图片');
+      } catch (e) { toast('保存失败，试试长按图片另存'); }
+    };
+    if (m.data) { go(m.data); return; }
+    if (m.imgKey) { imgDBGet(m.imgKey).then(function (d) { if (d) { m.data = d; go(d); } else go(''); }); return; }
+    go('');
+  }
+  // 再生成一张：用原来的 prompt 再调一次生图，替换这张图片
+  function regenChatImage(idx) {
+    if (_genImageBusy) { toast('正在生成，稍等…'); return; }
+    var msgs = charChats(state.currentChar);
+    var m = msgs[idx];
+    if (!m || m.kind !== 'image') return;
+    if (!imageApiReady()) { toast('先到「接口设置 → 生图接口」配置'); return; }
+    var prompt = (m.text || '').trim();
+    if (!prompt) { toast('这条图片没有记录描述文字，没法重新生成'); return; }
+    var c = charById(state.currentChar);
+    var faceImg = (imageApiFaceForChar && c) ? imageApiFaceForChar(c.id) : '';
+    _genImageBusy = true;
+    toast('正在重新生成这张图…');
+    imageApiGenerate(prompt, { faceImg: faceImg }).then(function (url) {
+      _genImageBusy = false;
+      var cur = charChats(state.currentChar);
+      var mm = cur[idx];
+      if (mm && mm.kind === 'image') {
+        mm.data = url;
+        mm._fresh = true;
+        if (mm.imgKey) { try { imgDBSave(mm.imgKey, url); } catch (e) {} }
+      }
+      renderChat();
+      renderConvs();
+      toast('已换了一张新图');
+    })['catch'](function (e) {
+      _genImageBusy = false;
+      toast('重新生成失败：' + ((e && e.message) || '请求失败'));
+    });
+  }
+
   // 某角色是否有锁脸图（从 IMAGE_API.faceCharId 来的）
   function imageApiFaceForChar(charId) {
     if (!IMAGE_API.faceImg) return '';
@@ -6538,8 +6844,14 @@
         }
         // 重新回复：任意一条 TA 的回复（会从这条起截断，重新生成）
         var regenBtn = document.getElementById('msgMenuRegen');
-        var canRegen = !mine && !m.recalled;
+        var isImg = (m.kind === 'image');
+        var canRegen = !mine && !m.recalled && !isImg;
         if (regenBtn) regenBtn.style.display = canRegen ? '' : 'none';
+        // 图片消息的专属动作
+        var saveImgBtn = document.getElementById('msgMenuSaveImg');
+        if (saveImgBtn) saveImgBtn.style.display = isImg ? '' : 'none';
+        var regenImgBtn = document.getElementById('msgMenuRegenImg');
+        if (regenImgBtn) regenImgBtn.style.display = (isImg && imageApiReady()) ? '' : 'none';
         menu.classList.add('open');
       }
     }
@@ -6619,6 +6931,20 @@
       var idx = pressIdx;
       closeMenu();
       if (idx >= 0) respondChatAt(idx);
+    });
+    // 图片消息：保存这张图片
+    var saveImgBtn = document.getElementById('msgMenuSaveImg');
+    if (saveImgBtn) saveImgBtn.addEventListener('click', function () {
+      var idx = pressIdx;
+      closeMenu();
+      saveChatImage(idx);
+    });
+    // 图片消息：再生成一张（用原来的 prompt 重新调生图）
+    var regenImgBtn = document.getElementById('msgMenuRegenImg');
+    if (regenImgBtn) regenImgBtn.addEventListener('click', function () {
+      var idx = pressIdx;
+      closeMenu();
+      regenChatImage(idx);
     });
     // 撤回：把消息标记为已撤回（保留占位，让 TA 的上下文也一致）
     var recallBtn = document.getElementById('msgMenuRecall');
@@ -6705,6 +7031,17 @@
           var voiceIdx = voiceRow ? parseInt(voiceRow.getAttribute('data-msg-idx'), 10) : -1;
           var vMsgs = charChats(state.currentChar);
           var vMsg = (voiceIdx >= 0 && vMsgs[voiceIdx]) ? vMsgs[voiceIdx] : null;
+          if (vMsg && vMsg.audio) {
+            // 已经生成好的语音（TA 的语音回复），直接播放
+            var _vb2 = vb;
+            _vb2.classList.add('playing');
+            var a2 = playVoiceDataUrl(vMsg.audio);
+            if (a2) {
+              a2.addEventListener('ended', function () { _vb2.classList.remove('playing'); });
+            }
+            setTimeout(function () { _vb2.classList.remove('playing'); }, Math.max(durNum, 8) * 1000);
+            return;
+          }
           if (vMsg && voiceApiReady()) {
             var _thisVb = vb;
             // 用 TTS 真读
@@ -7130,6 +7467,13 @@
           window.toggleBilingual();
           paintSettings();
         }});
+        B.push({ label: 'TA 用语音回复', sub: state.voiceReply ? '已开启 · 会用 MiniMax TTS 把说的话读出来' : '未开启 · 开启后 TA 的回复变成语音', icon: 'i-mic', toggle: !!state.voiceReply, act: function() {
+          if (!voiceApiReady()) { toast('先到「接口设置 → 语音接口」配置 MiniMax'); return; }
+          state.voiceReply = !state.voiceReply;
+          voiceReplySave();
+          paintSettings();
+          toast(state.voiceReply ? 'TA 会用语音回复你' : 'TA 已切回文字回复');
+        }});
         B.push({ label: '拍一拍后缀', sub: '双击头像戳一戳时会显示：……的' + getPatSuffix(), icon: 'i-sparkles', arrow: true, act: function() {
           window.showCustomPrompt('拍一拍后缀', getPatSuffix(), function (v) {
             var t = setPatSuffix(v);
@@ -7441,16 +7785,17 @@
     partner:    { name: '伴侣',      icon: 'i-heart',   open: 'partner',   page: 1, order: 1 },
     phonecheck: { name: '查手机',    icon: 'i-search',  open: 'phonecheck', page: 1, order: 2 },
     bond:       { name: '心动羁绊',  icon: 'i-link',    open: 'bond',      page: 1, order: 3 },
-    worldbook:  { name: '线下模式',  icon: 'i-offline', open: 'worldbook', page: 1, order: 4 },
+    worldbook:  { name: '邂逅',      icon: 'i-offline', open: 'worldbook', page: 1, order: 4 },
     persona:    { name: '人设书',    icon: 'i-user',    open: 'persona',   page: 1, order: 5 },
     memory:     { name: '偏好记忆',  icon: 'i-brain',   open: 'memory',    page: 1, order: 6 },
+    lore:       { name: '世界书',    icon: 'i-book',    open: 'lore',      page: 1, order: 7 },
     theater:    { name: '小剧场',    icon: 'i-play',    open: 'theater',   page: 2, order: 1 },
     widgets:    { name: '小组件',    icon: 'i-grid',    open: 'widgets',   page: 2, order: 2 },
     game:       { name: '游戏厅',    icon: 'i-game',    open: 'soon',      page: 2, order: 3, dataName: '游戏厅' },
     takeout:    { name: '点外卖',    icon: 'i-bag',     open: 'soon',      page: 2, order: 4, dataName: '点外卖' },
     theme:      { name: '美化主题',  icon: 'i-palette', open: 'theme',     page: 2, order: 5 }
   };
-  var APP_ORDER = ['partner', 'phonecheck', 'bond', 'worldbook', 'persona', 'memory',
+  var APP_ORDER = ['partner', 'phonecheck', 'bond', 'worldbook', 'persona', 'memory', 'lore',
                    'theater', 'widgets', 'game', 'takeout', 'theme'];
   // 被收纳进 App 库的 app（id 列表）
   var APP_HIDDEN_KEY = 'phone.apphidden';
@@ -7474,7 +7819,7 @@
         DESK = deskDefaultLayout();
         localStorage.setItem(DESK_KEY, JSON.stringify(DESK));
       }
-      localStorage.setItem(DESK_INIT_KEY, '4');
+      localStorage.setItem(DESK_INIT_KEY, '5');
     } else if (localStorage.getItem(DESK_INIT_KEY) === '1') {
       // v1 → v2 迁移：第一屏默认布局调整 —— 删掉 page1 的 note，名片 3→2 行，app 紧跟到名片下方
       var changed = false;
@@ -7526,6 +7871,14 @@
       if (changed3) deskSave();
       localStorage.setItem(DESK_INIT_KEY, '4');
     }
+    // v4 → v5：桌面新增「世界书」app（老用户没有的话自动放一个）
+    if (localStorage.getItem(DESK_INIT_KEY) === '4' && !DESK.some(function (d) { return d.kind === 'app' && d.type === 'lore'; })) {
+      var loreItem = { id: deskUid('a'), kind: 'app', type: 'lore', page: 1, col: 0, row: 0, w: 1, h: 1 };
+      deskPlaceAuto(loreItem);
+      DESK.push(loreItem);
+      deskSave();
+      localStorage.setItem(DESK_INIT_KEY, '5');
+    }
     // 兼容：老 WIDGETS（无 col/row）→ 迁移到 DESK
     migrateOldWidgets();
     // 修正被写坏的坐标（col/row 为 null / NaN 等）→ 重新自动排位
@@ -7566,7 +7919,7 @@
     var items = [];
     // 第一屏：名片 widget（原样尺寸，h=3）+ 6 个 app（下方留 1 行空隙）
     items.push({ id: deskUid('w'), kind: 'widget', type: 'usercard', page: 1, col: 0, row: 0, w: 4, h: 3 });
-    var p1apps = ['partner', 'phonecheck', 'bond', 'worldbook', 'persona', 'memory'];
+    var p1apps = ['partner', 'phonecheck', 'bond', 'worldbook', 'persona', 'memory', 'lore'];
     p1apps.forEach(function (aid, i) {
       items.push({ id: deskUid('a'), kind: 'app', type: aid, page: 1, col: i % 4, row: 3 + Math.floor(i / 4), w: 1, h: 1 });
     });
@@ -8356,11 +8709,11 @@
         '<div class="text-[11px] mt-2" style="color:var(--t-ink-2)">心情值 86 · 见到你之后上升了 12</div></div>';
     } },
     bond: { title: '心动羁绊', body: function () { return bondPageHtml(); } },
-    worldbook: { title: '线下模式', body: function () {
+    worldbook: { title: '邂逅', body: function () {
       return WORLD_BOOK.map(function (w) {
         return '<div class="glass rounded-2xl p-4"><div class="text-[13px]" style="color:var(--t-ink)">' + esc2(w.title) + (w.time ? ' <span style="color:var(--t-accent);">· ' + esc2(w.time) + '</span>' : '') + '</div>' +
           '<div class="text-[12px] mt-1 leading-6" style="color:var(--t-ink-2)">' + esc2(w.text) + '</div></div>';
-      }).join('') + '<div class="text-[11px] px-1" style="color:var(--t-ink-3)">请从 MY SOUL 右侧圆球（线下模式）进入完整管理页。</div>';
+      }).join('') + '<div class="text-[11px] px-1" style="color:var(--t-ink-3)">请从 MY SOUL 右侧圆球（邂逅）进入完整管理页。</div>';
     } },
     persona: { title: '人设书', body: function () {
       var list = allChars();
@@ -8909,6 +9262,31 @@
     reader.onerror = function () { toast('读取文件失败'); };
     reader.readAsText(file);
   }
+  // 清除全部数据：localStorage 里 phone.* + IndexedDB 全部
+  function clearAllData() {
+    window.showCustomConfirm('清除全部数据', '会删除本机保存的所有内容：角色 / 面具 / 人设卡 / 世界书 / 聊天记录 / 图片 / 表情包 / 接口配置 / 主题字体设置。此操作无法恢复，确定吗？', function () {
+      try {
+        var keys = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf('phone.') === 0) keys.push(k);
+        }
+        keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+      } catch (e) {}
+      imgDBGetAll().then(function (idb) {
+        var ks = Object.keys(idb || {});
+        var jobs = ks.map(function (k) { try { return imgDBDelete(k); } catch (e) { return null; } });
+        Promise.all(jobs).then(function () {
+          toast('已清除，即将刷新…');
+          setTimeout(function () { location.reload(); }, 800);
+        });
+      })['catch'](function () { location.reload(); });
+    });
+  }
+  (function bindClearAllOnce() {
+    var b = document.getElementById('setClearAll');
+    if (b && !b._b) { b._b = true; b.addEventListener('click', clearAllData); }
+  })();
   (function bindBackupOnce() {
     var ex = document.getElementById('backupExport');
     if (ex && !ex._b) { ex._b = true; ex.addEventListener('click', backupExport); }
@@ -9545,6 +9923,7 @@
   personaLoad();
   maskLoad();
   worldbookLoad();
+  loreLoad();
   pcardLoad();
   widgetLoad();
   deskLoad();
@@ -9553,6 +9932,7 @@
   bindChatUi();
   bilingualLoad();
   voiceApiLoad();
+  voiceReplyLoad();
   imageApiLoad();
   (function () { var is = document.getElementById('imageApiSummary'); if (is) is.textContent = imageApiSummaryText(); })();
   (function () { var vs = document.getElementById('voiceApiSummary'); if (vs) vs.textContent = voiceApiSummaryText(); })();
@@ -9699,5 +10079,13 @@
       </div>
     </div>
   </div>
+<script>
+  // PWA：注册 service worker（仅 https/localhost 下有效）
+  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+</script>
 </body>
 </html>
