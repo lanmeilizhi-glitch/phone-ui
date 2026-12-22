@@ -14,35 +14,45 @@
   :root{ --app-font: "PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif; }
   /* 换字体时全站用 --app-font；.font-song 用 --app-song（默认跟 --app-font 一致） */
   :root{ --app-song: var(--app-font); }
+  /* ===== 主题预设变量（默认 = 粉白极简） ===== */
+  :root{
+    --t-bg1:#FFFFFF; --t-bg2:#FFF7FA; --t-bg3:#FEF0F4;   /* 背景三层 */
+    --t-glow1:rgba(255,240,245,.9); --t-glow2:rgba(255,235,242,.8); --t-glow3:rgba(255,228,238,.6);
+    --t-ink:#5A4A52; --t-ink-2:#A08B95; --t-ink-3:#C9A8B4;
+    --t-glass-a:rgba(255,255,255,.85); --t-glass-b:rgba(255,255,255,.45);
+    --t-glass-border:rgba(255,255,255,.95);
+    --t-shadow:245,185,200;            /* rgb 三值，用于 rgba(var(--t-shadow), a) */
+    --t-accent:#E293B1;                /* 强调色（分页点/按钮） */
+  }
   /* ===== 基础与降级样式（CDN 不可用时仍保持粉白毛玻璃观感） ===== */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; padding:0; height:100%; }
-  /* 主题背景层：高定乙女风 - 极光呼吸感白粉渐变（纯净无紫） */
+  /* 主题背景层：跟随主题预设变量 */
   #themeLayer{
     position:fixed; inset:0; z-index:-1; pointer-events:none;
-    background:linear-gradient(180deg, #FFFFFF 0%, #FFF7FA 40%, #FEF0F4 100%);
+    background:linear-gradient(180deg, var(--t-bg1) 0%, var(--t-bg2) 40%, var(--t-bg3) 100%);
     transition:background .8s ease;
   }
   body{
     font-family:var(--app-font);
-    color:#5A4A52;
+    color:var(--t-ink);
     background:
-      radial-gradient(80% 60% at 10% -10%, rgba(255, 240, 245, 0.9) 0%, rgba(255, 255, 255, 0) 75%),
-      radial-gradient(70% 60% at 90% 40%, rgba(255, 235, 242, 0.8) 0%, rgba(255, 255, 255, 0) 65%),
-      radial-gradient(90% 70% at 40% 110%, rgba(255, 228, 238, 0.6) 0%, rgba(255, 255, 255, 0) 75%),
-      linear-gradient(180deg, #FFFFFF 0%, #FFF8FA 50%, #FDF2F5 100%);
+      radial-gradient(80% 60% at 10% -10%, var(--t-glow1) 0%, rgba(255, 255, 255, 0) 75%),
+      radial-gradient(70% 60% at 90% 40%, var(--t-glow2) 0%, rgba(255, 255, 255, 0) 65%),
+      radial-gradient(90% 70% at 40% 110%, var(--t-glow3) 0%, rgba(255, 255, 255, 0) 75%),
+      linear-gradient(180deg, var(--t-bg1) 0%, var(--t-bg2) 50%, var(--t-bg3) 100%);
     overflow:hidden;
   }
   .font-song{ font-family:var(--app-song); letter-spacing: 0.5px; }
   /* 碎玻璃/极光玻璃质感：更薄、更透、边缘带呼吸光 */
   .glass{
-    background:linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.45) 100%);
+    background:linear-gradient(135deg, var(--t-glass-a) 0%, var(--t-glass-b) 100%);
     -webkit-backdrop-filter:blur(24px) saturate(1.1);
     backdrop-filter:blur(24px) saturate(1.1);
-    border:1px solid rgba(255,255,255,0.95);
+    border:1px solid var(--t-glass-border);
     border-right-color: rgba(255,255,255,0.5);
     border-bottom-color: rgba(255,255,255,0.5);
-    box-shadow:0 12px 40px rgba(245, 185, 200, 0.15), inset 0 1px 0 rgba(255,255,255,0.7);
+    box-shadow:0 12px 40px rgba(var(--t-shadow), 0.15), inset 0 1px 0 rgba(255,255,255,0.7);
   }
   .glass-soft{
     background:rgba(255,255,255,0.5);
@@ -51,10 +61,10 @@
     border:1px solid rgba(255,255,255,0.8);
     border-right-color: rgba(255,255,255,0.4);
     border-bottom-color: rgba(255,255,255,0.4);
-    box-shadow:0 8px 24px rgba(245, 185, 200, 0.1);
+    box-shadow:0 8px 24px rgba(var(--t-shadow), 0.1);
   }
   .pill{ border-radius:999px; }
-  .soft-shadow{ box-shadow:0 10px 30px rgba(245, 185, 200, 0.18); }
+  .soft-shadow{ box-shadow:0 10px 30px rgba(var(--t-shadow), 0.18); }
 
   /* ===== 主屏横向滑动（当前屏占满视口，非当前屏移出文档流） ===== */
   .page-panel{
@@ -79,8 +89,8 @@
   }
 
   /* ===== 分页指示点 ===== */
-  .dot{ width:6px; height:6px; border-radius:999px; background:rgba(243,164,184,.3); transition:all .35s ease; }
-  .dot.active{ width:20px; background:#F3A4B8; box-shadow: 0 0 8px rgba(243,164,184,0.6); }
+  .dot{ width:6px; height:6px; border-radius:999px; background:var(--t-accent); opacity:.32; transition:all .35s ease; }
+  .dot.active{ width:20px; background:var(--t-accent); opacity:1; box-shadow: 0 0 8px var(--t-accent); }
 
   /* ===== 轻微浮动动画 ===== */
   @keyframes floaty { 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-6px);} }
@@ -91,6 +101,14 @@
   /* ===== 原生列表重构为羁绊之树 ===== */
   #ov-messages .px-4.pb-8 { padding-left: 0; padding-right: 0; display: flex; flex-direction: column; overflow: hidden; }
   .tree-board { position: relative; width: 100%; height: 100%; min-height: 500px; flex-shrink: 0; }
+  /* ===== 消息空状态：小树苗 + 文案 + 按钮 ===== */
+  .empty-state{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    pointer-events:none; text-align:center; padding:0 40px; }
+  .empty-state .es-sprout{ pointer-events:none; margin-bottom:10px; }
+  .empty-state .es-title{ font-family:var(--app-song); font-size:16px; color:var(--t-ink); letter-spacing:2px; }
+  .empty-state .es-sub{ font-size:12px; color:var(--t-ink-2); margin-top:8px; line-height:1.7; }
+  @keyframes esFloat { 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-5px);} }
+  .empty-state .es-sway{ animation:esFloat 4s ease-in-out infinite; transform-origin:50% 100%; }
   .tree-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
   .branch-path { fill: none; stroke: url(#branchGradient); stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 2px 6px rgba(239,166,186,0.5)); transition: d 0.5s ease; }
   .branch-dot { fill: white; stroke: #EFA6BA; stroke-width: 2; filter: drop-shadow(0 0 6px rgba(239,166,186,0.8)); }
@@ -217,7 +235,7 @@
   .sheet-mask.open .sheet-body{ transform:translateY(0); }
   .media-btn{
     flex:1; padding:11px 10px; border-radius:14px; font-size:13px;
-    background:rgba(255,255,255,.82); border:1px solid rgba(246,204,220,.9); color:#6B5560;
+    background:rgba(255,255,255,.82); border:1px solid rgba(246,204,220,.9); color:var(--t-ink);
   }
   .media-btn:active{ transform:scale(.97); }
   /* 验证专用点击热区：透明但可命中，不影响视觉 */
@@ -247,7 +265,7 @@
   #chatList{ min-height: 0; }
   .overlay{
     position:fixed; inset:0; z-index:60; display:flex; flex-direction:column;
-    background:linear-gradient(180deg,rgba(255,252,253,.92),rgba(253,240,245,.94));
+    background:linear-gradient(180deg, var(--t-bg1), var(--t-bg2));
     -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px);
     transform:translateY(100%); opacity:0; pointer-events:none; visibility:hidden;
     transition:transform .42s cubic-bezier(.22,.9,.3,1), opacity .3s ease, visibility 0s linear .42s;
@@ -257,7 +275,13 @@
   /* ===== 对话气泡 ===== */
   .bubble{ max-width:none; padding:10px 14px; border-radius:18px; font-size:14px; line-height:1.6; word-break:break-word; overflow-wrap:anywhere; word-wrap:break-word; white-space:normal; writing-mode:horizontal-tb; display:inline-block; text-align:left; width:auto; }
   .bubble-me{ background:linear-gradient(135deg,#F6CCDC,#EFAFC7); color:#4A2F3B; border-bottom-right-radius:6px; }
-  .bubble-him{ background:rgba(255,255,255,.85); color:#43323B; border:1px solid rgba(255,255,255,.9); border-bottom-left-radius:6px; box-shadow:0 4px 12px rgba(226,147,177,.12); }
+  .bilingual-zh{ font-size:11.5px; color:var(--t-ink-2); line-height:1.5; margin-top:4px; padding:0 4px; word-break:break-word; }
+  /* 双语气泡（同一气泡内：英文 / 虚线 / 中文斜体） */
+  .bubble.bilingual{ padding:10px 14px 10px; }
+  .bubble.bilingual .bil-en{ font-size:14px; line-height:1.55; color:var(--t-ink); word-break:break-word; }
+  .bubble.bilingual .bil-sep{ height:0; margin:8px 0 7px; border-top:1px dashed rgba(150,115,130,.38); }
+  .bubble.bilingual .bil-zh{ font-size:12.5px; line-height:1.55; color:#9A8791; font-style:italic; word-break:break-word; }
+  .bubble-him{ background:rgba(255,255,255,.85); color:var(--t-ink); border:1px solid rgba(255,255,255,.9); border-bottom-left-radius:6px; box-shadow:0 4px 12px rgba(226,147,177,.12); }
 
   /* ===== 打字指示器 ===== */
   @keyframes blink { 0%,80%,100%{opacity:.25;} 40%{opacity:1;} }
@@ -323,17 +347,17 @@
   .desk-item .wm-usercard-wrap{ width:100%; height:100%; }
   /* 便签 widget */
   .wm-note{ min-height:auto; padding:12px 14px; }
-  .wm-note .wm-title{ letter-spacing:0; font-size:11px; color:#A08B95; }
+  .wm-note .wm-title{ letter-spacing:0; font-size:11px; color:var(--t-ink-2); }
   .wm-grid{ align-items:start; }
   .wg-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
   .wg-card{ background:#fff; border-radius:18px; padding:10px 10px 8px; box-shadow:0 4px 12px rgba(226,147,177,.13); display:flex; flex-direction:column; gap:8px; }
   .wg-prev{ height:84px; border-radius:14px; background:linear-gradient(150deg,#FFF5F8,#FFE6EF); display:flex; flex-direction:column; justify-content:center; align-items:center; overflow:hidden; }
-  .wg-name{ font-size:12px; color:#5A4A52; font-weight:bold; }
-  .wg-size{ font-size:10px; color:#B39CA5; }
+  .wg-name{ font-size:12px; color:var(--t-ink); font-weight:bold; }
+  .wg-size{ font-size:10px; color:var(--t-ink-3); }
   .wg-add{ font-size:11px; color:#D2708F; border:1px solid rgba(226,147,177,.5); border-radius:10px; padding:4px 0; text-align:center; }
   .wg-added-row{ display:flex; align-items:center; gap:10px; background:#fff; border-radius:16px; padding:10px 12px; box-shadow:0 4px 10px rgba(226,147,177,.12); margin-bottom:8px; }
-  .wg-added-name{ font-size:13px; color:#43323B; font-weight:bold; }
-  .wg-added-size{ font-size:10px; color:#B39CA5; }
+  .wg-added-name{ font-size:13px; color:var(--t-ink); font-weight:bold; }
+  .wg-added-size{ font-size:10px; color:var(--t-ink-3); }
   .wg-rm{ flex:none; width:30px; height:30px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:rgba(246,204,220,.5); color:#B36D82; }
   /* 主屏上的小组件区 */
   .wm-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
@@ -343,10 +367,10 @@
   .wm-polaflow #polaroidBg{ margin:0 -2px; }
   .wm-polaflow .pola-strip{ padding:10px 4px 12px; gap:10px; }
   .wm-polaflow .polaroid{ width:104px; }
-  .wm-title{ font-size:10px; color:#B39CA5; letter-spacing:1px; }
-  .wm-big{ font-family:var(--app-song); font-size:30px; color:#5A4A52; line-height:1.15; letter-spacing:1px; }
-  .wm-sub{ font-size:11px; color:#A08B95; }
-  .wm-quote{ font-size:14px; color:#5A4A52; line-height:1.5; font-family:var(--app-song); }
+  .wm-title{ font-size:10px; color:var(--t-ink-3); letter-spacing:1px; }
+  .wm-big{ font-family:var(--app-song); font-size:30px; color:var(--t-ink); line-height:1.15; letter-spacing:1px; }
+  .wm-sub{ font-size:11px; color:var(--t-ink-2); }
+  .wm-quote{ font-size:14px; color:var(--t-ink); line-height:1.5; font-family:var(--app-song); }
   .wm-bar{ height:8px; border-radius:99px; background:rgba(226,147,177,.22); overflow:hidden; margin-top:4px; }
   .wm-bar i{ display:block; height:100%; background:linear-gradient(90deg,#F6CCDC,#EFAFC7); border-radius:99px; }
   .no-bar::-webkit-scrollbar{ display:none; } .no-bar{ scrollbar-width:none; }
@@ -388,11 +412,60 @@
     display:flex; flex-direction:column; align-items:center; gap:6px;
     padding:0; background:transparent; border:none; box-shadow:none;
   }
-  .app-tile .app-name{ font-size:9px; color:#6B5560; letter-spacing:.5px; line-height:1; }
+  .app-tile .app-name{ font-size:9px; color:var(--t-ink); letter-spacing:.5px; line-height:1; }
   .app-tile:active .app-icon{ transform:scale(.92); box-shadow:inset 0 2px 4px rgba(226,147,177,.30), 0 2px 6px rgba(226,147,177,.18); }
   /* 第二屏的小胶囊图标也统一成同样的软糖质感（略小一点） */
   .app-icon.sm{ width:48px; height:48px; border-radius:14px; }
   .app-icon.sm .ic{ width:20px; height:20px; }
+
+  /* ===== 图标质感随主题变化（data-theme-preset） ===== */
+  /* 1) 磨砂玉质 jade：哑光，弱高光，厚实不透明 */
+  body[data-theme-preset="jade"] .app-icon{
+    background:linear-gradient(160deg, var(--accent-bg1) 0%, var(--accent-bg2) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 -1px 2px rgba(0,0,0,.05), 0 4px 10px rgba(var(--t-shadow),.18);
+  }
+  body[data-theme-preset="jade"] .app-icon::before{ opacity:.22; }
+  body[data-theme-preset="jade"] .app-icon::after{ opacity:.2; }
+
+  /* 2) 陶瓷釉 glaze：柔和弧形高光，温润 */
+  body[data-theme-preset="glaze"] .app-icon{
+    box-shadow: inset 0 2px 2px rgba(255,255,255,.95), inset 0 -3px 5px rgba(var(--t-shadow),.28), 0 8px 18px rgba(var(--t-shadow),.28);
+  }
+  body[data-theme-preset="glaze"] .app-icon::before{
+    background:radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,.8), rgba(255,255,255,0) 70%);
+    height:52%;
+  }
+
+  /* 3) 玻璃通透 glass：淡色半透明 + 细白边 + 斜向反光 */
+  body[data-theme-preset="glass"] .app-icon{
+    background:linear-gradient(160deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.28) 100%);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.85), 0 6px 16px rgba(var(--t-shadow),.18);
+  }
+  body[data-theme-preset="glass"] .app-icon::before{
+    background:linear-gradient(135deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 55%);
+    left:0; right:0; top:0; height:100%; border-radius:16px;
+  }
+  body[data-theme-preset="glass"] .app-icon::after{ display:none; }
+
+  /* 4) 金属 metal：顶部亮线 + 底部暗线 + 强高光 */
+  body[data-theme-preset="metal"] .app-icon{
+    background:linear-gradient(180deg, var(--accent-bg1) 0%, var(--accent-bg2) 50%, var(--accent-bg1) 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(0,0,0,.12), 0 4px 10px rgba(var(--t-shadow),.22);
+  }
+  body[data-theme-preset="metal"] .app-icon::before{
+    background:linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,0) 30%);
+    height:36%;
+  }
+  body[data-theme-preset="metal"] .app-icon::after{ opacity:.28; }
+
+  /* 5) 白瓷 porcelain：素面、淡描边、极浅阴影 */
+  body[data-theme-preset="porcelain"] .app-icon{
+    background:linear-gradient(160deg, #FFFFFF 0%, var(--accent-bg2) 100%);
+    box-shadow: inset 0 0 0 1px rgba(var(--t-shadow),.22), 0 3px 8px rgba(var(--t-shadow),.14);
+  }
+  body[data-theme-preset="porcelain"] .app-icon::before{ display:none; }
+  body[data-theme-preset="porcelain"] .app-icon::after{ display:none; }
 
   /* ===== 通用按钮反馈 ===== */
   .tap{ transition:transform .18s ease, box-shadow .18s ease, background .18s ease; }
@@ -402,14 +475,14 @@
   textarea, input{ outline:none; }
   .field{
     width:100%; background:rgba(255,255,255,.75); border:1px solid rgba(246,204,220,.9);
-    border-radius:14px; padding:10px 14px; font-size:14px; color:#43323B;
+    border-radius:14px; padding:10px 14px; font-size:14px; color:var(--t-ink);
   }
   .field:focus{ border-color:#EFAFC7; box-shadow:0 0 0 3px rgba(246,204,220,.35); }
 
   /* ===== 剧情选项 ===== */
   .choice{
     width:100%; text-align:left; padding:12px 16px; border-radius:16px; font-size:14px;
-    background:rgba(255,255,255,.7); border:1px solid rgba(246,204,220,.8); color:#43323B;
+    background:var(--t-glass-a); border:1px solid rgba(246,204,220,.8); color:var(--t-ink);
     transition:all .2s ease;
   }
   .choice:hover{ background:#fff; border-color:#EFAFC7; }
@@ -418,9 +491,32 @@
   /* ===== 设置行 ===== */
   .row-btn{
     display:flex; align-items:center; gap:10px; width:100%; padding:13px 16px; border-radius:16px;
-    background:rgba(255,255,255,.6); border:1px solid rgba(255,255,255,.85); font-size:14px; color:#43323B;
+    background:rgba(255,255,255,.6); border:1px solid rgba(255,255,255,.85); font-size:14px; color:var(--t-ink);
   }
   .row-btn:active{ background:rgba(255,255,255,.9); }
+
+  /* ===== 设置页：统一的分组列表样式 ===== */
+  .set-group{ display:flex; flex-direction:column; gap:6px; }
+  .set-group-title{ font-size:11px; letter-spacing:1px; padding:0 12px; color:var(--t-ink-2); }
+  .set-card{ background:var(--t-glass-a); border:1px solid var(--t-glass-border);
+    border-radius:22px; overflow:hidden; box-shadow:0 8px 24px rgba(var(--t-shadow),.10); }
+  .set-row{ display:flex; align-items:center; gap:12px; width:100%; padding:14px 16px;
+    background:transparent; border:none; text-align:left; color:var(--t-ink); font-size:14px; }
+  .set-row:active{ background:rgba(255,255,255,.28); }
+  .set-row-static:active{ background:transparent; }
+  .set-row.col{ flex-direction:column; align-items:stretch; gap:0; }
+  .set-ic{ width:18px; height:18px; color:var(--t-accent); flex:none; }
+  .set-row-title{ min-width:0; }
+  .set-row-val{ font-size:11px; color:var(--t-ink-3); flex:none; }
+  .set-arrow{ width:15px; height:15px; color:var(--t-ink-3); flex:none; transform:rotate(180deg); }
+  .set-divider{ height:1px; margin-left:46px; background:rgba(var(--t-shadow),.16); }
+  .set-avatar{ width:52px; height:52px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
+    font-family:var(--app-song); font-size:20px;
+    background:linear-gradient(150deg,#FFE9F0,#F6CCDC); color:#B47889; }
+  .set-row-sub{ font-size:11px; color:var(--t-ink-2); margin-top:2px; }
+  .set-field{ width:120px; padding:6px 12px; font-size:13px; text-align:right; border-radius:12px; flex:none; }
+  .set-link{ background:none; border:none; padding:0; margin-top:8px; font-size:11px; color:var(--t-accent); align-self:flex-start; }
+  .set-foot-note{ padding:10px 16px 14px; font-size:10px; line-height:1.6; color:var(--t-ink-3); }
 
   /* 未读红点 */
   .reddot{ position:absolute; top:6px; right:14px; width:8px; height:8px; border-radius:999px; background:#F26D6D; box-shadow:0 0 0 2px rgba(255,255,255,.9); }
@@ -434,11 +530,12 @@
     padding:0 16px 0 calc(16px + env(safe-area-inset-left,0px));
     display:flex; align-items:center; justify-content:space-between;
     pointer-events:none;
-    background:rgba(255,252,253,.72);
+    background:var(--sb-bg, rgba(255,252,253,.72));
     -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
     border-bottom:1px solid rgba(255,255,255,.6);
-    color:#8A6B77;
+    color:var(--sb-color, #8A6B77);
     height:26px;
+    transition:color .3s ease, background .3s ease;
   }
   #statusbar .sb-time{ font-size:12px; font-weight:600; letter-spacing:.06em; font-variant-numeric:tabular-nums; }
   #statusbar .sb-icons{ display:flex; align-items:center; gap:5px; }
@@ -462,7 +559,7 @@
   /* overlay 第一个子元素（header）需要额外 padding-top 避开状态栏区域 */
   .overlay.open > :first-child{ padding-top: calc(26px + env(safe-area-inset-top,0px) + 10px); }
   /* 状态栏在 overlay.open 时改为完全不透明、字色更淡，作为 overlay 的"顶部栏" */
-  body.overlay-open #statusbar{ background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; border-bottom-color:transparent; color:rgba(90,74,82,.55); }
+  body.overlay-open #statusbar{ background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; border-bottom-color:transparent; color:var(--sb-color-overlay, var(--sb-color, rgba(90,74,82,.55))); }
   /* 状态栏保持最顶层，且点击穿透到下层内容 */
   #statusbar{ z-index:80; pointer-events:none; }
   /* ===== 状态栏开关：关闭时不占位，内容回到安全区顶部 ===== */
@@ -486,8 +583,8 @@
   .switch[data-on="true"], .switch[aria-checked="true"]{ background:linear-gradient(135deg,#F0A9C2,#E293B1); }
   .switch[data-on="true"] .switch-knob, .switch[aria-checked="true"] .switch-knob{ transform:translateX(18px); }
   /* 开/关文字状态 */
-  .switch-label{ flex:none; width:26px; text-align:right; font-size:12px; letter-spacing:.5px; color:#C9A8B4; }
-  .switch-label[data-on="true"]{ color:#E293B1; }
+  .switch-label{ flex:none; width:26px; text-align:right; font-size:12px; letter-spacing:.5px; color:var(--t-ink-3); }
+  .switch-label[data-on="true"]{ color:var(--t-accent); }
 
   /* ===== 聊天 API 配置 ===== */
   .api-card{
@@ -497,29 +594,29 @@
   }
   .api-card:active{ background:rgba(255,255,255,.92); }
   .api-card[data-active="1"]{ background:linear-gradient(135deg,rgba(252,227,236,.9),rgba(246,204,220,.7)); border-color:#EFAFC7; }
-  .api-name{ font-size:13.5px; color:#43323B; }
-  .api-sub{ font-size:11px; color:#A08B95; margin-top:2px; word-break:break-all; }
+  .api-name{ font-size:13.5px; color:var(--t-ink); }
+  .api-sub{ font-size:11px; color:var(--t-ink-2); margin-top:2px; word-break:break-all; }
   .api-tag{
     flex:none; font-size:10px; padding:3px 8px; border-radius:999px;
-    background:rgba(255,255,255,.8); border:1px solid rgba(246,204,220,.9); color:#B47889;
+    background:var(--t-glass-a); border:1px solid rgba(246,204,220,.9); color:#B47889;
   }
   .api-tag[data-on="1"]{ background:linear-gradient(135deg,#F0A9C2,#E293B1); color:#fff; border-color:transparent; }
   .api-mini{
     flex:none; font-size:11px; padding:6px 11px; border-radius:999px;
-    background:rgba(255,255,255,.8); border:1px solid rgba(246,204,220,.9); color:#8A6B78;
+    background:var(--t-glass-a); border:1px solid rgba(246,204,220,.9); color:#8A6B78;
   }
   .api-mini:active{ background:#fff; }
   .api-mini[data-busy="1"]{ opacity:.55; }
-  .api-del{ flex:none; width:28px; height:28px; border-radius:999px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.75); color:#C9A8B4; }
-  .api-del:active{ background:#fff; color:#E293B1; }
+  .api-del{ flex:none; width:28px; height:28px; border-radius:999px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.75); color:var(--t-ink-3); }
+  .api-del:active{ background:#fff; color:var(--t-accent); }
   .model-row{
     display:flex; align-items:center; gap:8px; width:100%; text-align:left; padding:9px 12px; border-radius:13px;
-    background:rgba(255,255,255,.66); border:1px solid rgba(246,204,220,.7); font-size:12.5px; color:#6B5560;
+    background:rgba(255,255,255,.66); border:1px solid rgba(246,204,220,.7); font-size:12.5px; color:var(--t-ink);
   }
   .model-row[data-picked="1"]{ background:linear-gradient(135deg,#FCE3EC,#F6CCDC); border-color:#EFAFC7; color:#4A2F3B; }
   .model-scroll{ max-height:210px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
-  .chat-source{ font-size:10px; color:#C9A8B4; margin-top:4px; text-align:right; }
-  .chat-source[data-kind="api"]{ color:#E293B1; }
+  .chat-source{ font-size:10px; color:var(--t-ink-3); margin-top:4px; text-align:right; }
+  .chat-source[data-kind="api"]{ color:var(--t-accent); }
 
   /* ===== 微信式消息：会话列表 / 聊天页 / 功能栏 ===== */
   .wx-row{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:12px 14px; border-radius:18px;
@@ -528,8 +625,8 @@
   .wx-ava{ flex:none; width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center;
     font-size:16px; color:#8A5570; background:linear-gradient(150deg,#FFE9F0,#F3C9DA); overflow:hidden; }
   .wx-ava img{ width:100%; height:100%; object-fit:cover; }
-  .wx-name{ font-size:14px; color:#43323B; }
-  .wx-sub{ font-size:11.5px; color:#A08B95; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .wx-name{ font-size:14px; color:var(--t-ink); }
+  .wx-sub{ font-size:11.5px; color:var(--t-ink-2); margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .wx-badge{ flex:none; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#F16A6A; color:#fff;
     font-size:10px; display:flex; align-items:center; justify-content:center; }
   .wx-avatar-lg{ width:34px; height:34px; border-radius:11px; display:flex; align-items:center; justify-content:center;
@@ -547,7 +644,7 @@
     width:100%; height:100%;
     display:flex; align-items:center; justify-content:center;
     background:linear-gradient(135deg,#F6CCDC,#EFAFC7);
-    color:#5A4A52; font-size:15px; font-weight:bold;
+    color:var(--t-ink); font-size:15px; font-weight:bold;
     clip-path:url(#heart-clip);
     -webkit-clip-path:url(#heart-clip);
     font-family:var(--app-song);
@@ -558,7 +655,7 @@
   }
   .heart-ava .heart-shape.me{
     background:linear-gradient(135deg,#F6CCDC,#EFAFC7);
-    color:#5A4A52;
+    color:var(--t-ink);
   }
   .heart-ava .heart-shape.me.avatar-img,
   .heart-ava .heart-shape.him.avatar-img{
@@ -576,7 +673,7 @@
   .sticker-bubble{ padding:4px; background:rgba(255,255,255,.9); border:1px solid rgba(255,255,255,.95);
     border-radius:16px; box-shadow:0 4px 12px rgba(226,147,177,.12); }
   .sticker-bubble img{ width:104px; height:104px; object-fit:contain; display:block; border-radius:12px; }
-  .sticker-name{ font-size:10px; color:#C9A8B4; margin-top:3px; text-align:center; }
+  .sticker-name{ font-size:10px; color:var(--t-ink-3); margin-top:3px; text-align:center; }
   .voice-bubble{ display:flex; align-items:center; gap:8px; min-width:118px; }
   .voice-bubble .wave{ flex:1; height:14px; display:flex; align-items:center; gap:2px; }
   .voice-bubble .wave i{ display:block; width:2px; border-radius:2px; background:currentColor; opacity:.75; }
@@ -586,28 +683,31 @@
   .plus-panel{ max-height:0; overflow:hidden; transition:max-height .34s cubic-bezier(.22,.9,.3,1); }
   .plus-panel.open{ max-height:340px; }
   .plus-tile{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:14px 0 12px;
-    border-radius:18px; background:rgba(255,255,255,.7); border:1px solid rgba(255,255,255,.95); }
+    border-radius:18px; background:var(--t-glass-a); border:1px solid rgba(255,255,255,.95); }
   .plus-tile:active{ background:#fff; }
+  .plus-tile[data-on="1"]{ background:linear-gradient(150deg,#FCE3EC,#F6CCDC); border-color:#EFA6BA; }
+  .plus-tile[data-on="1"] .tk{ background:linear-gradient(150deg,#F6CCDC,#E293B1); color:#fff; }
+  .plus-tile[data-on="1"] span{ color:#B36D82; }
   .plus-tile .tk{ width:44px; height:44px; border-radius:999px; display:flex; align-items:center; justify-content:center;
     background:linear-gradient(150deg,#FCE3EC,#F3C9DA); color:#A9637F; }
-  .plus-tile span{ font-size:11px; color:#6B5560; }
+  .plus-tile span{ font-size:11px; color:var(--t-ink); }
   .sticker-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
   .sticker-cell{ position:relative; padding:6px; border-radius:14px; background:rgba(255,255,255,.72);
     border:1px solid rgba(246,204,220,.7); }
   .sticker-cell img{ width:100%; aspect-ratio:1/1; object-fit:contain; display:block; border-radius:10px; }
-  .sticker-cell .sn{ font-size:9.5px; color:#A08B95; margin-top:4px; text-align:center; overflow:hidden;
+  .sticker-cell .sn{ font-size:9.5px; color:var(--t-ink-2); margin-top:4px; text-align:center; overflow:hidden;
     text-overflow:ellipsis; white-space:nowrap; }
   .sticker-cell .sd{ position:absolute; top:4px; right:4px; width:20px; height:20px; border-radius:999px;
     background:rgba(255,255,255,.92); color:#C9788F; display:flex; align-items:center; justify-content:center; }
   .voice-opt{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:11px 13px; border-radius:14px;
-    background:rgba(255,255,255,.7); border:1px solid rgba(246,204,220,.7); font-size:13px; color:#6B5560; }
+    background:var(--t-glass-a); border:1px solid rgba(246,204,220,.7); font-size:13px; color:var(--t-ink); }
   .voice-opt:active{ background:#fff; }
-  .field-area{ width:100%; border-radius:16px; padding:11px 14px; font-size:13px; line-height:1.6; color:#43323B;
+  .field-area{ width:100%; border-radius:16px; padding:11px 14px; font-size:13px; line-height:1.6; color:var(--t-ink);
     background:rgba(255,255,255,.72); border:1px solid rgba(246,204,220,.7); outline:none; resize:none;
     font-family:inherit; -webkit-appearance:none; }
-  .field-area::placeholder{ color:#C9A8B4; }
+  .field-area::placeholder{ color:var(--t-ink-3); }
   .pick-row{ display:flex; align-items:center; gap:9px; padding:10px 13px; border-radius:14px; width:100%; text-align:left;
-    background:rgba(255,255,255,.66); border:1px solid rgba(246,204,220,.7); font-size:12.5px; color:#6B5560; }
+    background:rgba(255,255,255,.66); border:1px solid rgba(246,204,220,.7); font-size:12.5px; color:var(--t-ink); }
   .pick-row[data-on="1"]{ background:linear-gradient(135deg,#FCE3EC,#F6CCDC); border-color:#EFAFC7; color:#4A2F3B; }
   .send-btn{ width:38px; height:38px; border-radius:999px; display:flex; align-items:center; justify-content:center; flex:none;
     background:linear-gradient(135deg,#F6CCDC,#EFAFC7); color:#7A4B5D; }
@@ -622,10 +722,10 @@
     background:rgba(255,255,255,.86); border:1px solid rgba(246,204,220,.95); color:#A9637F; }
   .plus-btn:active{ transform:scale(.94); }
   .plus-btn[data-on="1"]{ background:linear-gradient(135deg,#F6CCDC,#EFAFC7); color:#7A4B5D; transform:rotate(45deg); }
-  .import-hint{ font-size:11px; color:#A08B95; line-height:1.7; }
+  .import-hint{ font-size:11px; color:var(--t-ink-2); line-height:1.7; }
   .import-hint[data-state="ok"]{ color:#B47889; }
   .import-hint[data-state="fail"]{ color:#D07A86; }
-  .import-hint[data-state="busy"]{ color:#C9A8B4; }
+  .import-hint[data-state="busy"]{ color:var(--t-ink-3); }
   /* ===== 自定义确认弹窗 (UI一致性) ===== */
   .custom-confirm-overlay {
     position: fixed; inset: 0; z-index: 9999;
@@ -846,9 +946,9 @@
       <button id="probeGradient" tabindex="-1"></button> 
      </span> <!-- 顶部：宋体时钟 + 日期 + 问候 -->
      <header class="text-right">
-      <div id="clock" class="font-song text-5xl tracking-widest" style="color:#43323B;font-weight:600">--:--</div>
-      <div id="dateLine" class="font-song text-sm mt-2 tracking-wider" style="color:#A08B95">--</div>
-      <div id="greeting" class="font-song text-sm mt-1.5" style="color:#6B5560">--</div>
+      <div id="clock" class="font-song text-5xl tracking-widest" style="color:var(--t-ink);font-weight:600">--:--</div>
+      <div id="dateLine" class="font-song text-sm mt-2 tracking-wider" style="color:var(--t-ink-2)">--</div>
+      <div id="greeting" class="font-song text-sm mt-1.5" style="color:var(--t-ink)">--</div>
      </header>
      <!-- 第一屏的桌面（可拖拽项：app / widget / 图片） -->
      <div id="desk1" class="desk" data-desk-page="1"></div>
@@ -865,26 +965,26 @@
   <!-- ================= 分页指示点 ================= -->
   <div class="fixed left-0 right-0 flex justify-center items-center gap-2" style="bottom:104px;z-index:40" aria-label="分页指示">
    <span class="dot active" data-dot="0"></span> <span class="dot" data-dot="1"></span>
-   <button id="appLibBtn" class="tap" aria-label="App 库" style="margin-left:6px;width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:#F3A4B8;box-shadow:0 0 8px rgba(243,164,184,0.6);color:#fff;border:none;">
+   <button id="appLibBtn" class="tap" aria-label="App 库" style="margin-left:6px;width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:var(--t-accent);box-shadow:0 0 8px var(--t-accent);color:#fff;border:none;">
     <svg class="ic" style="width:12px;height:12px"><use href="#i-folder" /></svg>
    </button>
   </div>
   <!-- ================= 底部 Dock ================= -->
   <nav class="fixed left-1/2 -translate-x-1/2 z-50" style="bottom:18px;width:min(88%,380px);z-index:50" aria-label="Dock">
    <div class="glass rounded-[26px] px-2 py-2 flex">
-    <button data-open="call" class="flex-1 flex flex-col items-center gap-1 py-2 tap" style="color:#6B5560">
+    <button data-open="call" class="flex-1 flex flex-col items-center gap-1 py-2 tap" style="color:var(--t-ink)">
      <svg class="ic">
       <use href="#i-phone" />
      </svg>
      <span class="text-[11px]">通话</span>
     </button>
-    <button data-open="messages" class="relative flex-1 flex flex-col items-center gap-1 py-2 tap" style="color:#6B5560">
+    <button data-open="messages" class="relative flex-1 flex flex-col items-center gap-1 py-2 tap" style="color:var(--t-ink)">
      <svg class="ic">
       <use href="#i-message" />
      </svg>
      <span class="text-[11px]">消息</span> <span id="msgDot" class="reddot" hidden></span>
     </button>
-    <button data-open="settings" class="flex-1 flex flex-col items-center gap-1 py-2 tap" style="color:#6B5560">
+    <button data-open="settings" class="flex-1 flex flex-col items-center gap-1 py-2 tap" style="color:var(--t-ink)">
      <svg class="ic">
       <use href="#i-settings" />
      </svg>
@@ -895,16 +995,16 @@
   <!-- ================= 覆盖层：消息（会话列表） ================= -->
   <div class="overlay" id="ov-messages">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px">
       <use href="#i-chevron-left" />
      </svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px]" style="color:#43323B">消息</div>
-     <div class="text-[11px]" style="color:#A08B95">TA 们都在等你</div>
+     <div class="text-[15px]" style="color:var(--t-ink)">消息</div>
+     <div class="text-[11px]" style="color:var(--t-ink-2)">TA 们都在等你</div>
     </div>
-    <button id="msgAdd" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7);color:#A9637F" aria-label="新建人设">
+    <button id="msgAdd" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a);color:#A9637F" aria-label="新建人设">
      <svg class="ic" style="width:18px;height:18px">
       <use href="#i-plus" />
      </svg>
@@ -922,16 +1022,16 @@
   <!-- ================= 覆盖层：聊天（微信式） ================= -->
   <div class="overlay" id="ov-chat">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button id="chatBack" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button id="chatBack" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px">
       <use href="#i-chevron-left" />
      </svg>
     </button>
     <div class="flex-1 min-w-0 flex flex-col justify-center">
-     <div id="chatTitle" class="text-[16px] font-bold truncate" style="color:#5A4A52"></div>
-     <div id="chatSub" class="text-[11px] truncate mt-0.5" style="color:#A08B95"></div>
+     <div id="chatTitle" class="text-[16px] font-bold truncate" style="color:var(--t-ink)"></div>
+     <div id="chatSub" class="text-[11px] truncate mt-0.5" style="color:var(--t-ink-2)"></div>
     </div>
-    <button id="chatMenu" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7);color:#A9637F" aria-label="聊天选项">
+    <button id="chatMenu" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a);color:#A9637F" aria-label="聊天选项">
      <svg class="ic" style="width:18px;height:18px">
       <use href="#i-edit" />
      </svg>
@@ -940,7 +1040,7 @@
    <div id="chatList" class="flex-1 overflow-y-auto no-bar px-4 flex flex-col gap-3"></div>
    <div class="px-4 pt-2 pb-5 chat-bottom-bar">
     <div class="glass rounded-3xl px-2.5 py-2 flex items-end gap-2">
-     <textarea id="chatInput" class="flex-1 bg-transparent text-[14px] no-bar" rows="1" style="color:#43323B;max-height:92px;resize:none;outline:none;padding:6px 2px" placeholder="输入消息…" autocomplete="off"></textarea>
+     <textarea id="chatInput" class="flex-1 bg-transparent text-[14px] no-bar" rows="1" style="color:var(--t-ink);max-height:92px;resize:none;outline:none;padding:6px 2px" placeholder="输入消息…" autocomplete="off"></textarea>
      <button id="chatPlus" class="plus-btn tap" data-on="0" aria-label="更多功能">
       <svg class="ic" style="width:18px;height:18px">
        <use href="#i-plus" />
@@ -971,6 +1071,11 @@
           <use href="#i-smile" />
          </svg> 
         </span> <span>表情包</span></button>
+       <button id="fnBilingual" class="plus-tile tap" data-on="0" aria-pressed="false"><span class="tk"> 
+         <svg class="ic" style="width:20px;height:20px">
+          <use href="#i-link" />
+         </svg> 
+        </span> <span>双语翻译 <span id="fnBilingualState">关</span></span></button>
       </div>
       <div id="voicePanel" class="mt-3 flex flex-col gap-2" hidden></div>
       <div id="stickerPanel" class="mt-3" hidden>
@@ -992,16 +1097,16 @@
   <!-- ================= 覆盖层：查手机 ================= -->
   <div class="overlay" id="ov-phonecheck">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px">
       <use href="#i-chevron-left" />
      </svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px]" style="color:#43323B">查手机</div>
-     <div class="text-[11px]" style="color:#A08B95">嘘——这是你们的小秘密</div>
+     <div class="text-[15px]" style="color:var(--t-ink)">查手机</div>
+     <div class="text-[11px]" style="color:var(--t-ink-2)">嘘——这是你们的小秘密</div>
     </div>
-    <svg class="ic" style="color:#E293B1">
+    <svg class="ic" style="color:var(--t-accent)">
      <use href="#i-lock" />
     </svg>
    </div>
@@ -1013,8 +1118,8 @@
       </svg>
      </div>
      <div class="flex-1">
-      <div class="text-[12px]" style="color:#A08B95">TA 的手机 · 锁屏状态</div>
-      <div class="text-[17px] font-medium" style="color:#43323B">
+      <div class="text-[12px]" style="color:var(--t-ink-2)">TA 的手机 · 锁屏状态</div>
+      <div class="text-[17px] font-medium" style="color:var(--t-ink)">
        电量 <span id="pcBattery">68</span>% · 昨晚 23:47 充电
       </div>
       <div class="mt-2 h-1.5 rounded-full overflow-hidden" style="background:rgba(226,147,177,.2)">
@@ -1024,28 +1129,28 @@
     </div>
     <div class="glass rounded-3xl p-4">
      <div class="flex items-center gap-2 px-1 pb-2">
-      <svg class="ic" style="width:15px;height:15px;color:#E293B1">
+      <svg class="ic" style="width:15px;height:15px;color:var(--t-accent)">
        <use href="#i-search" />
       </svg>
-      <span class="text-[13px]" style="color:#6B5560">隐秘搜索记录</span>
+      <span class="text-[13px]" style="color:var(--t-ink)">隐秘搜索记录</span>
      </div>
      <ul id="pcSearch"></ul>
     </div>
     <div class="glass rounded-3xl p-4">
      <div class="flex items-center gap-2 px-1 pb-2">
-      <svg class="ic" style="width:15px;height:15px;color:#E293B1">
+      <svg class="ic" style="width:15px;height:15px;color:var(--t-accent)">
        <use href="#i-file" />
       </svg>
-      <span class="text-[13px]" style="color:#6B5560">草稿箱</span>
+      <span class="text-[13px]" style="color:var(--t-ink)">草稿箱</span>
      </div>
      <div id="pcDrafts" class="flex flex-col gap-2"></div>
     </div>
     <div class="glass rounded-3xl p-4">
      <div class="flex items-center gap-2 px-1 pb-2">
-      <svg class="ic" style="width:15px;height:15px;color:#E293B1">
+      <svg class="ic" style="width:15px;height:15px;color:var(--t-accent)">
        <use href="#i-eye" />
       </svg>
-      <span class="text-[13px]" style="color:#6B5560">私密相册</span> <span class="text-[11px] ml-auto" style="color:#C9A8B4">已解锁</span>
+      <span class="text-[13px]" style="color:var(--t-ink)">私密相册</span> <span class="text-[11px] ml-auto" style="color:var(--t-ink-3)">已解锁</span>
      </div>
      <div id="pcAlbum" class="grid grid-cols-3 gap-2"></div>
     </div>
@@ -1054,16 +1159,16 @@
   <!-- ================= 覆盖层：小剧场 ================= -->
   <div class="overlay" id="ov-theater">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px">
       <use href="#i-chevron-left" />
      </svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px]" style="color:#43323B">沉浸式小剧场</div>
-     <div class="text-[11px]" style="color:#A08B95">雨夜 · 末班地铁 · 共伞</div>
+     <div class="text-[15px]" style="color:var(--t-ink)">沉浸式小剧场</div>
+     <div class="text-[11px]" style="color:var(--t-ink-2)">雨夜 · 末班地铁 · 共伞</div>
     </div>
-    <button id="theaterRestart" class="text-[11px] px-3 py-1.5 rounded-full tap" style="background:rgba(255,255,255,.7);color:#A08B95">重来</button>
+    <button id="theaterRestart" class="text-[11px] px-3 py-1.5 rounded-full tap" style="background:var(--t-glass-a);color:var(--t-ink-2)">重来</button>
    </div>
    <div id="storyText" class="flex-1 overflow-y-auto no-bar px-5 flex flex-col gap-3"></div>
    <div id="storyChoices" class="px-5 pt-2 pb-6 flex flex-col gap-2"></div>
@@ -1071,14 +1176,14 @@
   <!-- ================= 覆盖层：通话 ================= -->
   <div class="overlay" id="ov-call">
    <div class="flex-1 flex flex-col items-center justify-center gap-6 px-8">
-    <div class="text-[13px] tracking-widest" style="color:#A08B95">正在呼叫</div>
+    <div class="text-[13px] tracking-widest" style="color:var(--t-ink-2)">正在呼叫</div>
     <div class="w-32 h-32 rounded-full p-1 soft-shadow" style="background:linear-gradient(135deg,#F6CCDC,#FFF)">
      <div class="w-full h-full rounded-full flex items-center justify-center font-song text-4xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889">柚</div>
     </div>
-    <div class="font-song text-2xl" style="color:#43323B">小柚</div>
-    <div id="callStatus" class="text-[13px]" style="color:#A08B95">等待对方接听…</div>
+    <div class="font-song text-2xl" style="color:var(--t-ink)">小柚</div>
+    <div id="callStatus" class="text-[13px]" style="color:var(--t-ink-2)">等待对方接听…</div>
     <div class="flex items-center gap-8 pt-6">
-     <button class="w-14 h-14 rounded-full flex items-center justify-center tap" style="background:rgba(255,255,255,.7);color:#6B5560">
+     <button class="w-14 h-14 rounded-full flex items-center justify-center tap" style="background:var(--t-glass-a);color:var(--t-ink)">
       <svg class="ic" style="width:20px;height:20px">
        <use href="#i-mic" />
       </svg>
@@ -1088,7 +1193,7 @@
        <use href="#i-phone" />
       </svg>
      </button>
-     <button class="w-14 h-14 rounded-full flex items-center justify-center tap" style="background:rgba(255,255,255,.7);color:#6B5560">
+     <button class="w-14 h-14 rounded-full flex items-center justify-center tap" style="background:var(--t-glass-a);color:var(--t-ink)">
       <svg class="ic" style="width:20px;height:20px">
        <use href="#i-video" />
       </svg>
@@ -1099,77 +1204,103 @@
   <!-- ================= 覆盖层：设置 ================= -->
   <div class="overlay" id="ov-settings">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px">
       <use href="#i-chevron-left" />
      </svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px]" style="color:#43323B">设置</div>
+     <div class="text-[15px]" style="color:var(--t-ink)">设置</div>
     </div>
    </div>
-   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3">
-    <div class="glass rounded-3xl p-4 flex items-center gap-4">
-     <div class="w-14 h-14 rounded-full flex items-center justify-center font-song text-xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889">柚</div>
-     <div class="flex-1">
-      <div id="setName" class="text-[15px]" style="color:#43323B">小柚</div>
-      <div class="text-[11px]" style="color:#A08B95">虚拟伴侣 · 白粉极简版</div>
+   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-4">
+    <!-- 个人组 -->
+    <div class="set-group">
+     <div class="set-group-title">个人</div>
+     <div class="set-card">
+      <div class="set-row set-row-static set-profile-head">
+       <div id="setHeadAvatar" class="set-avatar">柚</div>
+       <div class="flex-1 min-w-0">
+        <div id="setName" class="set-row-title">小柚</div>
+        <div class="set-row-sub">虚拟伴侣 · 白粉极简版</div>
+       </div>
+      </div>
+      <div class="set-divider"></div>
+      <label class="set-row set-row-input">
+       <svg class="ic set-ic"><use href="#i-user" /></svg>
+       <span class="set-row-title flex-1">我的昵称</span>
+       <input id="setNick" class="field set-field" maxlength="12" value="小柚">
+      </label>
+      <div class="set-divider"></div>
+      <button id="setProfile" class="set-row tap">
+       <svg class="ic set-ic"><use href="#i-edit" /></svg>
+       <span class="set-row-title flex-1">编辑个人资料</span>
+       <svg class="ic set-arrow"><use href="#i-chevron-left" /></svg>
+      </button>
+      <div class="set-divider"></div>
+      <button id="setMediaBtn" class="set-row tap">
+       <svg class="ic set-ic"><use href="#i-camera" /></svg>
+       <span class="set-row-title flex-1">形象与背景</span>
+       <span class="set-row-val">头像 / 名片背景</span>
+       <svg class="ic set-arrow"><use href="#i-chevron-left" /></svg>
+      </button>
      </div>
     </div>
-    <label class="row-btn" style="cursor:text"> 
-     <svg class="ic" style="width:17px;height:17px;color:#E293B1">
-      <use href="#i-user" />
-     </svg> 
-     <span class="flex-1">我的昵称</span> <input id="setNick" class="field" style="width:130px;padding:7px 12px;text-align:right" maxlength="12" value="小柚"> 
-    </label>
-    <button id="setProfile" class="row-btn tap">
-     <svg class="ic" style="width:17px;height:17px;color:#E293B1">
-      <use href="#i-edit" />
-     </svg>
-     <span class="flex-1">编辑个人资料</span>
-     <svg class="ic" style="width:15px;height:15px;color:#C9A8B4;transform:rotate(180deg)">
-      <use href="#i-chevron-left" />
-     </svg>
-    </button>
-    <div class="glass rounded-3xl p-3 flex flex-col gap-3">
-     <div class="text-[11px] px-1" style="color:#A08B95">形象与背景（从相册选择）</div>
-     <div class="flex gap-3">
-      <button id="setAvatar" class="media-btn tap">更换头像</button>
-      <button id="setCardBg" class="media-btn tap">更换名片背景</button>
+
+    <!-- 外观组 -->
+    <div class="set-group">
+     <div class="set-group-title">外观与功能</div>
+     <div class="set-card">
+      <button data-open="theme" class="set-row tap">
+       <svg class="ic set-ic"><use href="#i-palette" /></svg>
+       <span class="set-row-title flex-1">美化主题</span>
+       <span class="set-row-val">配色 / 字体 / 壁纸</span>
+       <svg class="ic set-arrow"><use href="#i-chevron-left" /></svg>
+      </button>
+      <div class="set-divider"></div>
+      <button id="setStatusBar" class="set-row tap" role="switch" aria-checked="true" aria-label="页面状态栏">
+       <svg class="ic set-ic"><use href="#i-battery" /></svg>
+       <span class="set-row-title flex-1">页面状态栏</span>
+       <span id="setStatusBarLabel" class="switch-label" data-on="true">开</span>
+       <span id="setStatusBarSwitch" class="switch" data-on="true"><span class="switch-knob"></span></span>
+      </button>
+      <div class="set-divider"></div>
+      <button data-open="api" class="set-row tap">
+       <svg class="ic set-ic"><use href="#i-cloud" /></svg>
+       <span class="set-row-title flex-1">聊天 API</span>
+       <span id="setApiSummary" class="set-row-val">未配置</span>
+       <svg class="ic set-arrow"><use href="#i-chevron-left" /></svg>
+      </button>
      </div>
-     <button id="setResetMedia" class="text-[11px] py-1" style="color:#C08FA3">恢复默认形象与背景</button>
     </div>
-    <button data-open="api" class="row-btn tap">
-     <svg class="ic" style="width:17px;height:17px;color:#E293B1">
-      <use href="#i-cloud" />
-     </svg>
-     <span class="flex-1">聊天 API</span> <span id="setApiSummary" class="text-[11px]" style="color:#C9A8B4">未配置</span>
-     <svg class="ic" style="width:15px;height:15px;color:#C9A8B4;transform:rotate(180deg)">
-      <use href="#i-chevron-left" />
-     </svg>
-    </button>
-    <button id="setClearNote" class="row-btn tap">
-     <svg class="ic" style="width:17px;height:17px;color:#E293B1">
-      <use href="#i-trash" />
-     </svg>
-     <span class="flex-1">清空便签</span>
-    </button>
-    <button id="setStatusBar" class="row-btn tap" role="switch" aria-checked="true" aria-label="页面状态栏">
-     <svg class="ic" style="width:17px;height:17px;color:#E293B1">
-      <use href="#i-battery" />
-     </svg>
-     <span class="flex-1">页面状态栏</span> <span id="setStatusBarLabel" class="switch-label" data-on="true">开</span> <span id="setStatusBarSwitch" class="switch" data-on="true"><span class="switch-knob"></span></span>
-    </button>
-    <button data-open="theme" class="row-btn tap">
-     <svg class="ic" style="width:17px;height:17px;color:#E293B1">
-      <use href="#i-palette" />
-     </svg>
-     <span class="flex-1">美化主题</span>
-     <svg class="ic" style="width:15px;height:15px;color:#C9A8B4;transform:rotate(180deg)">
-      <use href="#i-chevron-left" />
-     </svg>
-    </button>
-    <div class="text-[11px] text-center pt-2" style="color:#C9A8B4">数据仅保存在本机 · 单页应用 v1.0</div>
+
+    <!-- 数据组 -->
+    <div class="set-group">
+     <div class="set-group-title">数据</div>
+     <div class="set-card">
+      <button id="setClearNote" class="set-row tap">
+       <svg class="ic set-ic"><use href="#i-trash" /></svg>
+       <span class="set-row-title flex-1">清空便签</span>
+      </button>
+      <div class="set-divider"></div>
+      <button id="backupExport" class="set-row tap">
+       <svg class="ic set-ic"><use href="#i-cloud" /></svg>
+       <span class="set-row-title flex-1">导出备份文件</span>
+       <span class="set-row-val">.json</span>
+       <svg class="ic set-arrow"><use href="#i-chevron-left" /></svg>
+      </button>
+      <div class="set-divider"></div>
+      <label id="backupImportBtn" class="set-row tap" style="position:relative;overflow:hidden;cursor:pointer;">
+       <svg class="ic set-ic"><use href="#i-refresh" /></svg>
+       <span class="set-row-title flex-1">从备份文件恢复</span>
+       <svg class="ic set-arrow"><use href="#i-chevron-left" /></svg>
+       <input id="backupImportFile" type="file" accept=".json,application/json" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+      </label>
+      <div class="set-foot-note">备份内容：所有角色 / 面具 / 人设卡 / 世界书 / 聊天记录 / 头像壁纸 / 主题字体设置。恢复会覆盖当前数据并刷新。</div>
+     </div>
+    </div>
+
+    <div class="text-[11px] text-center pt-1" style="color:var(--t-ink-3)">数据仅保存在本机 · 单页应用 v1.0</div>
    </div>
   </div>
   <!-- ================= 个人资料编辑面板 ================= -->
@@ -1177,10 +1308,10 @@
    <div class="sheet-body no-bar">
     <div class="flex items-center gap-3 px-5 pt-5 pb-4">
      <div class="flex-1">
-      <div class="text-[15px]" style="color:#43323B">编辑个人资料</div>
-      <div class="text-[11px] mt-0.5" style="color:#A08B95">修改后立即生效，仅保存在本机</div>
+      <div class="text-[15px]" style="color:var(--t-ink)">编辑个人资料</div>
+      <div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">修改后立即生效，仅保存在本机</div>
      </div>
-     <button id="profileClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+     <button id="profileClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
       <svg class="ic" style="width:18px;height:18px">
        <use href="#i-x" />
       </svg>
@@ -1197,7 +1328,7 @@
        <button id="sheetPickBg" class="media-btn tap">从相册换背景</button>
       </div>
      </div>
-     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">昵称</span> <input id="pfNick" class="field" maxlength="12" placeholder="她的昵称"> </label> <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">个签</span> <textarea id="pfSign" class="field" rows="2" maxlength="40" placeholder="一句个签"></textarea> </label> <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">坐标 IP</span> <input id="pfLoc" class="field" maxlength="30" placeholder="城市 · 经纬度"> </label>
+     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:var(--t-ink-2)">昵称</span> <input id="pfNick" class="field" maxlength="12" placeholder="她的昵称"> </label> <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:var(--t-ink-2)">个签</span> <textarea id="pfSign" class="field" rows="2" maxlength="40" placeholder="一句个签"></textarea> </label> <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:var(--t-ink-2)">坐标 IP</span> <input id="pfLoc" class="field" maxlength="30" placeholder="城市 · 经纬度"> </label>
      <div class="flex gap-3 pt-1">
       <button id="pfReset" class="media-btn tap">恢复默认</button>
       <button id="pfSave" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">保存</button>
@@ -1205,17 +1336,43 @@
     </div>
    </div>
   </div>
+  <!-- ================= 形象与背景 内页 ================= -->
+  <div class="sheet-mask" id="mediaSheet">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+     <div class="flex-1">
+      <div class="text-[15px]" style="color:var(--t-ink)">形象与背景</div>
+      <div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">从相册选择，仅保存在本机</div>
+     </div>
+     <button id="mediaSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
+      <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
+     </button>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-3">
+     <div class="flex items-center gap-4">
+      <div class="relative shrink-0 w-[64px] h-[64px]">
+       <span class="heart-ring"></span>
+       <div id="mediaSheetAvatar" class="heart-clip relative w-full h-full flex items-center justify-center font-song text-xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889;background-size:cover;background-position:center">柚</div>
+      </div>
+      <div class="flex-1 text-[11px]" style="color:var(--t-ink-2);line-height:1.6;">头像是你在这台小手机里的形象；<br>名片背景是桌面那张票根卡片的底图。</div>
+     </div>
+     <button id="setAvatar" class="media-btn tap">更换头像</button>
+     <button id="setCardBg" class="media-btn tap">更换名片背景</button>
+     <button id="setResetMedia" class="media-btn tap" style="color:var(--t-accent)">恢复默认形象与背景</button>
+    </div>
+   </div>
+  </div>
   <!-- ================= 覆盖层：聊天 API 配置 ================= -->
   <div class="overlay" id="ov-api">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px">
       <use href="#i-chevron-left" />
      </svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px]" style="color:#43323B">聊天 API</div>
-     <div class="text-[11px]" style="color:#A08B95">TA 的回应来自这里 · 可保存多套</div>
+     <div class="text-[15px]" style="color:var(--t-ink)">聊天 API</div>
+     <div class="text-[11px]" style="color:var(--t-ink-2)">TA 的回应来自这里 · 可保存多套</div>
     </div>
     <button id="apiAdd" class="text-[12px] px-3.5 py-1.5 rounded-full tap flex items-center gap-1.5" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#7A4B5D">
      <svg class="ic" style="width:14px;height:14px">
@@ -1227,18 +1384,18 @@
    <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3">
     <div id="apiList" class="flex flex-col gap-2.5"></div>
     <div id="apiEmpty" class="glass rounded-3xl p-7 flex flex-col items-center gap-3 mt-2">
-     <svg class="ic ic-lg" style="color:#E293B1">
+     <svg class="ic ic-lg" style="color:var(--t-accent)">
       <use href="#i-cloud" />
      </svg>
-     <div class="text-[13px]" style="color:#6B5560">还没有配置任何 API</div>
-     <div class="text-[11px] text-center leading-6" style="color:#A08B95">
+     <div class="text-[13px]" style="color:var(--t-ink)">还没有配置任何 API</div>
+     <div class="text-[11px] text-center leading-6" style="color:var(--t-ink-2)">
       填写服务商地址与 Key，拉取并选择模型后保存。
       <br>
       未配置时，TA 会使用内置的本地回应。
      </div>
     </div>
     <div class="glass rounded-3xl p-4 flex flex-col gap-2.5">
-     <div class="text-[11px] px-1" style="color:#A08B95">填写说明</div>
+     <div class="text-[11px] px-1" style="color:var(--t-ink-2)">填写说明</div>
      <div class="text-[11.5px] leading-6" style="color:#8A6B78">
       1. 地址填 OpenAI 兼容的服务根地址，例如 <span style="color:#B47889">https://api.openai.com/v1</span>（不需要带 /chat/completions）。
       <br>
@@ -1254,17 +1411,17 @@
    <div class="sheet-body no-bar">
     <div class="flex items-center gap-3 px-5 pt-5 pb-4">
      <div class="flex-1">
-      <div id="apiSheetTitle" class="text-[15px]" style="color:#43323B">新增 API</div>
-      <div class="text-[11px] mt-0.5" style="color:#A08B95">填好地址与 Key 后拉取模型，选一个保存</div>
+      <div id="apiSheetTitle" class="text-[15px]" style="color:var(--t-ink)">新增 API</div>
+      <div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">填好地址与 Key 后拉取模型，选一个保存</div>
      </div>
-     <button id="apiSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+     <button id="apiSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
       <svg class="ic" style="width:18px;height:18px">
        <use href="#i-x" />
       </svg>
      </button>
     </div>
     <div class="px-5 pb-8 flex flex-col gap-3.5">
-     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">备注名称</span> <input id="apiName" class="field" maxlength="16" placeholder="例如：我的主力模型" autocomplete="off"> </label> <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">接口地址（Base URL）</span> <input id="apiUrl" class="field" maxlength="160" placeholder="https://api.example.com/v1" autocomplete="off" autocapitalize="off" spellcheck="false"> </label> <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">密钥（API Key）</span> <input id="apiKey" class="field" maxlength="200" type="password" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false"> </label>
+     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:var(--t-ink-2)">备注名称</span> <input id="apiName" class="field" maxlength="16" placeholder="例如：我的主力模型" autocomplete="off"> </label> <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:var(--t-ink-2)">接口地址（Base URL）</span> <input id="apiUrl" class="field" maxlength="160" placeholder="https://api.example.com/v1" autocomplete="off" autocapitalize="off" spellcheck="false"> </label> <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:var(--t-ink-2)">密钥（API Key）</span> <input id="apiKey" class="field" maxlength="200" type="password" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false"> </label>
      <div class="flex items-center gap-3">
       <button id="apiFetch" class="api-mini tap flex items-center gap-1.5" style="padding:8px 14px;font-size:12px">
        <svg class="ic" style="width:14px;height:14px">
@@ -1272,10 +1429,10 @@
        </svg>
        拉取模型
       </button>
-      <span id="apiFetchHint" class="text-[11px] flex-1" style="color:#A08B95">尚未拉取</span>
+      <span id="apiFetchHint" class="text-[11px] flex-1" style="color:var(--t-ink-2)">尚未拉取</span>
      </div>
      <div class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:#A08B95">模型</span> <input id="apiModel" class="field" maxlength="80" placeholder="可直接填写模型 ID，或从下方列表选择" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">模型</span> <input id="apiModel" class="field" maxlength="80" placeholder="可直接填写模型 ID，或从下方列表选择" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div id="apiModelList" class="model-scroll no-bar flex flex-col gap-1.5"></div>
      </div>
      <div class="flex gap-3 pt-1">
@@ -1290,59 +1447,59 @@
    <div class="sheet-body no-bar">
     <div class="flex items-center gap-3 px-5 pt-5 pb-4">
      <div class="flex-1">
-      <div id="personaSheetTitle" class="text-[15px]" style="color:#43323B">创建人设</div>
-      <div class="text-[11px] mt-0.5" style="color:#A08B95">姓名、备注、角色设定，并绑定一本世界书</div>
+      <div id="personaSheetTitle" class="text-[15px]" style="color:var(--t-ink)">创建人设</div>
+      <div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">姓名、备注、角色设定，并绑定一本世界书</div>
      </div>
-     <button id="personaSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+     <button id="personaSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
       <svg class="ic" style="width:18px;height:18px">
        <use href="#i-x" />
       </svg>
      </button>
     </div>
     <div class="px-5 pb-8 flex flex-col gap-3.5">
-     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">姓名（必填）</span> <input id="psName" class="field" maxlength="12" placeholder="例如：顾云深" autocomplete="off"> </label> 
+     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:var(--t-ink-2)">姓名（必填）</span> <input id="psName" class="field" maxlength="12" placeholder="例如：顾云深" autocomplete="off"> </label> 
      <div class="flex flex-col gap-1.5 mt-1">
-      <span class="text-[11px] px-1" style="color:#A08B95">角色头像</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">角色头像</span>
       <div class="flex items-center gap-3">
         <span class="wx-avatar-lg heart-ava" style="width:52px;height:52px;"><span id="psAvatarPreview" class="heart-shape him" style="font-size:18px;"></span></span>
         <button type="button" id="psPickAvatar" class="media-btn tap" style="flex:1;">选择头像图片</button>
         <button type="button" id="psClearAvatar" class="media-btn tap" style="flex:0 0 auto;padding:0 14px;">清除</button>
       </div>
      </div>
-     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">备注</span> <input id="psNote" class="field" maxlength="20" placeholder="例如：温柔学长 / 只在晚上出现" autocomplete="off"> </label> 
-     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:#A08B95">角色设定</span> <textarea id="psRole" class="field-area" rows="4" maxlength="600" placeholder="他是什么样的人？说话语气、与你的关系、□□口癥……写得越具体，回应越贴脸。"></textarea> </label>
+     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:var(--t-ink-2)">备注</span> <input id="psNote" class="field" maxlength="20" placeholder="例如：温柔学长 / 只在晚上出现" autocomplete="off"> </label> 
+     <label class="flex flex-col gap-1.5"> <span class="text-[11px] px-1" style="color:var(--t-ink-2)">角色设定</span> <textarea id="psRole" class="field-area" rows="4" maxlength="600" placeholder="他是什么样的人？说话语气、与你的关系、□□口癥……写得越具体，回应越贴脸。"></textarea> </label>
      
      <div class="flex flex-col gap-1.5 mt-1">
-      <span class="text-[11px] px-1" style="color:#A08B95">TA 的说话天性</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">TA 的说话天性</span>
       <div class="flex gap-2">
         <!-- 话多 -->
         <label class="flex-1 glass-soft rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all border-2 border-transparent has-[:checked]:border-[#E293B1] has-[:checked]:bg-[#FFF0F5]">
           <input type="radio" name="pTalkStyle" value="talkative" class="hidden">
-          <span class="text-[12px] font-bold" style="color:#5A4A52">话唠贴贴</span>
+          <span class="text-[12px] font-bold" style="color:var(--t-ink)">话唠贴贴</span>
         </label>
         <!-- 适中 -->
         <label class="flex-1 glass-soft rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all border-2 border-transparent has-[:checked]:border-[#E293B1] has-[:checked]:bg-[#FFF0F5]">
           <input type="radio" name="pTalkStyle" value="normal" class="hidden" checked>
-          <span class="text-[12px] font-bold" style="color:#5A4A52">温和适中</span>
+          <span class="text-[12px] font-bold" style="color:var(--t-ink)">温和适中</span>
         </label>
         <!-- 简练 -->
         <label class="flex-1 glass-soft rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-all border-2 border-transparent has-[:checked]:border-[#E293B1] has-[:checked]:bg-[#FFF0F5]">
           <input type="radio" name="pTalkStyle" value="concise" class="hidden">
-          <span class="text-[12px] font-bold" style="color:#5A4A52">高冷简练</span>
+          <span class="text-[12px] font-bold" style="color:var(--t-ink)">高冷简练</span>
         </label>
       </div>
      </div>
 
      <div class="flex flex-col gap-1.5 mt-1">
-      <span class="text-[11px] px-1" style="color:#A08B95">回复方式</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">回复方式</span>
       <div class="glass-soft rounded-2xl p-3 flex flex-col gap-3">
         <div class="text-[10px]" style="color:#8F7A85; line-height:1.5;">选“自动回复”后，你发完消息 TA 会自己回；选“点击响应”则保持原来的“响应”键。</div>
         
         <!-- 自动回复开关 -->
         <label class="flex items-center justify-between p-3 rounded-xl cursor-pointer transition-colors" style="background:rgba(255,255,255,0.6)">
           <div class="flex flex-col">
-            <span class="text-[13px] font-bold" style="color:#5A4A52">自动回复</span>
-            <span class="text-[10px] mt-0.5" style="color:#A08B95" id="autoReplyDesc">已关闭，发完消息自己点“响应”</span>
+            <span class="text-[13px] font-bold" style="color:var(--t-ink)">自动回复</span>
+            <span class="text-[10px] mt-0.5" style="color:var(--t-ink-2)" id="autoReplyDesc">已关闭，发完消息自己点“响应”</span>
           </div>
           <!-- 纯手工打造的粉白主题 Switch 开关 -->
           <div class="relative w-11 h-6 rounded-full transition-colors duration-300" id="autoReplySwitchBg" style="background:rgba(226,147,177,0.3)">
@@ -1353,7 +1510,7 @@
 
         <!-- 延时选项 (隐藏状态，开启自动回复后显示) -->
         <div id="delayOptions" class="hidden flex-col gap-2 mt-1">
-          <span class="text-[11px]" style="color:#A08B95">延时几秒再回</span>
+          <span class="text-[11px]" style="color:var(--t-ink-2)">延时几秒再回</span>
           <div class="flex gap-2">
             <label class="flex-1 text-center py-1.5 rounded-full border border-[rgba(226,147,177,0.3)] cursor-pointer transition-all has-[:checked]:bg-[#EFA6BA] has-[:checked]:text-white has-[:checked]:border-[#EFA6BA] text-[12px]" style="color:#8F7A85">
               <input type="radio" name="replyDelay" value="0" class="hidden">立即
@@ -1376,17 +1533,17 @@
      </div>
 
      <div class="flex flex-col gap-1.5 mt-1">
-      <span class="text-[11px] px-1" style="color:#A08B95">我的面具 (可选)</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">我的面具 (可选)</span>
       <div class="glass-soft rounded-2xl p-3 flex flex-col gap-2">
         <div class="flex items-center justify-between tap" onclick="toggleAccordion('accMask')">
           <div class="flex flex-col">
-            <span class="text-[13px]" style="color:#5A4A52">选择你的身份马甲</span>
-            <span class="text-[10px]" style="color:#A08B95">以不同身份面对TA，触发专属剧情</span>
+            <span class="text-[13px]" style="color:var(--t-ink)">选择你的身份马甲</span>
+            <span class="text-[10px]" style="color:var(--t-ink-2)">以不同身份面对TA，触发专属剧情</span>
           </div>
-          <svg class="ic transition-transform" id="ic-accMask" style="color:#E293B1;width:16px;height:16px"><use href="#i-chevron-right"/></svg>
+          <svg class="ic transition-transform" id="ic-accMask" style="color:var(--t-accent);width:16px;height:16px"><use href="#i-chevron-right"/></svg>
         </div>
         <div id="accMask" class="hidden flex-col gap-1.5 mt-1 pt-2 border-t border-[rgba(226,147,177,0.2)]">
-          <div class="text-[10px]" style="color:#A08B95; line-height:1.6;">
+          <div class="text-[10px]" style="color:var(--t-ink-2); line-height:1.6;">
             面具可以在「MY SOUL · 面具」里统一创建与管理。选定好面具后，点击下方按钮进入面具管理页面。
           </div>
           <button type="button" class="media-btn tap" onclick="closePersonaSheetThenOpenMask()">打开面具管理</button>
@@ -1396,31 +1553,31 @@
      </div>
 
      <div class="flex flex-col gap-1.5 mt-1">
-      <span class="text-[11px] px-1" style="color:#A08B95">绑定人设卡 (可选)</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">绑定人设卡 (可选)</span>
       <div class="glass-soft rounded-2xl p-3 flex flex-col gap-2">
         <div class="flex items-center justify-between tap" onclick="toggleAccordion('accCard')">
           <div class="flex flex-col">
-            <span class="text-[13px]" style="color:#5A4A52">选择已拥有的人设卡面</span>
-            <span class="text-[10px]" style="color:#A08B95">立绘、专属语音、特殊交互</span>
+            <span class="text-[13px]" style="color:var(--t-ink)">选择已拥有的人设卡面</span>
+            <span class="text-[10px]" style="color:var(--t-ink-2)">立绘、专属语音、特殊交互</span>
           </div>
-          <svg class="ic transition-transform" id="ic-accCard" style="color:#E293B1;width:16px;height:16px"><use href="#i-chevron-right"/></svg>
+          <svg class="ic transition-transform" id="ic-accCard" style="color:var(--t-accent);width:16px;height:16px"><use href="#i-chevron-right"/></svg>
         </div>
         <div id="accCard" class="hidden flex-col gap-1.5 mt-1 pt-2 border-t border-[rgba(226,147,177,0.2)]">
-          <div id="psPcardBrief" class="text-[10px]" style="color:#A08B95; line-height:1.6;">加载中…</div>
+          <div id="psPcardBrief" class="text-[10px]" style="color:var(--t-ink-2); line-height:1.6;">加载中…</div>
           <button type="button" class="media-btn tap" onclick="closePersonaSheetThenOpenPCards()">打开人设卡管理</button>
         </div>
       </div>
      </div>
 
      <div class="flex flex-col gap-1.5 mt-1">
-      <span class="text-[11px] px-1" style="color:#A08B95">绑定世界书（可多选）</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">绑定世界书（可多选）</span>
       <div class="glass-soft rounded-2xl p-3 flex flex-col gap-2">
         <div class="flex items-center justify-between tap" onclick="toggleAccordion('accWorld')">
           <div class="flex flex-col">
-            <span class="text-[13px]" style="color:#5A4A52">选择世界背景</span>
-            <span class="text-[10px]" style="color:#A08B95">为你们的羁绊设定世界观</span>
+            <span class="text-[13px]" style="color:var(--t-ink)">选择世界背景</span>
+            <span class="text-[10px]" style="color:var(--t-ink-2)">为你们的羁绊设定世界观</span>
           </div>
-          <svg class="ic transition-transform" id="ic-accWorld" style="color:#E293B1;width:16px;height:16px"><use href="#i-chevron-right"/></svg>
+          <svg class="ic transition-transform" id="ic-accWorld" style="color:var(--t-accent);width:16px;height:16px"><use href="#i-chevron-right"/></svg>
         </div>
         <div id="accWorld" class="hidden flex-col gap-1.5 mt-1 pt-2 border-t border-[rgba(226,147,177,0.2)]">
           <div id="psWorldList" class="flex flex-col gap-1.5"></div>
@@ -1439,14 +1596,14 @@
   <!-- ================= 覆盖层：线下模式（世界书） ================= -->
   <div class="overlay" id="ov-worldbook">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px] font-bold" style="color:#5A4A52">线下模式</div>
-     <div class="text-[11px]" style="color:#A08B95">走出屏幕，和 TA 在某个时间地点相遇</div>
+     <div class="text-[15px] font-bold" style="color:var(--t-ink)">线下模式</div>
+     <div class="text-[11px]" style="color:var(--t-ink-2)">走出屏幕，和 TA 在某个时间地点相遇</div>
     </div>
-    <button id="wbAdd" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7);color:#A9637F">
+    <button id="wbAdd" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a);color:#A9637F">
      <svg class="ic" style="width:18px;height:18px"><use href="#i-plus" /></svg>
     </button>
    </div>
@@ -1457,25 +1614,25 @@
    <div class="sheet-body no-bar">
     <div class="flex items-center gap-3 px-5 pt-5 pb-4">
      <div class="flex-1">
-      <div id="wbSheetTitle" class="text-[15px]" style="color:#43323B">新建线下世界</div>
-      <div class="text-[11px] mt-0.5" style="color:#A08B95">设定一个时间地点，和 TA 在线下相遇</div>
+      <div id="wbSheetTitle" class="text-[15px]" style="color:var(--t-ink)">新建线下世界</div>
+      <div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">设定一个时间地点，和 TA 在线下相遇</div>
      </div>
-     <button id="wbSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+     <button id="wbSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
       <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
      </button>
     </div>
     <div class="px-5 pb-8 flex flex-col gap-3.5">
      <label class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:#A08B95">世界名字（必填）</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">世界名字（必填）</span>
       <input id="wbTitle" class="field" maxlength="20" placeholder="例如：雨夜天桥、海边的清晨" autocomplete="off">
      </label>
      <label class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:#A08B95">你们的时间</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">你们的时间</span>
       <input id="wbTime" class="field" maxlength="30" placeholder="例如：12月24日 平安夜 20:00 / 某个雪夜" autocomplete="off">
      </label>
      <div class="flex flex-col gap-1.5">
       <div class="flex items-center justify-between">
-       <span class="text-[11px] px-1" style="color:#A08B95">世界观设定</span>
+       <span class="text-[11px] px-1" style="color:var(--t-ink-2)">世界观设定</span>
        <label class="media-btn tap" style="padding:4px 10px;font-size:11px;display:inline-flex;align-items:center;cursor:pointer;position:relative;overflow:hidden;">导入文本(txt/docx)
         <input id="wbDocFile" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
        </label>
@@ -1483,15 +1640,15 @@
       <textarea id="wbText" class="field-area" rows="5" maxlength="2000" placeholder="这个世界的样貌、规则、氛围、你们所处的位置……也可以点右上角导入 txt / Word(.docx)。"></textarea>
      </div>
      <div class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:#A08B95">在场的角色（可多选，不选=全部）</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">在场的角色（可多选，不选=全部）</span>
       <div id="wbCharList" class="flex flex-col gap-1.5"></div>
      </div>
      <div class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:#A08B95">绑定世界书（可多选，引用已有世界观）</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">绑定世界书（可多选，引用已有世界观）</span>
       <div id="wbRefList" class="flex flex-col gap-1.5"></div>
      </div>
      <div class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:#A08B95">绑定人设卡（可多选，选中后以该身份出现）</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">绑定人设卡（可多选，选中后以该身份出现）</span>
       <div id="wbMaskList" class="flex flex-col gap-1.5"></div>
      </div>
      <div class="flex gap-3 pt-1">
@@ -1506,21 +1663,21 @@
    <div class="sheet-body no-bar">
     <div class="flex items-center gap-3 px-5 pt-5 pb-4">
      <div class="flex-1">
-      <div id="pcSheetTitle" class="text-[15px]" style="color:#43323B">新建人设卡</div>
-      <div class="text-[11px] mt-0.5" style="color:#A08B95">把一份设定交给 TA，TA 会认真读完并理解</div>
+      <div id="pcSheetTitle" class="text-[15px]" style="color:var(--t-ink)">新建人设卡</div>
+      <div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">把一份设定交给 TA，TA 会认真读完并理解</div>
      </div>
-     <button id="pcSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+     <button id="pcSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
       <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
      </button>
     </div>
     <div class="px-5 pb-8 flex flex-col gap-3.5">
      <label class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:#A08B95">人设卡名字（必填）</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">人设卡名字（必填）</span>
       <input id="pcName" class="field" maxlength="20" placeholder="例如：魔法学院的学生 / 他的青梅竹马" autocomplete="off">
      </label>
      <div class="flex flex-col gap-1.5">
       <div class="flex items-center justify-between">
-       <span class="text-[11px] px-1" style="color:#A08B95">设定正文</span>
+       <span class="text-[11px] px-1" style="color:var(--t-ink-2)">设定正文</span>
        <div class="flex gap-2">
         <label class="media-btn tap" style="padding:4px 10px;font-size:11px;display:inline-flex;align-items:center;cursor:pointer;position:relative;overflow:hidden;">导入txt/docx
          <input id="pcDocFile" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
@@ -1529,7 +1686,7 @@
        </div>
       </div>
       <textarea id="pcText" class="field-area" rows="8" placeholder="把完整设定写在这里，也可以点右上角导入 txt / Word(.docx) 或粘贴一大段文本。最多 20000 字。"></textarea>
-      <div id="pcLenHint" class="text-[10px] text-right px-1" style="color:#A08B95;">0 / 20000 字</div>
+      <div id="pcLenHint" class="text-[10px] text-right px-1" style="color:var(--t-ink-2);">0 / 20000 字</div>
      </div>
      <div class="flex gap-3 pt-1">
       <button id="pcCancel" class="media-btn tap">取消</button>
@@ -1543,10 +1700,10 @@
    <div class="sheet-body no-bar">
     <div class="flex items-center gap-3 px-5 pt-5 pb-4">
      <div class="flex-1">
-      <div id="pcBindTitle" class="text-[15px]" style="color:#43323B">绑定给角色</div>
-      <div class="text-[11px] mt-0.5" style="color:#A08B95">勾选后，这些角色会理解这张人设卡</div>
+      <div id="pcBindTitle" class="text-[15px]" style="color:var(--t-ink)">绑定给角色</div>
+      <div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">勾选后，这些角色会理解这张人设卡</div>
      </div>
-     <button id="pcBindClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+     <button id="pcBindClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
       <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
      </button>
     </div>
@@ -1562,22 +1719,22 @@
   <!-- 人设卡学习进度弹窗 -->
   <div id="pcLearning" class="pc-learning-mask">
    <div class="pc-learning-box">
-    <div id="pcLearnTitle" class="text-[13px] text-center" style="color:#5A4A52;">TA 正在认真阅读…</div>
+    <div id="pcLearnTitle" class="text-[13px] text-center" style="color:var(--t-ink);">TA 正在认真阅读…</div>
     <div class="pc-learn-bar"><div id="pcLearnBar" class="pc-learn-bar-fill"></div></div>
-    <div id="pcLearnPct" class="text-[11px] text-center" style="color:#A08B95;">0%</div>
+    <div id="pcLearnPct" class="text-[11px] text-center" style="color:var(--t-ink-2);">0%</div>
    </div>
   </div>
   <!-- ================= 覆盖层：面具（我的身份） ================= -->
   <div class="overlay" id="ov-persona-card">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px] font-bold" style="color:#5A4A52">我的面具</div>
-     <div class="text-[11px]" style="color:#A08B95">切换你在他眼中的身份</div>
+     <div class="text-[15px] font-bold" style="color:var(--t-ink)">我的面具</div>
+     <div class="text-[11px]" style="color:var(--t-ink-2)">切换你在他眼中的身份</div>
     </div>
-    <button id="maskAdd" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7);color:#A9637F">
+    <button id="maskAdd" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a);color:#A9637F">
      <svg class="ic" style="width:18px;height:18px"><use href="#i-plus" /></svg>
     </button>
    </div>
@@ -1590,24 +1747,24 @@
    <div class="sheet-body no-bar">
     <div class="flex items-center gap-3 px-5 pt-5 pb-4">
      <div class="flex-1">
-      <div id="maskSheetTitle" class="text-[15px]" style="color:#43323B">新建面具</div>
-      <div class="text-[11px] mt-0.5" style="color:#A08B95">给你一个身份，以不同的角色面对 TA</div>
+      <div id="maskSheetTitle" class="text-[15px]" style="color:var(--t-ink)">新建面具</div>
+      <div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">给你一个身份，以不同的角色面对 TA</div>
      </div>
-     <button id="maskSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.8)">
+     <button id="maskSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
       <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
      </button>
     </div>
     <div class="px-5 pb-8 flex flex-col gap-3.5">
      <label class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:#A08B95">面具名字（必填）</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">面具名字（必填）</span>
       <input id="mdName" class="field" maxlength="12" placeholder="例如：失忆的魔女" autocomplete="off">
      </label>
      <label class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:#A08B95">我在 TA 眼中的昵称</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">我在 TA 眼中的昵称</span>
       <input id="mdNick" class="field" maxlength="12" placeholder="例如：小魔女、阿柚（留空则用面具名）" autocomplete="off">
      </label>
      <div class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:#A08B95">面具头像</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">面具头像</span>
       <div class="flex items-center gap-3">
        <span class="wx-avatar-lg heart-ava" style="width:52px;height:52px;"><span id="mdAvatarPreview" class="heart-shape me" style="font-size:18px;"></span></span>
        <button type="button" id="mdPickAvatar" class="media-btn tap" style="flex:1;">选择头像图片</button>
@@ -1616,14 +1773,14 @@
      </div>
      <div class="flex flex-col gap-1.5">
       <div class="flex items-center justify-between">
-       <span class="text-[11px] px-1" style="color:#A08B95">身份设定</span>
+       <span class="text-[11px] px-1" style="color:var(--t-ink-2)">身份设定</span>
        <button type="button" id="mdImport" class="media-btn tap" style="padding:4px 10px;font-size:11px;">导入文本(txt/docx)</button>
       </div>
       <textarea id="mdDesc" class="field-area" rows="5" maxlength="2000" placeholder="你的身份、与 TA 的关系、性格……写得越具体，TA 越会按这个人设看待你。也可以点右上角导入 txt / Word(.docx) 文档。"></textarea>
       <input id="maskDocFile" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" style="display:none">
      </div>
      <div class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:#A08B95">绑定角色（可多选，不选=对所有角色生效）</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">绑定角色（可多选，不选=对所有角色生效）</span>
       <div id="mdCharList" class="flex flex-col gap-1.5"></div>
      </div>
      <div class="flex gap-3 pt-1">
@@ -1636,32 +1793,34 @@
   <!-- ================= 覆盖层：美化主题（配色 / 字体 / 壁纸） ================= -->
   <div class="overlay" id="ov-theme">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px] font-bold" style="color:#5A4A52">美化主题</div>
-     <div class="text-[11px]" style="color:#A08B95">配色 · 字体 · 壁纸</div>
+     <div class="text-[15px] font-bold" style="color:var(--t-ink)">美化主题</div>
+     <div class="text-[11px]" style="color:var(--t-ink-2)">配色 · 字体 · 壁纸</div>
     </div>
    </div>
    <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-5 mt-2">
     <div>
-     <div class="text-[11px] px-1 pb-2" style="color:#A08B95">配色</div>
+     <div class="text-[11px] px-1 pb-2" style="color:var(--t-ink-2)">主题预设</div>
      <div id="themeColorRow" class="grid grid-cols-3 gap-3"></div>
     </div>
     <div>
      <div class="flex items-center justify-between px-1 pb-2">
-      <div class="text-[11px]" style="color:#A08B95">字体</div>
-      <button id="fontImportBtn" class="media-btn tap" style="padding:4px 10px;font-size:11px;">导入 ttf 字体</button>
+      <div class="text-[11px]" style="color:var(--t-ink-2)">字体</div>
+      <label id="fontImportBtn" class="media-btn tap" style="padding:4px 10px;font-size:11px;position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">导入 ttf 字体
+       <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+      </label>
      </div>
      <div id="fontList" class="flex flex-col gap-2"></div>
-     <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;">
     </div>
     <div>
-     <div class="text-[11px] px-1 pb-2" style="color:#A08B95">壁纸</div>
+     <div class="text-[11px] px-1 pb-2" style="color:var(--t-ink-2)">壁纸</div>
      <div id="wallpaperRow" class="grid grid-cols-3 gap-3"></div>
-     <button id="wallpaperPick" class="media-btn tap" style="margin-top:10px;">从相册选一张壁纸</button>
-     <input id="wallpaperFile" type="file" accept="image/*" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;">
+     <label id="wallpaperPick" class="media-btn tap" style="margin-top:10px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;">从相册选一张壁纸
+      <input id="wallpaperFile" type="file" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+     </label>
      <button id="wallpaperClear" class="media-btn tap" style="margin-top:8px;">清除壁纸（恢复默认）</button>
     </div>
    </div>
@@ -1669,12 +1828,12 @@
   <!-- ================= 覆盖层：App 库 ================= -->
   <div class="overlay" id="ov-applib">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px] font-bold" style="color:#5A4A52">App 库</div>
-     <div class="text-[11px]" style="color:#A08B95">收起来的 App 在这里，点一下放回桌面</div>
+     <div class="text-[15px] font-bold" style="color:var(--t-ink)">App 库</div>
+     <div class="text-[11px]" style="color:var(--t-ink-2)">收起来的 App 在这里，点一下放回桌面</div>
     </div>
    </div>
    <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3 mt-2">
@@ -1684,21 +1843,21 @@
   <!-- ================= 覆盖层：小组件库 ================= -->
   <div class="overlay" id="ov-widgets">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px] font-bold" style="color:#5A4A52">小组件库</div>
-     <div class="text-[11px]" style="color:#A08B95">挑几个组件，摆到任意一屏</div>
+     <div class="text-[15px] font-bold" style="color:var(--t-ink)">小组件库</div>
+     <div class="text-[11px]" style="color:var(--t-ink-2)">挑几个组件，摆到任意一屏</div>
     </div>
    </div>
    <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-4 mt-2">
     <div>
-     <div class="text-[11px] px-1 pb-2" style="color:#A08B95">已添加</div>
+     <div class="text-[11px] px-1 pb-2" style="color:var(--t-ink-2)">已添加</div>
      <div id="wgAddedList"></div>
     </div>
     <div>
-     <div class="text-[11px] px-1 pb-2" style="color:#A08B95">可添加的小组件</div>
+     <div class="text-[11px] px-1 pb-2" style="color:var(--t-ink-2)">可添加的小组件</div>
      <div id="wgLibrary" class="wg-grid"></div>
     </div>
    </div>
@@ -1706,13 +1865,13 @@
   <!-- ================= 覆盖层：通用模块 ================= -->
   <div class="overlay" id="ov-generic">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px">
       <use href="#i-chevron-left" />
      </svg>
     </button>
     <div class="flex-1">
-     <div id="genericTitle" class="text-[15px]" style="color:#43323B">模块</div>
+     <div id="genericTitle" class="text-[15px]" style="color:var(--t-ink)">模块</div>
     </div>
    </div>
    <div id="genericBody" class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3"></div>
@@ -1720,13 +1879,13 @@
   <!-- ================= 覆盖层：便签编辑 ================= -->
   <div class="overlay" id="ov-note">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
-    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
      <svg class="ic" style="width:18px;height:18px">
       <use href="#i-chevron-left" />
      </svg>
     </button>
     <div class="flex-1">
-     <div class="text-[15px]" style="color:#43323B">随手随记</div>
+     <div class="text-[15px]" style="color:var(--t-ink)">随手随记</div>
     </div>
     <button id="noteSave" class="text-[12px] px-3.5 py-1.5 rounded-full tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#7A4B5D">保存</button>
    </div>
@@ -1752,6 +1911,7 @@
 
   /* ---------- 状态 ---------- */
   var state = { page: 0, nick: '小柚', unread: true, currentChar: 'c1', chats: {},
+    bilingual: false,
     sign: '“做我宇宙里最亮的那颗”', loc: '上海 · 31.23°N, 121.47°E', avatar: '', cardBg: '', chatBg: '', activeMaskId: '', activeWorldId: '' };
 
   /* ---------- 时钟 / 问候 ---------- */
@@ -2018,10 +2178,10 @@
                       : '<span class="heart-shape me">' + (state.nick ? state.nick.charAt(0) : '我') + '</span>') +
       '</span>' +
       '<div class="flex-1 min-w-0">' +
-        '<div class="text-[14px] font-bold" style="color:#5A4A52;">默认身份 · ' + esc2(state.nick) + '</div>' +
-        '<div class="text-[11px] mt-0.5" style="color:#A08B95;">不使用面具（你的本名）</div>' +
+        '<div class="text-[14px] font-bold" style="color:var(--t-ink);">默认身份 · ' + esc2(state.nick) + '</div>' +
+        '<div class="text-[11px] mt-0.5" style="color:var(--t-ink-2);">不使用面具（你的本名）</div>' +
       '</div>' +
-      (isDefault ? '<span style="font-size:11px;color:#E293B1;font-weight:bold;">使用中</span>' : '') +
+      (isDefault ? '<span style="font-size:11px;color:var(--t-accent);font-weight:bold;">使用中</span>' : '') +
     '</div>';
 
     // 面具列表
@@ -2042,22 +2202,22 @@
                     : '<span class="heart-shape me">' + (m.name ? m.name.charAt(0) : '面') + '</span>') +
         '</span>' +
         '<div class="flex-1 min-w-0">' +
-          '<div class="text-[14px] font-bold" style="color:#5A4A52;">' + esc2(m.name) +
-            (m.nick ? ' <span style="font-size:10px;color:#C9A8B4;font-weight:normal;">· 昵称：' + esc2(m.nick) + '</span>' : '') +
-            (active ? ' <span style="font-size:10px;color:#E293B1;">使用中</span>' : '') + '</div>' +
+          '<div class="text-[14px] font-bold" style="color:var(--t-ink);">' + esc2(m.name) +
+            (m.nick ? ' <span style="font-size:10px;color:var(--t-ink-3);font-weight:normal;">· 昵称：' + esc2(m.nick) + '</span>' : '') +
+            (active ? ' <span style="font-size:10px;color:var(--t-accent);">使用中</span>' : '') + '</div>' +
           (m.desc ? '<div class="text-[11px] mt-0.5 truncate" style="color:#8F7A85;">' + esc2(m.desc) + '</div>' : '') +
-          '<div class="text-[10px] mt-0.5" style="color:#C9A8B4;">' + esc2(boundText) + '</div>' +
+          '<div class="text-[10px] mt-0.5" style="color:var(--t-ink-3);">' + esc2(boundText) + '</div>' +
         '</div>' +
         '<div class="flex flex-col gap-1 flex-none">' +
-          '<button class="mask-edit-btn tap" data-mask-edit="' + m.id + '" style="padding:6px 10px;font-size:11px;color:#E293B1;border:1px solid rgba(226,147,177,.4);border-radius:12px;background:rgba(255,255,255,.5);">编辑</button>' +
-          '<button class="mask-del-btn tap" data-mask-del="' + m.id + '" style="padding:6px 10px;font-size:11px;color:#B36D82;border:1px solid rgba(226,147,177,.4);border-radius:12px;background:rgba(255,255,255,.5);">删除</button>' +
+          '<button class="mask-edit-btn tap" data-mask-edit="' + m.id + '" style="padding:6px 10px;font-size:11px;color:var(--t-accent);border:1px solid rgba(226,147,177,.4);border-radius:12px;background:var(--t-glass-b);">编辑</button>' +
+          '<button class="mask-del-btn tap" data-mask-del="' + m.id + '" style="padding:6px 10px;font-size:11px;color:#B36D82;border:1px solid rgba(226,147,177,.4);border-radius:12px;background:var(--t-glass-b);">删除</button>' +
         '</div>' +
       '</div>';
     });
 
     if (MASKS.length === 0) {
       html += '<div class="glass-soft rounded-2xl p-5 text-center" style="color:#8F7A85;font-size:12px;line-height:1.7;">' +
-        '还没有面具。<br>点右上角 <span style="color:#E293B1;font-weight:bold;">+</span> 创建一个身份，<br>以「失忆的魔女」「普通的同桌」等身份去面对 TA。' +
+        '还没有面具。<br>点右上角 <span style="color:var(--t-accent);font-weight:bold;">+</span> 创建一个身份，<br>以「失忆的魔女」「普通的同桌」等身份去面对 TA。' +
       '</div>';
     }
 
@@ -2250,19 +2410,19 @@
     if (cl) {
       var chars = allChars();
       if (chars.length === 0) {
-        cl.innerHTML = '<div class="text-[11px] text-center py-3" style="color:#A08B95;">还没有任何角色</div>';
+        cl.innerHTML = '<div class="text-[11px] text-center py-3" style="color:var(--t-ink-2);">还没有任何角色</div>';
       } else {
         cl.innerHTML = chars.map(function (c) {
           var on = !!window._maskPickedChars[c.id];
-          return '<label class="flex items-center justify-between p-3 rounded-xl cursor-pointer" style="background:rgba(255,255,255,.5);">' +
+          return '<label class="flex items-center justify-between p-3 rounded-xl cursor-pointer" style="background:var(--t-glass-b);">' +
             '<div class="flex items-center gap-2">' +
               '<span class="wx-avatar-lg heart-ava" style="width:30px;height:30px;">' +
                 (c.avatar ? '<span class="heart-shape him avatar-img" style="background-image:url(' + c.avatar + ')"></span>'
                           : '<span class="heart-shape him" style="font-size:11px;">' + charWord(c) + '</span>') +
               '</span>' +
               '<div>' +
-                '<div class="text-[13px]" style="color:#43323B;">' + esc2(c.name) + '</div>' +
-                (c.note ? '<div class="text-[10px]" style="color:#A08B95;">' + esc2(c.note) + '</div>' : '') +
+                '<div class="text-[13px]" style="color:var(--t-ink);">' + esc2(c.name) + '</div>' +
+                (c.note ? '<div class="text-[10px]" style="color:var(--t-ink-2);">' + esc2(c.note) + '</div>' : '') +
               '</div>' +
             '</div>' +
             '<input type="checkbox" class="cb-mask-char w-4 h-4 accent-[#E293B1]" data-cid="' + c.id + '"' + (on ? ' checked' : '') + '>' +
@@ -2577,16 +2737,16 @@
       }
       html += '<div class="glass rounded-2xl p-5 flex flex-col gap-2 relative overflow-hidden" data-wb-card="' + w.id + '" style="' + (isActive ? 'border:1.5px solid #E293B1;' : '') + '">' +
         '<div class="flex items-center justify-between gap-2">' +
-          '<div class="text-[16px] font-bold" style="color:#5A4A52">' + esc2(w.title) +
-            (isActive ? ' <span style="font-size:10px;color:#E293B1;">当前线下</span>' : '') + '</div>' +
+          '<div class="text-[16px] font-bold" style="color:var(--t-ink)">' + esc2(w.title) +
+            (isActive ? ' <span style="font-size:10px;color:var(--t-accent);">当前线下</span>' : '') + '</div>' +
           '<div class="flex gap-1 flex-none">' +
-            '<button class="tap" data-wb-edit="' + w.id + '" style="padding:5px 10px;font-size:11px;color:#E293B1;border:1px solid rgba(226,147,177,.4);border-radius:12px;background:rgba(255,255,255,.5);">编辑</button>' +
-            (isBuiltin ? '' : '<button class="tap" data-wb-del="' + w.id + '" style="padding:5px 10px;font-size:11px;color:#B36D82;border:1px solid rgba(226,147,177,.4);border-radius:12px;background:rgba(255,255,255,.5);">删除</button>') +
+            '<button class="tap" data-wb-edit="' + w.id + '" style="padding:5px 10px;font-size:11px;color:var(--t-accent);border:1px solid rgba(226,147,177,.4);border-radius:12px;background:var(--t-glass-b);">编辑</button>' +
+            (isBuiltin ? '' : '<button class="tap" data-wb-del="' + w.id + '" style="padding:5px 10px;font-size:11px;color:#B36D82;border:1px solid rgba(226,147,177,.4);border-radius:12px;background:var(--t-glass-b);">删除</button>') +
           '</div>' +
         '</div>' +
-        (w.time ? '<div class="text-[11px]" style="color:#E293B1;">⏰ ' + esc2(w.time) + '</div>' : '') +
+        (w.time ? '<div class="text-[11px]" style="color:var(--t-accent);">⏰ ' + esc2(w.time) + '</div>' : '') +
         '<div class="text-[13px] leading-relaxed" style="color:#8F7A85">' + esc2(w.text) + '</div>' +
-        (bindParts.length ? '<div class="text-[10px] leading-relaxed mt-1" style="color:#C9A8B4;">' + esc2(bindParts.join(' ｜ ')) + '</div>' : '') +
+        (bindParts.length ? '<div class="text-[10px] leading-relaxed mt-1" style="color:var(--t-ink-3);">' + esc2(bindParts.join(' ｜ ')) + '</div>' : '') +
         '<div class="mt-2 flex justify-end">' +
           (isActive
             ? '<button class="tap" data-wb-exit="1" style="padding:6px 14px;border-radius:999px;font-size:12px;font-weight:bold;background:rgba(255,240,245,.9);color:#B36D82;border:1px solid #FAD0DC;">回到线上</button>'
@@ -2647,13 +2807,13 @@
     var box = document.getElementById(containerId);
     if (!box) return;
     if (!items.length) {
-      box.innerHTML = '<div class="text-[11px] text-center py-2" style="color:#A08B95;">暂无</div>';
+      box.innerHTML = '<div class="text-[11px] text-center py-2" style="color:var(--t-ink-2);">暂无</div>';
       return;
     }
     box.innerHTML = items.map(function (it) {
       var on = !!pickedObj[it.id];
-      return '<label class="flex items-center justify-between p-3 rounded-xl cursor-pointer" style="background:rgba(255,255,255,.5);">' +
-        '<div class="text-[13px]" style="color:#43323B;">' + esc2(it.label) + '</div>' +
+      return '<label class="flex items-center justify-between p-3 rounded-xl cursor-pointer" style="background:var(--t-glass-b);">' +
+        '<div class="text-[13px]" style="color:var(--t-ink);">' + esc2(it.label) + '</div>' +
         '<input type="checkbox" class="' + cls + ' w-4 h-4 accent-[#E293B1]" data-id="' + it.id + '"' + (on ? ' checked' : '') + '>' +
       '</label>';
     }).join('');
@@ -2899,12 +3059,12 @@
     var body = document.getElementById('genericBody');
     if (!body) return;
     var html = '<div class="flex items-center justify-between px-1">' +
-      '<span class="text-[11px]" style="color:#A08B95;">共 ' + PCARDS.length + ' 张 · 单张最多 ' + PCARD_MAX + ' 字</span>' +
+      '<span class="text-[11px]" style="color:var(--t-ink-2);">共 ' + PCARDS.length + ' 张 · 单张最多 ' + PCARD_MAX + ' 字</span>' +
       '<button class="media-btn tap" id="pcAddBtn" style="padding:6px 14px;font-size:12px;">+ 新建 / 导入</button>' +
     '</div>';
     if (!PCARDS.length) {
       html += '<div class="glass-soft rounded-2xl p-5 text-center" style="color:#8F7A85;font-size:12px;line-height:1.8;">' +
-        '还没有人设卡。<br>点右上角 <span style="color:#E293B1;font-weight:bold;">+</span> 导入一本（支持 txt / docx 或粘贴文本），<br>再把它绑定给 TA，TA 会认真读完并理解这份设定。' +
+        '还没有人设卡。<br>点右上角 <span style="color:var(--t-accent);font-weight:bold;">+</span> 导入一本（支持 txt / docx 或粘贴文本），<br>再把它绑定给 TA，TA 会认真读完并理解这份设定。' +
       '</div>';
     } else {
       PCARDS.forEach(function (p) {
@@ -2912,13 +3072,13 @@
         html += '<div class="glass rounded-2xl overflow-hidden" data-pc-card="' + p.id + '">' +
           '<div class="flex items-center gap-2 p-4 tap" data-pc-toggle="' + p.id + '">' +
             '<div class="flex-1 min-w-0">' +
-              '<div class="text-[14px] font-bold truncate" style="color:#5A4A52;">' + esc2(p.name) + '</div>' +
-              '<div class="text-[10px] mt-0.5" style="color:#A08B95;">' + (p.textLen || 0) + ' 字 · 绑定：' + esc2(bound) + '</div>' +
+              '<div class="text-[14px] font-bold truncate" style="color:var(--t-ink);">' + esc2(p.name) + '</div>' +
+              '<div class="text-[10px] mt-0.5" style="color:var(--t-ink-2);">' + (p.textLen || 0) + ' 字 · 绑定：' + esc2(bound) + '</div>' +
             '</div>' +
-            '<svg class="ic transition-transform" data-pc-arrow="' + p.id + '" style="color:#E293B1;width:16px;height:16px;"><use href="#i-chevron-right"/></svg>' +
+            '<svg class="ic transition-transform" data-pc-arrow="' + p.id + '" style="color:var(--t-accent);width:16px;height:16px;"><use href="#i-chevron-right"/></svg>' +
           '</div>' +
           '<div class="hidden flex-col gap-2 px-4 pb-4" data-pc-body="' + p.id + '">' +
-            '<div class="text-[12px] leading-relaxed max-h-48 overflow-y-auto no-bar rounded-xl p-3" style="background:rgba(255,255,255,.55);color:#6B5560;white-space:pre-wrap;" data-pc-preview="' + p.id + '">加载中…</div>' +
+            '<div class="text-[12px] leading-relaxed max-h-48 overflow-y-auto no-bar rounded-xl p-3" style="background:rgba(255,255,255,.55);color:var(--t-ink);white-space:pre-wrap;" data-pc-preview="' + p.id + '">加载中…</div>' +
             '<div class="flex gap-2 flex-wrap">' +
               '<button class="media-btn tap" data-pc-edit="' + p.id + '" style="padding:6px 12px;font-size:11px;">编辑</button>' +
               '<button class="media-btn tap" data-pc-bind="' + p.id + '" style="padding:6px 12px;font-size:11px;">绑定给角色</button>' +
@@ -3068,12 +3228,12 @@
     var body = document.getElementById('pcBindList');
     var chars = allChars();
     if (!chars.length) {
-      body.innerHTML = '<div class="text-[12px] text-center py-3" style="color:#A08B95;">还没有角色，先去创建人设</div>';
+      body.innerHTML = '<div class="text-[12px] text-center py-3" style="color:var(--t-ink-2);">还没有角色，先去创建人设</div>';
     } else {
       body.innerHTML = chars.map(function (c) {
         var on = (p.chars || []).indexOf(c.id) >= 0;
-        return '<label class="flex items-center justify-between p-3 rounded-xl cursor-pointer" style="background:rgba(255,255,255,.5);">' +
-          '<div class="text-[13px]" style="color:#43323B;">' + esc2(c.name) + (c.note ? ' <span style="color:#A08B95;font-size:10px;">· ' + esc2(c.note) + '</span>' : '') + '</div>' +
+        return '<label class="flex items-center justify-between p-3 rounded-xl cursor-pointer" style="background:var(--t-glass-b);">' +
+          '<div class="text-[13px]" style="color:var(--t-ink);">' + esc2(c.name) + (c.note ? ' <span style="color:var(--t-ink-2);font-size:10px;">· ' + esc2(c.note) + '</span>' : '') + '</div>' +
           '<input type="checkbox" class="cb-pc-bind w-4 h-4 accent-[#E293B1]" data-cid="' + c.id + '"' + (on ? ' checked' : '') + '>' +
         '</label>';
       }).join('');
@@ -3204,7 +3364,25 @@
     }
 
     if (list.length === 0) {
-      box.innerHTML = '';
+      box.innerHTML =
+        '<div class="empty-state">' +
+          '<div class="es-sprout es-sway">' +
+            '<svg width="84" height="104" viewBox="0 0 84 104" fill="none">' +
+              // 小树苗：茎（用树干的粉线）
+              '<path d="M42 100 C 41 84, 41 70, 42 56" stroke="url(#sproutGrad)" stroke-width="4" stroke-linecap="round"/>' +
+              // 一片小叶子（左上）
+              '<path d="M42 62 C 30 58, 22 48, 22 36 C 34 36, 44 44, 45 56 Z" fill="#F6CCDC" stroke="#EFA6BA" stroke-width="1.4" stroke-linejoin="round"/>' +
+              // 另一片小叶子（右上）
+              '<path d="M43 50 C 54 46, 62 38, 63 26 C 51 26, 42 34, 41 46 Z" fill="#FCE3EC" stroke="#EFA6BA" stroke-width="1.4" stroke-linejoin="round"/>' +
+              // 一点小嫩芽
+              '<path d="M42 56 C 42 50, 40 46, 36 43" stroke="#EFA6BA" stroke-width="2" stroke-linecap="round"/>' +
+              '<circle cx="42" cy="52" r="2.6" fill="#F3A4B8"/>' +
+              '<defs><linearGradient id="sproutGrad" x1="0" y1="100%" x2="0" y2="0%"><stop offset="0%" stop-color="#FAD0DC"/><stop offset="100%" stop-color="#EFA6BA"/></linearGradient></defs>' +
+            '</svg>' +
+          '</div>' +
+          '<div class="es-title">这里还很安静</div>' +
+          '<div class="es-sub">TA 们还没来到你的世界<br>先种下一颗种子吧</div>' +
+        '</div>';
       return;
     }
 
@@ -3672,8 +3850,51 @@
         '<span class="voice-dur">' + esc2(m.dur || '') + '</span></div>' +
         '<div class="voice-text">' + esc2(m.text || '') + '</div>';
     }
+    // 双语：同一个气泡里，上面英文，虚线分隔，下面中文翻译
+    if (!m.me && state.bilingual && (m.en || m.zh)) {
+      return '<div class="bubble bubble-him bilingual">' +
+        '<div class="bil-en">' + esc2(m.en || m.text || '') + '</div>' +
+        '<div class="bil-sep"></div>' +
+        '<div class="bil-zh">' + esc2(m.zh || '') + '</div>' +
+      '</div>';
+    }
     return '<div class="bubble ' + (m.me ? 'bubble-me' : 'bubble-him') + '">' + esc2(m.text) + '</div>';
   }
+  /* ---------- 状态栏文字自适应：背景深→浅字，背景浅→深字 ---------- */
+  function applyStatusbarForChatBg(url) {
+    if (!url) return;
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var cw = 24, ch = 24;
+        var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+        var ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, cw, ch);
+        var d = ctx.getImageData(0, 0, cw, ch).data;
+        var sum = 0, n = 0;
+        for (var i = 0; i < d.length; i += 4) { sum += d[i]*0.299 + d[i+1]*0.587 + d[i+2]*0.114; n++; }
+        var avg = sum / Math.max(1, n);       // 0~255
+        var isDark = avg < 140;
+        var root = document.documentElement.style;
+        if (isDark) {
+          // 深色背景 → 浅色文字
+          root.setProperty('--sb-color', 'rgba(255,250,252,.92)');
+          root.setProperty('--sb-color-overlay', 'rgba(255,250,252,.92)');
+        } else {
+          // 浅色背景 → 深色文字
+          root.setProperty('--sb-color', '#5A4A52');
+          root.setProperty('--sb-color-overlay', 'rgba(90,74,82,.78)');
+        }
+      } catch (e) { clearStatusbarAdapt(); }
+    };
+    img.onerror = function () { clearStatusbarAdapt(); };
+    img.src = url;
+  }
+  function clearStatusbarAdapt() {
+    var root = document.documentElement.style;
+    root.removeProperty('--sb-color');
+    root.removeProperty('--sb-color-overlay');
+  }
+
   function renderChat() {
     syncChatHeader();
     var list = $('#chatList');
@@ -3687,9 +3908,11 @@
       if (state.chatBg) {
         chatOverlay.style.backgroundImage = 'url(' + state.chatBg + ')';
         chatOverlay.classList.add('chat-bg-custom');
+        applyStatusbarForChatBg(state.chatBg);
       } else {
         chatOverlay.style.backgroundImage = '';
         chatOverlay.classList.remove('chat-bg-custom');
+        clearStatusbarAdapt();
       }
     }
 
@@ -3905,13 +4128,13 @@
     var box = $('#apiModelList');
     if (!box) return;
     if (!models.length) {
-      box.innerHTML = '<div class="text-[11px] px-1 py-1" style="color:#C9A8B4">这个地址没有返回模型列表，可以手动填写模型 ID。</div>';
+      box.innerHTML = '<div class="text-[11px] px-1 py-1" style="color:var(--t-ink-3)">这个地址没有返回模型列表，可以手动填写模型 ID。</div>';
       return;
     }
     box.innerHTML = models.map(function (m) {
       return '<button class="model-row tap" data-model="' + esc2(m) + '">' +
         '<span class="flex-1 truncate">' + esc2(m) + '</span>' +
-        '<svg class="ic" style="width:14px;height:14px;color:#C9A8B4"><use href="#i-check"/></svg></button>';
+        '<svg class="ic" style="width:14px;height:14px;color:var(--t-ink-3)"><use href="#i-check"/></svg></button>';
     }).join('');
   }
   function apiFetchModels() {
@@ -4017,8 +4240,14 @@
       if (meId.desc) prompt += '，身份设定：' + meId.desc;
       prompt += '。请围绕这个身份称呼和对待对方。';
     }
-    prompt += '用中文以第一人称回复正在和你聊天的「' + meId.name + '」，'
-      + '保持温柔、生活化、有画面感的口吻，回复控制在 60 字以内，不要使用 Markdown，不要说明自己是 AI。';
+    if (state.bilingual) {
+      prompt += '用英文以第一人称回复正在和你聊天的「' + meId.name + '」，'
+        + '保持温柔、生活化、有画面感的口吻，英文回复控制在 40 词以内，不要使用 Markdown。'
+        + '回复格式必须严格如下两行：\n[EN] English reply here\n[ZH] 对应这句英文的中文翻译\n只输出这两行，不要输出其他内容。';
+    } else {
+      prompt += '用中文以第一人称回复正在和你聊天的「' + meId.name + '」，'
+        + '保持温柔、生活化、有画面感的口吻，回复控制在 60 字以内，不要使用 Markdown，不要说明自己是 AI。';
+    }
     return prompt;
   }
   function localReply(c, text) {
@@ -4028,6 +4257,14 @@
     if (/在吗|在么|在干/.test(text)) reply = '一直在，等你这句话很久了。';
     else if (/晚安|睡了|困/.test(text)) reply = '晚安，' + meId.name + '。梦里也要有我的位置。';
     else if (/喜欢|爱/.test(text)) reply = '这句话，我截屏收藏了。';
+    // 双语开关开启时：本地回复也拼成 [EN]/[ZH] 的格式
+    if (state.bilingual) {
+      var en = 'I am here for you, always.';
+      if (/在吗|在么|在干/.test(text)) en = "I've been here all along, waiting for that sentence from you.";
+      else if (/晚安|睡了|困/.test(text)) en = 'Good night, ' + meId.name + '. Save a place for me in your dreams.';
+      else if (/喜欢|爱/.test(text)) en = "I took a screenshot of that and saved it.";
+      return '[EN] ' + en + '\n[ZH] ' + reply;
+    }
     return reply;
   }
   function apiChat(cfg, c, history) {
@@ -4118,6 +4355,21 @@
       toast('已发送，点「响应」让 TA 回复');
     }
   }
+  // 解析双语回复：[EN] ... [ZH] ...
+  function parseBilingualReply(text) {
+    var s = String(text || '');
+    var m = /\[EN\]\s*([\s\S]*?)\s*\[ZH\]\s*([\s\S]*)/i.exec(s);
+    if (m) return { en: m[1].trim(), zh: m[2].trim() };
+    // 没按格式（比如模型没遵守）：尝试按行拆
+    var lines = s.split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (lines.length >= 2) {
+      var en = lines[0].replace(/^\[EN\]\s*/i, '').replace(/\[ZH\]/gi, '').trim();
+      var zh = lines.slice(1).join(' ').replace(/^\[ZH\]\s*/i, '').trim();
+      if (en && zh) return { en: en, zh: zh };
+    }
+    return null;
+  }
+
   function respondChat() {
     if (chatBusy) return;
     var msgs = charChats(state.currentChar);
@@ -4138,7 +4390,13 @@
     if (list) { list.appendChild(typing); list.scrollTop = list.scrollHeight; }
     var finish = function (reply, kind) {
       typing.remove();
-      msgs.push({ me: false, text: reply, source: kind, read: true });
+      var msg = { me: false, text: reply, source: kind, read: true };
+      // 若为双语回复：解析 [EN] / [ZH] 两行
+      if (state.bilingual) {
+        var parsed = parseBilingualReply(reply);
+        if (parsed) { msg.en = parsed.en; msg.zh = parsed.zh; msg.text = parsed.en; }
+      }
+      msgs.push(msg);
       chatBusy = false;
       chatRespondPending = false;
       if (btn) btn.removeAttribute('data-busy');
@@ -4176,18 +4434,42 @@
     var pb = $('#chatPlus'); if (pb) pb.setAttribute('data-on', '1');
   }
   var VOICE_LINES = ['今天的风很好，想带你出去走走。', '刚才那首歌，第一句就想到你。', '记得吃饭，别让我隔着屏幕担心。', '晚安，明天也要第一个找我。'];
+  /* ---------- 双语翻译开关 ---------- */
+  var BILINGUAL_KEY = 'phone.bilingual';
+  window.toggleBilingual = function () {
+    state.bilingual = !state.bilingual;
+    try { localStorage.setItem(BILINGUAL_KEY, state.bilingual ? '1' : '0'); } catch (e) {}
+    syncBilingualBtn();
+    renderChat();
+    toast(state.bilingual ? '双语翻译：开（TA 回复用英文 + 中文翻译）' : '双语翻译：关');
+  };
+  function syncBilingualBtn() {
+    var b = document.getElementById('fnBilingual');
+    if (!b) return;
+    b.setAttribute('data-on', state.bilingual ? '1' : '0');
+    b.setAttribute('aria-pressed', state.bilingual ? 'true' : 'false');
+    var st = document.getElementById('fnBilingualState');
+    if (st) st.textContent = state.bilingual ? '开' : '关';
+  }
+  function bilingualLoad() {
+    try {
+      var v = localStorage.getItem(BILINGUAL_KEY);
+      state.bilingual = (v === '1');
+    } catch (e) {}
+    syncBilingualBtn();
+  }
   function openVoicePanel() {
     var vp = $('#voicePanel');
     var sp = $('#stickerPanel');
     if (!vp) return;
     if (sp) sp.hidden = true;
     vp.hidden = false;
-    vp.innerHTML = '<div class="text-[11px] px-1" style="color:#A08B95">选一句作为语音内容（模拟发语音）</div>' +
+    vp.innerHTML = '<div class="text-[11px] px-1" style="color:var(--t-ink-2)">选一句作为语音内容（模拟发语音）</div>' +
       VOICE_LINES.map(function (t, i) {
         return '<button class="voice-opt tap" data-voice="' + i + '">' +
           icon('mic', 15, '#C9788F') +
           '<span class="flex-1 truncate">' + esc2(t) + '</span>' +
-          '<span class="text-[10px]" style="color:#C9A8B4">' + (2 + i) + '″</span></button>';
+          '<span class="text-[10px]" style="color:var(--t-ink-3)">' + (2 + i) + '″</span></button>';
       }).join('');
   }
   function sendVoice(text) {
@@ -4219,7 +4501,7 @@
     var box = $('#stickerGrid');
     if (!box) return;
     if (!stickerState.list.length) {
-      box.innerHTML = '<div class="text text-[11px] col-span-3 text-center py-3" style="color:#C9A8B4">还没有表情包，点上方「导入文件」。</div>';
+      box.innerHTML = '<div class="text text-[11px] col-span-3 text-center py-3" style="color:var(--t-ink-3)">还没有表情包，点上方「导入文件」。</div>';
       return;
     }
     box.innerHTML = stickerState.list.map(function (s) {
@@ -4401,7 +4683,7 @@
     if (psMaskBrief) {
       var activeMask = state.activeMaskId ? maskById(state.activeMaskId) : null;
       if (activeMask) {
-        psMaskBrief.innerHTML = '当前面具：<span style="color:#E293B1;font-weight:bold;">' + esc2(activeMask.name) + '</span>';
+        psMaskBrief.innerHTML = '当前面具：<span style="color:var(--t-accent);font-weight:bold;">' + esc2(activeMask.name) + '</span>';
       } else {
         psMaskBrief.innerHTML = '当前未戴面具，使用默认身份。';
       }
@@ -4411,7 +4693,7 @@
     if (psPcBrief) {
       var boundPc = c ? pcardsForChar(c.id) : [];
       if (boundPc.length) {
-        psPcBrief.innerHTML = '已绑定人设卡：<span style="color:#E293B1;font-weight:bold;">' +
+        psPcBrief.innerHTML = '已绑定人设卡：<span style="color:var(--t-accent);font-weight:bold;">' +
           boundPc.map(function (p) { return esc2(p.name) + '（' + (p.textLen || 0) + '字）'; }).join('、') + '</span>';
       } else {
         psPcBrief.innerHTML = '还没有绑定人设卡。可以到「人设卡」里导入并绑定给 TA。';
@@ -4497,7 +4779,7 @@
         return '<button class="pick-row tap" data-world="' + w.id + '" data-on="' + (personaPicked[w.id] ? '1' : '0') + '">' +
           '<span class="flex-1 min-w-0">' +
           '<span class="block truncate">' + esc2(w.title) + '</span>' +
-          '<span class="block text-[10.5px] truncate" style="color:#C9A8B4">' + esc2(w.text) + '</span>' +
+          '<span class="block text-[10.5px] truncate" style="color:var(--t-ink-3)">' + esc2(w.text) + '</span>' +
           '</span>' + icon('check', 14, 'currentColor') + '</button>';
       }).join('');
     }
@@ -4554,6 +4836,7 @@
     bindMaybe('#chatPlus', plusPanelToggle);
     bindMaybe('#fnVoice', openVoicePanel);
     bindMaybe('#fnSticker', openStickerPanel);
+    bindMaybe('#fnBilingual', toggleBilingual);
     bindMaybe('#stickerImport', function () {
       var f = $('#stickerFile');
       if (f) { f.value = ''; f.click(); }
@@ -4617,10 +4900,10 @@
         overlay.className = 'overlay';
         overlay.style.zIndex = '120';
         overlay.innerHTML = '<div class="flex items-center gap-3 px-4 pt-5 pb-3">' +
-          '<button data-close-settings class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,.7)">' +
+          '<button data-close-settings class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">' +
             '<svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left"/></svg>' +
           '</button>' +
-          '<div class="text-[15px] font-bold" style="color:#5A4A52">聊天设置</div>' +
+          '<div class="text-[15px] font-bold" style="color:var(--t-ink)">聊天设置</div>' +
         '</div>' +
         '<div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3 mt-2">' +
           '<div class="glass rounded-2xl p-4 flex flex-col gap-2" id="chatSettingsContent"></div>' +
@@ -4678,8 +4961,8 @@
       content.innerHTML = buttons.map(function(b, i) {
         return '<button class="chat-settings-item tap" data-idx="' + i + '" ' +
           'style="text-align:left;padding:14px 16px;background:rgba(255,255,255,0.65);border-radius:16px;border:1px solid rgba(255,255,255,0.9);display:flex;flex-direction:column;gap:3px;cursor:pointer;width:100%;">' +
-          '<span style="font-size:14px;font-weight:bold;color:#5A4A52;">' + b.label + '</span>' +
-          '<span style="font-size:11px;color:#A08B95;">' + b.sub + '</span>' +
+          '<span style="font-size:14px;font-weight:bold;color:var(--t-ink);">' + b.label + '</span>' +
+          '<span style="font-size:11px;color:var(--t-ink-2);">' + b.sub + '</span>' +
         '</button>';
       }).join('');
       content.querySelectorAll('[data-idx]').forEach(function(btn) {
@@ -4727,20 +5010,20 @@
     $('#pcBattery').textContent = PC_BATTERY;
     $('#pcBatteryBar').style.width = PC_BATTERY + '%';
     $('#pcSearch').innerHTML = PC_SEARCH.map(function (s, i) {
-      return '<li class="flex items-center gap-2.5 py-2.5 text-[13px]" style="color:#6B5560;border-top:' + (i ? '1px solid rgba(246,204,220,.5)' : 'none') + '">' +
+      return '<li class="flex items-center gap-2.5 py-2.5 text-[13px]" style="color:var(--t-ink);border-top:' + (i ? '1px solid rgba(246,204,220,.5)' : 'none') + '">' +
         icon('search', 14, '#D9A6B4') + '<span class="flex-1 truncate">' + esc2(s) + '</span>' +
-        '<span class="text-[10px]" style="color:#C9A8B4">已隐藏</span></li>';
+        '<span class="text-[10px]" style="color:var(--t-ink-3)">已隐藏</span></li>';
     }).join('');
     $('#pcDrafts').innerHTML = PC_DRAFTS.map(function (d) {
       return '<div class="rounded-2xl px-3.5 py-3" style="background:rgba(255,255,255,.65);border:1px solid rgba(246,204,220,.6)">' +
-        '<div class="text-[10px] mb-1" style="color:#C9A8B4">' + d.t + ' · 未发送</div>' +
-        '<div class="text-[13px]" style="color:#6B5560">' + esc2(d.c) + '</div></div>';
+        '<div class="text-[10px] mb-1" style="color:var(--t-ink-3)">' + d.t + ' · 未发送</div>' +
+        '<div class="text-[13px]" style="color:var(--t-ink)">' + esc2(d.c) + '</div></div>';
     }).join('');
     $('#pcAlbum').innerHTML = PC_ALBUM.map(function (a, i) {
       return '<div class="polaroid" style="padding:4px 4px 12px">' +
         '<div class="ph" style="background:linear-gradient(140deg,#' + (i % 2 ? 'F6CCDC' : 'FCE3EC') + ',#' + (i % 2 ? 'FCE3EC' : 'F4D6E2') + ');display:flex;align-items:center;justify-content:center">' +
         icon('camera', 18, '#C9A8B4') + '</div>' +
-        '<div class="text-center text-[9px] pt-1" style="color:#A08B95">' + a + '</div></div>';
+        '<div class="text-center text-[9px] pt-1" style="color:var(--t-ink-2)">' + a + '</div></div>';
     }).join('');
   }
 
@@ -4797,7 +5080,7 @@
     box.scrollTop = box.scrollHeight;
     choices.innerHTML = node.choices.map(function (c, i) {
       return '<button class="choice tap" data-choice="' + i + '">' + esc2(c.label) + '</button>';
-    }).join('') || '<div class="text-center text-[12px] py-2" style="color:#C9A8B4">故事已抵达终点 · 点击「重来」换个结局</div>';
+    }).join('') || '<div class="text-center text-[12px] py-2" style="color:var(--t-ink-3)">故事已抵达终点 · 点击「重来」换个结局</div>';
   }
   $('#storyChoices').addEventListener('click', function (e) {
     var btn = e.target.closest('[data-choice]');
@@ -5172,7 +5455,7 @@
       return '<div class="wm-box span2 wm-polaflow" data-wm-polaflow="1">' +
         '<div class="flex items-center justify-between" style="margin-bottom:2px">' +
           '<div class="wm-title" style="display:flex;align-items:center;gap:5px">' +
-            '<svg class="ic" style="width:13px;height:13px;color:#E293B1"><use href="#i-camera" /></svg>我们的胶卷' +
+            '<svg class="ic" style="width:13px;height:13px;color:var(--t-accent)"><use href="#i-camera" /></svg>我们的胶卷' +
           '</div>' +
           '<button class="wm-pola-bg-btn tap" data-pola-bg-pick="1" style="font-size:10px;color:#D2708F;border:1px solid rgba(226,147,177,.5);border-radius:10px;padding:3px 8px;">换背景图</button>' +
         '</div>' +
@@ -5187,12 +5470,12 @@
     if (w.type === 'note') {
       return '<div class="wm-box span2 wm-note" data-wm-note="1">' +
         '<button class="tap" data-wm-note-open="1" style="display:flex;align-items:center;gap:10px;text-align:left;width:100%;background:none;border:none;padding:0;cursor:pointer;">' +
-          '<svg class="ic shrink-0" style="color:#E293B1;width:18px;height:18px"><use href="#i-file" /></svg>' +
+          '<svg class="ic shrink-0" style="color:var(--t-accent);width:18px;height:18px"><use href="#i-file" /></svg>' +
           '<span class="flex-1 min-w-0">' +
             '<span class="wm-title" style="display:block">随手随记</span>' +
-            '<span id="notePreview" class="block truncate" style="font-size:13px;color:#6B5560;">周三 19:00 一起看海，记得带相机和三脚架</span>' +
+            '<span id="notePreview" class="block truncate" style="font-size:13px;color:var(--t-ink);">周三 19:00 一起看海，记得带相机和三脚架</span>' +
           '</span>' +
-          '<svg class="ic shrink-0" style="width:14px;height:14px;color:#C9A8B4"><use href="#i-plus" /></svg>' +
+          '<svg class="ic shrink-0" style="width:14px;height:14px;color:var(--t-ink-3)"><use href="#i-plus" /></svg>' +
         '</button>' +
       '</div>';
     }
@@ -5229,7 +5512,7 @@
         '<div class="flex-1 min-w-0">' +
           '<div id="nickName" class="card-ink floaty font-song text-2xl leading-snug truncate" style="color:#4A2F3B">小柚</div>' +
           '<div class="card-ink text-[10px] mt-1 tracking-[.18em]" style="color:#B0919E">COMPANION PASS</div>' +
-          '<div id="signature" class="card-ink floaty-d2 text-[12px] mt-2 leading-relaxed" style="color:#6B5560">“做我宇宙里最亮的那颗”</div>' +
+          '<div id="signature" class="card-ink floaty-d2 text-[12px] mt-2 leading-relaxed" style="color:var(--t-ink)">“做我宇宙里最亮的那颗”</div>' +
         '</div>' +
       '</div>' +
       '<div class="relative flex flex-col items-center gap-2.5 pt-6 pb-6 card-clear">' +
@@ -5448,17 +5731,17 @@
   function widgetPreviewHtml(type) {
     if (type === 'img') return '<div style="width:56px;height:56px;border-radius:12px;background:linear-gradient(140deg,#FFE9F0,#F6CCDC);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:#B47889;stroke-width:1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div>';
     if (type === 'usercard') return '<div style="width:150px;border-radius:12px;padding:8px 10px;background:linear-gradient(135deg,#F6CCDC,#FCE3EC);display:flex;align-items:center;gap:8px"><div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(150deg,#FFE9F0,#F6CCDC);border:1.5px solid rgba(255,255,255,.9)"></div><div><div style="font-family:var(--app-song);font-size:11px;color:#4A2F3B">小柚</div><div style="font-size:8px;color:#B0919E">COMPANION</div></div></div>';
-    if (type === 'note') return '<div style="width:150px;display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:#E293B1">▤</span><div style="flex:1;text-align:left"><div style="font-size:8px;color:#A08B95">随手随记</div><div style="font-size:10px;color:#6B5560">周三一起看海…</div></div></div>';
+    if (type === 'note') return '<div style="width:150px;display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:var(--t-accent)">▤</span><div style="flex:1;text-align:left"><div style="font-size:8px;color:var(--t-ink-2)">随手随记</div><div style="font-size:10px;color:var(--t-ink)">周三一起看海…</div></div></div>';
     if (type === 'polaflow') return '<div style="display:flex;gap:6px;align-items:center">' +
       '<div style="width:34px;height:42px;background:#fff;border-radius:2px;padding:2px 2px 8px;transform:rotate(-4deg);box-shadow:0 1px 3px rgba(160,120,140,.25)"><div style="width:100%;height:100%;background:linear-gradient(140deg,#FFE9F0,#F6CCDC)"></div></div>' +
       '<div style="width:34px;height:42px;background:#fff;border-radius:2px;padding:2px 2px 8px;transform:rotate(3deg) translateY(3px);box-shadow:0 1px 3px rgba(160,120,140,.25)"><div style="width:100%;height:100%;background:linear-gradient(140deg,#FCE3EC,#F4D6E2)"></div></div>' +
       '<div style="width:34px;height:42px;background:#fff;border-radius:2px;padding:2px 2px 8px;transform:rotate(-2deg);box-shadow:0 1px 3px rgba(160,120,140,.25)"><div style="width:100%;height:100%;background:linear-gradient(140deg,#F6CCDC,#FCE3EC)"></div></div>' +
     '</div>';
-    if (type === 'clock') return '<div style="font-family:var(--app-song);font-size:22px;color:#5A4A52;letter-spacing:1px">20:30</div><div style="font-size:10px;color:#A08B95;margin-top:2px">12月21日</div>';
-    if (type === 'quote') return '<div style="font-family:var(--app-song);font-size:12px;color:#5A4A52;text-align:center;padding:0 8px;line-height:1.5">“今天也想被你想起。”</div>';
-    if (type === 'days') return '<div style="font-family:var(--app-song);font-size:22px;color:#5A4A52">128</div><div style="font-size:10px;color:#A08B95;margin-top:2px">在一起第 128 天</div>';
+    if (type === 'clock') return '<div style="font-family:var(--app-song);font-size:22px;color:var(--t-ink);letter-spacing:1px">20:30</div><div style="font-size:10px;color:var(--t-ink-2);margin-top:2px">12月21日</div>';
+    if (type === 'quote') return '<div style="font-family:var(--app-song);font-size:12px;color:var(--t-ink);text-align:center;padding:0 8px;line-height:1.5">“今天也想被你想起。”</div>';
+    if (type === 'days') return '<div style="font-family:var(--app-song);font-size:22px;color:var(--t-ink)">128</div><div style="font-size:10px;color:var(--t-ink-2);margin-top:2px">在一起第 128 天</div>';
     if (type === 'pola') return '<div style="width:60px;height:52px;background:#fff;border-radius:3px;padding:3px 3px 10px;box-shadow:0 2px 6px rgba(160,120,140,.2);transform:rotate(-3deg)"><div style="width:100%;height:100%;background:linear-gradient(140deg,#FFE9F0,#F6CCDC);border-radius:2px"></div></div>';
-    if (type === 'heart') return '<div style="font-size:11px;color:#A08B95">心动值 66%</div><div style="width:70px;height:6px;border-radius:99px;background:rgba(226,147,177,.22);margin-top:4px"><div style="width:66%;height:100%;border-radius:99px;background:linear-gradient(90deg,#F6CCDC,#EFAFC7)"></div></div>';
+    if (type === 'heart') return '<div style="font-size:11px;color:var(--t-ink-2)">心动值 66%</div><div style="width:70px;height:6px;border-radius:99px;background:rgba(226,147,177,.22);margin-top:4px"><div style="width:66%;height:100%;border-radius:99px;background:linear-gradient(90deg,#F6CCDC,#EFAFC7)"></div></div>';
     return '';
   }
 
@@ -5476,7 +5759,7 @@
         if (!def) return '';
         return '<div class="wg-added-row">' +
           '<div style="flex:1"><div class="wg-added-name">' + def.name +
-            ' <span style="font-size:10px;color:#E293B1;font-weight:normal;">屏 ' + (w.page || 2) + '</span></div>' +
+            ' <span style="font-size:10px;color:var(--t-accent);font-weight:normal;">屏 ' + (w.page || 2) + '</span></div>' +
             '<div class="wg-added-size">' + def.size + ' · ' + def.label + '</div></div>' +
           '<button class="wg-rm tap" data-wg-switch="' + w.id + '" style="font-size:10px;color:#D2708F;width:auto;padding:0 8px;height:30px;border-radius:10px;background:rgba(246,204,220,.5);border:none;">换屏</button>' +
           '<button class="wg-rm tap" data-wg-rm="' + w.id + '">' +
@@ -5516,7 +5799,7 @@
         '<div class="wg-prev">' + widgetPreviewHtml(def.type) + '</div>' +
         '<div class="wg-name">' + def.name + '</div>' +
         '<div class="wg-size">' + def.size + ' · ' + def.label + '</div>' +
-        (added ? '<div class="wg-add" style="color:#C9A8B4;border-color:rgba(226,147,177,.25)">已添加（' + where + '）</div>' : '') +
+        (added ? '<div class="wg-add" style="color:var(--t-ink-3);border-color:rgba(226,147,177,.25)">已添加（' + where + '）</div>' : '') +
         '<div class="flex gap-2">' +
           '<button class="wg-add tap" data-wg-add="' + def.type + '" data-wg-page="1" style="flex:1">加到屏 1</button>' +
           '<button class="wg-add tap" data-wg-add="' + def.type + '" data-wg-page="2" style="flex:1">加到屏 2</button>' +
@@ -5633,34 +5916,34 @@
   function soonBody() {
     return '<div class="glass rounded-3xl p-8 flex flex-col items-center gap-4 mt-6">' +
       icon('sparkles', 30, '#E293B1') +
-      '<div class="text-[14px]" style="color:#6B5560">内容正在打磨中</div>' +
-      '<div class="text-[12px] text-center leading-6" style="color:#A08B95">框架已就位，后续将在此接入完整玩法与剧情。</div></div>';
+      '<div class="text-[14px]" style="color:var(--t-ink)">内容正在打磨中</div>' +
+      '<div class="text-[12px] text-center leading-6" style="color:var(--t-ink-2)">框架已就位，后续将在此接入完整玩法与剧情。</div></div>';
   }
   var GENERIC = {
     partner: { title: '伴侣', body: function () {
       return '<div class="glass rounded-3xl p-5 flex items-center gap-4">' +
         '<div class="w-14 h-14 rounded-full flex items-center justify-center font-song text-xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889">柚</div>' +
-        '<div class="flex-1"><div class="text-[15px]" style="color:#43323B">小柚 · Lv.7</div>' +
-        '<div class="text-[11px]" style="color:#A08B95">陪伴天数 128 天 · 默契 92%</div></div></div>' +
-        '<div class="glass rounded-3xl p-4"><div class="text-[13px] mb-3" style="color:#6B5560">今日心情</div>' +
+        '<div class="flex-1"><div class="text-[15px]" style="color:var(--t-ink)">小柚 · Lv.7</div>' +
+        '<div class="text-[11px]" style="color:var(--t-ink-2)">陪伴天数 128 天 · 默契 92%</div></div></div>' +
+        '<div class="glass rounded-3xl p-4"><div class="text-[13px] mb-3" style="color:var(--t-ink)">今日心情</div>' +
         '<div class="h-2 rounded-full overflow-hidden" style="background:rgba(226,147,177,.18)"><div class="h-full rounded-full" style="width:86%;background:linear-gradient(90deg,#F6CCDC,#E293B1)"></div></div>' +
-        '<div class="text-[11px] mt-2" style="color:#A08B95">心情值 86 · 见到你之后上升了 12</div></div>';
+        '<div class="text-[11px] mt-2" style="color:var(--t-ink-2)">心情值 86 · 见到你之后上升了 12</div></div>';
     } },
     bond: { title: '心动羁绊', body: function () {
       var items = [['初遇', '雨夜的便利店', 100], ['心动', '第一次并肩看海', 80], ['默契', '同时说出同一句话', 60], ['羁绊', '交换彼此的歌单', 40]];
       return items.map(function (it) {
         return '<div class="glass rounded-2xl p-4 flex items-center gap-3">' +
           '<span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background:rgba(246,204,220,.55)">' + icon('heart', 16, '#B47889') + '</span>' +
-          '<div class="flex-1"><div class="text-[13px]" style="color:#43323B">' + it[0] + ' · ' + it[1] + '</div>' +
+          '<div class="flex-1"><div class="text-[13px]" style="color:var(--t-ink)">' + it[0] + ' · ' + it[1] + '</div>' +
           '<div class="h-1.5 mt-2 rounded-full overflow-hidden" style="background:rgba(226,147,177,.18)"><div class="h-full rounded-full" style="width:' + it[2] + '%;background:#EFAFC7"></div></div></div>' +
-          '<span class="text-[11px]" style="color:#A08B95">' + it[2] + '</span></div>';
+          '<span class="text-[11px]" style="color:var(--t-ink-2)">' + it[2] + '</span></div>';
       }).join('');
     } },
     worldbook: { title: '线下模式', body: function () {
       return WORLD_BOOK.map(function (w) {
-        return '<div class="glass rounded-2xl p-4"><div class="text-[13px]" style="color:#43323B">' + esc2(w.title) + (w.time ? ' <span style="color:#E293B1;">· ' + esc2(w.time) + '</span>' : '') + '</div>' +
-          '<div class="text-[12px] mt-1 leading-6" style="color:#A08B95">' + esc2(w.text) + '</div></div>';
-      }).join('') + '<div class="text-[11px] px-1" style="color:#C9A8B4">请从 MY SOUL 右侧圆球（线下模式）进入完整管理页。</div>';
+        return '<div class="glass rounded-2xl p-4"><div class="text-[13px]" style="color:var(--t-ink)">' + esc2(w.title) + (w.time ? ' <span style="color:var(--t-accent);">· ' + esc2(w.time) + '</span>' : '') + '</div>' +
+          '<div class="text-[12px] mt-1 leading-6" style="color:var(--t-ink-2)">' + esc2(w.text) + '</div></div>';
+      }).join('') + '<div class="text-[11px] px-1" style="color:var(--t-ink-3)">请从 MY SOUL 右侧圆球（线下模式）进入完整管理页。</div>';
     } },
     persona: { title: '人设书', body: function () {
       var list = allChars();
@@ -5672,15 +5955,15 @@
           }).filter(Boolean).join(' / ') || '未绑定']];
         return '<div class="glass rounded-3xl p-2">' + rows.map(function (r, i) {
           return '<div class="flex gap-4 px-4 py-3 text-[13px]" style="' + (i ? 'border-top:1px solid rgba(246,204,220,.5);' : '') + '">' +
-            '<span class="w-16 shrink-0" style="color:#C9A8B4">' + r[0] + '</span>' +
-            '<span style="color:#6B5560">' + esc2(r[1]) + '</span></div>';
+            '<span class="w-16 shrink-0" style="color:var(--t-ink-3)">' + r[0] + '</span>' +
+            '<span style="color:var(--t-ink)">' + esc2(r[1]) + '</span></div>';
         }).join('') + '</div>';
       }).join('');
     } },
     memory: { title: '偏好记忆', body: function () {
       var tags = ['喜欢：海盐拿铁', '喜欢：雨天白噪音', '讨厌：香菜', '纪念日：3月14日', '习惯：睡前一首歌', '愿望：一起看极光'];
       return '<div class="flex flex-wrap gap-2">' + tags.map(function (t) {
-        return '<span class="pill px-4 py-2 text-[12px]" style="background:rgba(255,255,255,.7);border:1px solid rgba(246,204,220,.8);color:#6B5560">' + t + '</span>';
+        return '<span class="pill px-4 py-2 text-[12px]" style="background:var(--t-glass-a);border:1px solid rgba(246,204,220,.8);color:var(--t-ink)">' + t + '</span>';
       }).join('') + '</div>' + soonBody();
     } },
     theme: { title: '美化主题', body: function () {
@@ -5688,7 +5971,7 @@
       return '<div class="grid grid-cols-3 gap-3">' + themes.map(function (t) {
         return '<button class="glass rounded-2xl p-2 tap" data-theme="' + t[2] + '">' +
           '<div class="h-20 rounded-xl" style="background:' + t[1] + '"></div>' +
-          '<div class="text-center text-[11px] pt-2" style="color:#6B5560">' + t[0] + '</div></button>';
+          '<div class="text-center text-[11px] pt-2" style="color:var(--t-ink)">' + t[0] + '</div></button>';
       }).join('') + '</div>';
     } }
   };
@@ -5708,16 +5991,6 @@
     }
     var tab = e.target.closest('[data-char]');
     if (tab) { openChat(tab.getAttribute('data-char')); return; }
-    var theme = e.target.closest('[data-theme]');
-    if (theme) {
-      var k = parseInt(theme.getAttribute('data-theme'), 10);
-      var layer = $('#themeLayer');
-      if (k === 1) layer.style.background = 'linear-gradient(180deg,#FBFAFF,#F1ECFB)';
-      else if (k === 2) layer.style.background = 'linear-gradient(180deg,#FFFEF7,#FDF6E3)';
-      else layer.style.background = '';
-      document.body.setAttribute('data-theme', String(k));
-      return;
-    }
     var opener = e.target.closest('[data-open]');
     if (opener) {
       if (overlayBlocked(opener)) return;
@@ -5886,6 +6159,14 @@
     root.setProperty('--accent-line', hsl(hue, Math.min(0.55, sat + 0.1), 0.42));
     root.setProperty('--accent-ink', hsl(hue, sat, 0.36));
     root.setProperty('--accent-dot', hsl(hue, Math.min(0.6, sat+0.05), 0.62));
+    // 状态栏文字自适应：深色壁纸 → 浅色字；浅色壁纸 → 深色字
+    if (isDark) {
+      root.setProperty('--sb-color', 'rgba(255,250,252,.92)');
+      root.setProperty('--sb-color-overlay', 'rgba(255,250,252,.92)');
+    } else {
+      root.setProperty('--sb-color', '#5A4A52');
+      root.setProperty('--sb-color-overlay', 'rgba(90,74,82,.78)');
+    }
   }
   function wallpaperApplyItem(css) {
     var layer = document.getElementById('themeLayer');
@@ -5894,6 +6175,14 @@
   window.wallpaperApplyImage = function (url) {
     var layer = document.getElementById('themeLayer');
     if (layer) { layer.style.background = 'url(' + url + ') center/cover no-repeat'; }
+  };
+  // 点主题预设时：清掉自定义壁纸图，回到预设的渐变底
+  window.clearWallpaperForPreset = function () {
+    curWallImg = ''; curWallId = '';
+    try { imgDBDelete('wallpaper'); } catch (e) {}
+    try { localStorage.setItem(WALL_KEY, JSON.stringify({ id: '' })); } catch (e) {}
+    var layer = document.getElementById('themeLayer');
+    if (layer) { layer.style.background = ''; }   // 让它回到 #themeLayer 的 CSS（var(--t-bg1..3)）
   };
   function wallpaperSelect(id) {
     curWallId = id;
@@ -5927,26 +6216,121 @@
     img.src = url;
   }
 
+  /* ================= 6 套美化主题预设 ================= */
+  var THEME_KEY = 'phone.theme.preset';
+  var THEME_PRESETS = [
+    { id: 'inkjade', name: '月白·墨玉', desc: '冷淡静谧', tex: 'jade',
+      bg1:'#F7F8F8', bg2:'#ECEFEF', bg3:'#E3E8E6',
+      glow1:'rgba(228,237,231,.9)', glow2:'rgba(216,229,222,.8)', glow3:'rgba(205,219,211,.5)',
+      ink:'#3A4742', ink2:'#8F9E96', ink3:'#B3C0B9',
+      glassA:'rgba(255,255,255,.82)', glassB:'rgba(255,255,255,.42)', glassBorder:'rgba(255,255,255,.95)',
+      shadow:'140,170,152', accent:'#7CA08C',
+      swatch:['#F7F8F8','#E4EDE7','#5E7365'] },
+    { id: 'caramel', name: '焦糖·暮色', desc: '温暖黄昏', tex: 'glaze',
+      bg1:'#FFF7EE', bg2:'#FDF1E3', bg3:'#F7E3CE',
+      glow1:'rgba(255,236,214,.9)', glow2:'rgba(250,222,190,.85)', glow3:'rgba(244,206,168,.6)',
+      ink:'#4F3725', ink2:'#A98A6E', ink3:'#CDB49A',
+      glassA:'rgba(255,255,255,.82)', glassB:'rgba(255,250,240,.45)', glassBorder:'rgba(255,255,255,.95)',
+      shadow:'190,140,90', accent:'#C4864C',
+      swatch:['#FFF7EE','#F7E6D4','#A86C3E'] },
+    { id: 'seafog', name: '雾蓝·玻璃海', desc: '清冷通透', tex: 'glass',
+      bg1:'#F5FAFD', bg2:'#E8F2FA', bg3:'#DCEBF7',
+      glow1:'rgba(226,240,252,.9)', glow2:'rgba(208,229,247,.85)', glow3:'rgba(190,216,240,.6)',
+      ink:'#2F4A5C', ink2:'#7F9AAA', ink3:'#A9C1D0',
+      glassA:'rgba(255,255,255,.84)', glassB:'rgba(240,249,255,.5)', glassBorder:'rgba(255,255,255,.95)',
+      shadow:'140,180,210', accent:'#5A9BC2',
+      swatch:['#F5FAFD','#E1F0FA','#3F7C9E'] },
+    { id: 'dusk', name: '暮色·墨蓝', desc: '深夜静谧', tex: 'metal',
+      bg1:'#212934', bg2:'#1A222B', bg3:'#141A21',
+      glow1:'rgba(64,96,128,.45)', glow2:'rgba(52,78,106,.42)', glow3:'rgba(40,62,86,.4)',
+      ink:'#E9F0F8', ink2:'#8FA2B8', ink3:'#62748A',
+      glassA:'rgba(52,68,88,.72)', glassB:'rgba(36,48,62,.58)', glassBorder:'rgba(200,224,255,.16)',
+      shadow:'4,8,14', accent:'#7EB2E6',
+      swatch:['#212934','#33455A','#7EB2E6'] },
+    { id: 'silver', name: '银灰·未来', desc: '极简金属', tex: 'metal',
+      bg1:'#F4F5F7', bg2:'#E9EBEE', bg3:'#DEE1E5',
+      glow1:'rgba(238,240,243,.9)', glow2:'rgba(226,229,234,.85)', glow3:'rgba(214,218,224,.6)',
+      ink:'#2E3135', ink2:'#80858E', ink3:'#A9AEB7',
+      glassA:'rgba(255,255,255,.86)', glassB:'rgba(245,246,248,.5)', glassBorder:'rgba(255,255,255,.95)',
+      shadow:'150,158,172', accent:'#6B7280',
+      swatch:['#F4F5F7','#E6E8EC','#5A5E66'] },
+    { id: 'matcha', name: '抹茶·白瓷', desc: '日系清爽', tex: 'porcelain',
+      bg1:'#F8F9F2', bg2:'#EFF2E3', bg3:'#E6EBD6',
+      glow1:'rgba(236,241,218,.9)', glow2:'rgba(224,232,200,.85)', glow3:'rgba(212,223,182,.6)',
+      ink:'#3E4532', ink2:'#8E9881', ink3:'#B2BCA4',
+      glassA:'rgba(255,255,255,.84)', glassB:'rgba(250,252,243,.5)', glassBorder:'rgba(255,255,255,.95)',
+      shadow:'160,175,130', accent:'#8FA36A',
+      swatch:['#F8F9F2','#EDF1E0','#76855A'] }
+  ];
+  var curThemeId = '';
+  function themePresetById(id) {
+    for (var i = 0; i < THEME_PRESETS.length; i++) if (THEME_PRESETS[i].id === id) return THEME_PRESETS[i];
+    return null;
+  }
+  window.applyThemePreset = function (id) {
+    var t = themePresetById(id);
+    if (!t) return;
+    curThemeId = id;
+    document.body.setAttribute('data-theme-preset', t.tex || 'glaze');
+    var root = document.documentElement.style;
+    root.setProperty('--t-bg1', t.bg1); root.setProperty('--t-bg2', t.bg2); root.setProperty('--t-bg3', t.bg3);
+    root.setProperty('--t-glow1', t.glow1); root.setProperty('--t-glow2', t.glow2); root.setProperty('--t-glow3', t.glow3);
+    root.setProperty('--t-ink', t.ink); root.setProperty('--t-ink-2', t.ink2); root.setProperty('--t-ink-3', t.ink3);
+    root.setProperty('--t-glass-a', t.glassA); root.setProperty('--t-glass-b', t.glassB);
+    root.setProperty('--t-glass-border', t.glassBorder);
+    root.setProperty('--t-shadow', t.shadow);
+    root.setProperty('--t-accent', t.accent);
+    // 图标底 / 线条 / 状态栏 也随主题
+    root.setProperty('--accent-bg1', t.glow1);
+    root.setProperty('--accent-bg2', t.glow2);
+    root.setProperty('--accent-line', t.accent);
+    // 深色主题 → 状态栏浅字；浅色 → 深字
+    var isDark = isThemeDark(t);
+    document.body.setAttribute('data-theme-dark', isDark ? '1' : '0');
+    if (isDark) {
+      root.setProperty('--sb-color', 'rgba(255,250,252,.92)');
+      root.setProperty('--sb-color-overlay', 'rgba(255,250,252,.92)');
+    } else {
+      root.setProperty('--sb-color', '#5A4A52');
+      root.setProperty('--sb-color-overlay', 'rgba(90,74,82,.78)');
+    }
+    // 点预设 = 清掉壁纸图（回到预设渐变底）
+    try { localStorage.setItem(THEME_KEY, id); } catch (e) {}
+    if (window.clearWallpaperForPreset) window.clearWallpaperForPreset();
+    applyStatusbarForTheme(t, isDark);
+    renderThemePage();
+    renderHomeWidgets();
+  };
+  function isThemeDark(t) {
+    // 用 bg2 的亮度判断
+    var c = t.bg2.replace('#',''); if (c.length===3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+    var r=parseInt(c.substr(0,2),16), g=parseInt(c.substr(2,2),16), b=parseInt(c.substr(4,2),16);
+    return (r*0.299 + g*0.587 + b*0.114) < 130;
+  }
+  function applyStatusbarForTheme(t, isDark) {}
+
   /* ---------- 渲染「美化主题」页面 ---------- */
   window.renderThemePage = function () {
-    // 配色
+    // 配色：6 套预设
     var colorRow = document.getElementById('themeColorRow');
     if (colorRow) {
-      var themesC = [['粉白极简', 0], ['雾紫', 1], ['奶油', 2]];
-      colorRow.innerHTML = themesC.map(function (t) {
-        return '<button class="glass rounded-2xl p-2 tap" data-theme="' + t[1] + '">' +
-          '<div class="h-14 rounded-xl" style="background:' + (t[1]===0 ? 'linear-gradient(135deg,#FFF7F9,#F6CCDC)' : t[1]===1 ? 'linear-gradient(135deg,#F5F3FF,#DDD6FE)' : 'linear-gradient(135deg,#FFFBEB,#FDE68A)') + '"></div>' +
-          '<div class="text-center text-[10px] pt-1" style="color:#6B5560">' + t[0] + '</div></button>';
+      colorRow.innerHTML = THEME_PRESETS.map(function (t) {
+        var active = curThemeId === t.id;
+        var sw = t.swatch;
+        return '<button class="glass rounded-2xl p-2 tap css-preset" data-theme-preset="' + t.id + '" style="' + (active ? 'border:1.5px solid ' + t.accent + ';' : '') + '">' +
+          '<div class="h-14 rounded-xl overflow-hidden" style="display:flex;background:linear-gradient(180deg,' + sw[0] + ',' + sw[1] + ')">' +
+            '<span style="flex:1;background:linear-gradient(180deg,' + sw[0] + ',' + sw[1] + ')"></span>' +
+            '<span style="flex:1;background:' + sw[1] + '"></span>' +
+            '<span style="flex:1;background:' + sw[2] + '"></span>' +
+          '</div>' +
+          '<div class="text-center text-[10px] pt-1" style="color:' + t.ink + '">' + t.name + '</div>' +
+          '<div class="text-center text-[9px]" style="color:' + t.ink2 + '">' + t.desc + '</div>' +
+        '</button>';
       }).join('');
-      colorRow.querySelectorAll('[data-theme]').forEach(function (b) {
+      colorRow.querySelectorAll('[data-theme-preset]').forEach(function (b) {
         b.addEventListener('click', function () {
-          var k = parseInt(b.getAttribute('data-theme'), 10);
-          var layer = $('#themeLayer');
-          if (layer) {
-            if (k === 1) layer.style.background = 'linear-gradient(180deg,#FBFAFF,#F1ECFB)';
-            else if (k === 2) layer.style.background = 'linear-gradient(180deg,#FFFEF7,#FDF6E3)';
-            else layer.style.background = '';
-          }
+          applyThemePreset(b.getAttribute('data-theme-preset'));
+          toast('已切换主题：' + b.getAttribute('data-theme-preset'));
         });
       });
     }
@@ -5956,10 +6340,10 @@
       var all = FONT_DEFS.concat(FONTS);
       fl.innerHTML = all.map(function (f) {
         var active = curFontId === f.id;
-        return '<div class="glass rounded-2xl p-3 flex items-center justify-between tap" data-font-id="' + f.id + '" style="' + (active ? 'border:1.5px solid #E293B1;' : '') + '">' +
-          '<div style="flex:1"><div class="text-[13px] font-bold" style="color:#5A4A52;' + (f.family && f.family !== 'default' ? 'font-family:\'' + f.family + '\', serif;' : '') + '">' + esc2(f.name) + '</div>' +
-            '<div class="text-[10px]" style="color:#A08B95">' + (active ? '当前使用中' : '点这里用这个字体') + '</div></div>' +
-          (active ? '<span style="font-size:10px;color:#E293B1;">✓</span>' : '') +
+        return '<div class="glass rounded-2xl p-3 flex items-center justify-between tap" data-font-id="' + f.id + '" style="' + (active ? 'border:1.5px solid var(--t-accent);' : '') + '">' +
+          '<div style="flex:1"><div class="text-[13px] font-bold" style="color:var(--t-ink);' + (f.family && f.family !== 'default' ? 'font-family:\'' + f.family + '\', serif;' : '') + '">' + esc2(f.name) + '</div>' +
+            '<div class="text-[10px]" style="color:var(--t-ink-2)">' + (active ? '当前使用中' : '点这里用这个字体') + '</div></div>' +
+          (active ? '<span style="font-size:10px;color:var(--t-accent);">✓</span>' : '') +
         '</div>';
       }).join('');
       fl.querySelectorAll('[data-font-id]').forEach(function (el) {
@@ -5976,7 +6360,7 @@
         var active = (!curWallImg && curWallId === wp.id);
         return '<button class="glass rounded-2xl p-2 tap" data-wall-id="' + wp.id + '" style="' + (active ? 'border:1.5px solid #E293B1;' : '') + '">' +
           '<div class="h-14 rounded-xl" style="background:' + wp.css + '"></div>' +
-          '<div class="text-center text-[10px] pt-1" style="color:#6B5560">' + wp.name + '</div></button>';
+          '<div class="text-center text-[10px] pt-1" style="color:var(--t-ink)">' + wp.name + '</div></button>';
       }).join('');
       wr.querySelectorAll('[data-wall-id]').forEach(function (b) {
         b.addEventListener('click', function () { wallpaperSelect(b.getAttribute('data-wall-id')); });
@@ -5986,11 +6370,9 @@
 
   /* ---------- 字体 / 壁纸 事件绑定（一次） ---------- */
   (function bindThemeOnce() {
-    var fbtn = document.getElementById('fontImportBtn');
     var ffile = document.getElementById('fontFile');
-    if (fbtn && ffile && !fbtn._b) {
-      fbtn._b = true;
-      fbtn.addEventListener('click', function () { ffile.value = ''; ffile.click(); });
+    if (ffile && !ffile._b) {
+      ffile._b = true;
       ffile.addEventListener('change', function () {
         var f = this.files && this.files[0]; if (!f) return;
         var nm = f.name.replace(/\.[^.]+$/, '');
@@ -6020,9 +6402,8 @@
     }
     var wpick = document.getElementById('wallpaperPick');
     var wfile = document.getElementById('wallpaperFile');
-    if (wpick && wfile && !wpick._b) {
-      wpick._b = true;
-      wpick.addEventListener('click', function () { wfile.value = ''; wfile.click(); });
+    if (wfile && !wfile._b) {
+      wfile._b = true;
       wfile.addEventListener('change', function () {
         var f = this.files && this.files[0]; if (!f) return;
         readImage(f, 1200, 0.82, function (url) {
@@ -6040,23 +6421,101 @@
     if (wclr && !wclr._b) {
       wclr._b = true;
       wclr.addEventListener('click', function () {
-        curWallImg = ''; curWallId = 'w-default';
+        curWallImg = ''; curWallId = '';
         imgDBDelete('wallpaper');
-        try { localStorage.setItem(WALL_KEY, JSON.stringify({ id: 'w-default' })); } catch (e) {}
+        try { localStorage.setItem(WALL_KEY, JSON.stringify({ id: '' })); } catch (e) {}
         var layer = document.getElementById('themeLayer');
-        if (layer) layer.style.background = 'linear-gradient(180deg, #FFFFFF 0%, #FFF7FA 40%, #FEF0F4 100%)';
+        if (layer) layer.style.background = '';   // 回到当前主题预设的渐变底
         var root = document.documentElement.style;
         root.removeProperty('--accent-bg1'); root.removeProperty('--accent-bg2');
         root.removeProperty('--accent-line'); root.removeProperty('--accent-ink'); root.removeProperty('--accent-dot');
+        clearStatusbarAdapt();
+        // 若当前有主题预设，重新套一次（恢复 accent/状态栏 等）
+        if (curThemeId && themePresetById(curThemeId)) applyThemePreset(curThemeId);
         renderThemePage();
-        toast('已恢复默认壁纸');
+        toast('已清除壁纸');
       });
     }
   })();
 
   /* ---------- 启动：恢复字体 + 壁纸 ---------- */
+  /* ================= 数据备份：导出 / 导入 ================= */
+  function backupExport() {
+    // 收集 localStorage 中所有 phone.* 键
+    var ls = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('phone.') === 0) ls[k] = localStorage.getItem(k);
+      }
+    } catch (e) {}
+    imgDBGetAll().then(function (idb) {
+      var payload = {
+        _app: 'phone-ui',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        localStorage: ls,
+        indexedDB: idb
+      };
+      var json = JSON.stringify(payload);
+      // 下载（Blob + a[download]）
+      var blob = new Blob([json], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      var d = new Date();
+      var stamp = d.getFullYear() + '' + (d.getMonth()+1) + '' + d.getDate() + '-' + d.getHours() + d.getMinutes();
+      a.href = url; a.download = 'phone-backup-' + stamp + '.json';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 2000);
+      var idbCount = Object.keys(idb).length;
+      toast('已导出备份：' + (json.length / 1024).toFixed(0) + 'KB（' + Object.keys(ls).length + ' 项设置 + ' + idbCount + ' 张图/文件）');
+    });
+  }
+  function backupImport(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var p = JSON.parse(String(reader.result || ''));
+        if (!p || p._app !== 'phone-ui' || !p.localStorage) { toast('不是有效的备份文件'); return; }
+        window.showCustomConfirm('恢复备份', '将用备份覆盖当前的全部数据（角色、聊天记录、主题等），确定吗？', function () {
+          try {
+            // 写回 localStorage
+            Object.keys(p.localStorage).forEach(function (k) {
+              try { localStorage.setItem(k, p.localStorage[k]); } catch (e) {}
+            });
+            // 写回 IndexedDB
+            var idb = p.indexedDB || {};
+            Object.keys(idb).forEach(function (k) { imgDBSave(k, idb[k]); });
+            toast('恢复完成，即将刷新…');
+            setTimeout(function () { location.reload(); }, 900);
+          } catch (e) { toast('恢复失败：' + (e && e.message || e)); }
+        });
+      } catch (e) { toast('备份文件解析失败'); }
+    };
+    reader.onerror = function () { toast('读取文件失败'); };
+    reader.readAsText(file);
+  }
+  (function bindBackupOnce() {
+    var ex = document.getElementById('backupExport');
+    if (ex && !ex._b) { ex._b = true; ex.addEventListener('click', backupExport); }
+    var imp = document.getElementById('backupImportFile');
+    if (imp && !imp._b) {
+      imp._b = true;
+      imp.addEventListener('change', function () {
+        var f = this.files && this.files[0];
+        this.value = '';
+        if (f) backupImport(f);
+      });
+    }
+  })();
+
   function themeInit() {
     fontLoad();
+    // 恢复上次选的主题预设
+    try {
+      var savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme && themePresetById(savedTheme)) applyThemePreset(savedTheme);
+    } catch (e) {}
     // 壁纸：如果是自定义图片
     imgDBGet('wallpaper').then(function (url) {
       if (url) {
@@ -6178,6 +6637,32 @@
       });
     });
   }
+  // 读取 IndexedDB 中所有 key → 返回 { key: value } 字典（用于备份导出）
+  function imgDBGetAll() {
+    return imgDBOpen().then(function(db) {
+      if (!db) return {};
+      return new Promise(function(resolve) {
+        var out = {};
+        try {
+          var tx = db.transaction(IMG_STORE, 'readonly');
+          var store = tx.objectStore(IMG_STORE);
+          var keysReq = store.getAllKeys();
+          keysReq.onsuccess = function() {
+            var keys = keysReq.result || [];
+            if (!keys.length) { resolve(out); return; }
+            var req = store.getAll();
+            req.onsuccess = function() {
+              var vals = req.result || [];
+              for (var i = 0; i < keys.length; i++) out[keys[i]] = vals[i];
+              resolve(out);
+            };
+            req.onerror = function() { resolve(out); };
+          };
+          keysReq.onerror = function() { resolve(out); };
+        } catch (e) { resolve(out); }
+      });
+    });
+  }
 
   /* ---------- 个人资料：持久化、编辑面板、相册换图 ---------- */
   var PROFILE_KEY = 'phone.profile';
@@ -6289,6 +6774,8 @@
     var setName = $('#setName'); if (setName) setName.textContent = state.nick;
     paintAvatar($('#avatar'));
     paintAvatar($('#sheetAvatar'));
+    paintAvatar($('#setHeadAvatar'));
+    paintAvatar($('#mediaSheetAvatar'));
     var wrap = $('#cardWrap');
     if (wrap) {
       if (state.cardBg) { wrap.style.background = state.cardBg; }
@@ -6315,6 +6802,18 @@
   bindMaybe('#setProfile', sheetOpen);
   bindMaybe('#profileClose', sheetClose);
   if (sheet) sheet.addEventListener('click', function (e) { if (e.target === sheet) sheetClose(); });
+
+  /* 形象与背景 内页 */
+  var mediaSheet = document.getElementById('mediaSheet');
+  function mediaSheetOpen() {
+    if (!mediaSheet) return;
+    paintAvatar(document.getElementById('mediaSheetAvatar'));
+    mediaSheet.classList.add('open');
+  }
+  function mediaSheetClose() { if (mediaSheet) mediaSheet.classList.remove('open'); }
+  bindMaybe('#setMediaBtn', mediaSheetOpen);
+  bindMaybe('#mediaSheetClose', mediaSheetClose);
+  if (mediaSheet) mediaSheet.addEventListener('click', function (e) { if (e.target === mediaSheet) mediaSheetClose(); });
 
   bindMaybe('#pfSave', function () {
     var n = ($('#pfNick').value || '').trim();
@@ -6596,6 +7095,7 @@
   deskLoad();
   stickerLoad();
   bindChatUi();
+  bilingualLoad();
   renderHomeWidgets();
   themeInit();
   (function bindAppLibBtn() {
