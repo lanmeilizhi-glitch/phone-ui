@@ -311,6 +311,11 @@
   .bilingual-zh{ font-size:11.5px; color:var(--t-ink-2); line-height:1.5; margin-top:4px; padding:0 4px; word-break:break-word; }
   /* 双语气泡（同一气泡内：英文 / 虚线 / 中文斜体） */
   .bubble.bilingual{ padding:10px 14px 10px; }
+  /* 双语翻译：语言选择条（英 / 日 / 韩） */
+  .bil-lang-row{ display:flex; align-items:center; gap:8px; padding:2px 4px 4px 18px; margin-top:-4px; }
+  .bil-lang-chip{ width:32px; height:26px; border-radius:99px; font-size:11.5px; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.9); color:var(--t-ink-2); }
+  .bil-lang-chip.on{ background:linear-gradient(135deg,#F6CCDC,#EFAFC7); border-color:#EFAFC7; color:#fff; font-weight:700; box-shadow:0 2px 6px rgba(226,147,177,.35); }
   .bubble.bilingual .bil-en{ font-size:14px; line-height:1.55; color:var(--t-ink); word-break:break-word; }
   .bubble.bilingual .bil-sep{ height:0; margin:8px 0 7px; border-top:1px dashed rgba(150,115,130,.38); }
   .bubble.bilingual .bil-zh{ font-size:12.5px; line-height:1.55; color:#9A8791; font-style:italic; word-break:break-word; }
@@ -690,6 +695,40 @@
   .chat-receipt[data-read="1"] i{ opacity:1; }
   /* 撤回提示行 */
   .chat-recalled-pill{ font-size:10.5px; color:var(--t-ink-3); background:rgba(255,255,255,.45); padding:4px 12px; border-radius:999px; border:1px solid var(--t-glass-border); }
+  /* 生图接口：尺寸选择 + 锁脸预览 */
+  .ia-size-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .ia-size-chip{ padding:7px 12px; border-radius:999px; font-size:11.5px; display:flex; align-items:center; gap:5px;
+    background:rgba(255,255,255,.55); border:1px solid var(--t-glass-border); color:var(--t-ink-2); }
+  .ia-size-chip.on{ background:linear-gradient(135deg,#F6CCDC,#EFAFC7); border-color:#EFAFC7; color:#fff; font-weight:600; }
+  .ia-face-preview{ width:48px; height:48px; border-radius:14px; flex:none; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,.6); border:1px solid var(--t-glass-border); background-size:cover; background-position:center; overflow:hidden; }
+  /* ===== 红包 / 转账 ===== */
+  .rp-bubble{ border-radius:16px; overflow:hidden; width:200px; max-width:100%; box-shadow:0 6px 18px rgba(120,60,80,.18); border:none; cursor:pointer; }
+  .rp-bubble .rp-top{ display:flex; align-items:center; gap:10px; padding:12px 14px; color:#fff;
+    background:linear-gradient(135deg, var(--t-accent, #E293B1), var(--t-accent2, #EFAFC7)); }
+  .rp-bubble .rp-ic{ width:34px; height:34px; border-radius:10px; background:rgba(255,255,255,.24); display:flex; align-items:center; justify-content:center; flex:none; }
+  .rp-bubble .rp-copy{ flex:1; min-width:0; }
+  .rp-bubble .rp-copy b{ display:block; font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rp-bubble .rp-copy span{ font-size:10.5px; opacity:.85; }
+  .rp-bubble .rp-foot{ font-size:10px; padding:6px 14px; color:var(--t-ink-3); background:rgba(255,255,255,.85); }
+  .rp-bubble.rp-transfer .rp-top{ background:linear-gradient(135deg, #F4A261, #F7B267); }
+  .rp-bubble.rp-opened .rp-top{ background:linear-gradient(135deg, #B9A7AE, #C9B8BF); }
+  .rp-bubble.rp-claimed .rp-top{ background:linear-gradient(135deg, #F2A3B8, #F3B7C7); }
+  .rp-amount{ font-size:15px; font-weight:700; }
+  .rp-preview{ display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:16px; color:#fff;
+    background:linear-gradient(135deg, var(--t-accent, #E293B1), var(--t-accent2, #EFAFC7)); }
+  .rp-preview-ic{ width:36px; height:36px; border-radius:12px; background:rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center; flex:none; }
+  .rp-preview-text{ flex:1; min-width:0; }
+  .rp-preview-text b{ display:block; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rp-preview-text span{ font-size:10.5px; opacity:.85; }
+  .rp-bubble .rp-amount-line{ padding:0 14px 9px; color:#fff; font-size:15px; font-weight:700; letter-spacing:.3px; }
+  .rp-bubble .rp-need{ font-size:10.5px; padding:6px 14px; color:var(--t-ink-3); background:rgba(255,255,255,.85); }
+  /* 戳一戳 / 拍一拍 提示行 */
+  .chat-pat{ display:flex; justify-content:center; margin:2px 0; }
+  .chat-pat span{ font-size:10.5px; color:var(--t-ink-2); background:rgba(255,255,255,.5); padding:4px 12px; border-radius:999px; border:1px solid var(--t-glass-border); }
+  .chat-pat b{ color:var(--t-accent); font-weight:600; }
+  @keyframes patShake { 0%,100%{ transform:translateX(0); } 25%{ transform:translateX(-3px) rotate(-2deg); } 75%{ transform:translateX(3px) rotate(2deg); } }
+  .chat-row.pat-shake .bubble{ animation:patShake .4s ease 2; }
   /* 消息高亮（搜索跳转） */
   .chat-row.search-hit .bubble{ box-shadow:0 0 0 1.5px rgba(226,147,177,.55); transition:box-shadow .3s ease; }
   .chat-row.search-hit.cur .bubble{ box-shadow:0 0 0 2px var(--t-accent), 0 4px 16px rgba(226,147,177,.3); }
@@ -784,7 +823,16 @@
   .plus-tile .tk{ width:44px; height:44px; border-radius:999px; display:flex; align-items:center; justify-content:center;
     background:linear-gradient(150deg,#FCE3EC,#F3C9DA); color:#A9637F; }
   .plus-tile span{ font-size:11px; color:var(--t-ink); }
+  .sticker-viewer{ position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center;
+    background:rgba(40,25,35,.55); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+    opacity:0; pointer-events:none; visibility:hidden; transition:opacity .25s ease; }
+  .sticker-viewer.open{ opacity:1; pointer-events:auto; visibility:visible; }
+  .sticker-viewer img{ max-width:84vw; max-height:70vh; border-radius:16px; box-shadow:0 12px 40px rgba(0,0,0,.35); background:#fff; }
   .sticker-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .sticker-search-wrap{ display:flex; align-items:center; gap:6px; margin-top:10px; }
+  .sticker-search{ flex:1; height:34px; padding:0 12px; font-size:12.5px; border-radius:999px; }
+  .sticker-search-wrap button{ flex:none; width:28px; height:28px; border-radius:999px; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,.6); color:var(--t-ink-3); border:1px solid var(--t-glass-border); }
   .sticker-cell{ position:relative; padding:6px; border-radius:14px; background:rgba(255,255,255,.72);
     border:1px solid rgba(246,204,220,.7); }
   .sticker-cell img{ width:100%; aspect-ratio:1/1; object-fit:contain; display:block; border-radius:10px; }
@@ -795,6 +843,17 @@
   .voice-opt{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:11px 13px; border-radius:14px;
     background:var(--t-glass-a); border:1px solid rgba(246,204,220,.7); font-size:13px; color:var(--t-ink); }
   .voice-opt:active{ background:#fff; }
+  .voice-compose{ display:flex; align-items:center; gap:8px; }
+  .voice-send{ flex:none; width:38px; height:38px; border-radius:999px; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#F0A9C2,#E293B1); box-shadow:0 3px 10px rgba(226,147,177,.4); }
+  .voice-send:active{ transform:scale(.93); }
+  /* 语音播放状态：波形跳动 */
+  @keyframes voiceBar{ 0%,100%{ transform:scaleY(.5);} 50%{ transform:scaleY(1.15);} }
+  .voice-bubble.playing .wave i{ animation:voiceBar .6s ease-in-out infinite; transform-origin:center; }
+  .voice-bubble.playing .wave i:nth-child(2n){ animation-delay:.12s; }
+  .voice-bubble.playing .wave i:nth-child(3n){ animation-delay:.24s; }
+  .voice-bubble{ cursor:pointer; }
+  .voice-bubble.playing .voice-dur{ opacity:1; }
   .field-area{ width:100%; border-radius:16px; padding:11px 14px; font-size:13px; line-height:1.6; color:var(--t-ink);
     background:rgba(255,255,255,.72); border:1px solid rgba(246,204,220,.7); outline:none; resize:none;
     font-family:inherit; -webkit-appearance:none; }
@@ -937,6 +996,12 @@
     </symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24">
      <path d="m9 18 6-6-6-6" />
+    </symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24">
+     <rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13" /><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />
+    </symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24">
+     <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
     </symbol>
     <symbol id="i-image" viewBox="0 0 24 24">
      <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
@@ -1193,11 +1258,16 @@
           <use href="#i-smile" />
          </svg> 
         </span> <span>表情包</span></button>
-       <button id="fnBilingual" class="plus-tile tap" data-on="0" aria-pressed="false"><span class="tk"> 
+       <button id="fnRedPacket" class="plus-tile tap"><span class="tk"> 
          <svg class="ic" style="width:20px;height:20px">
-          <use href="#i-link" />
+          <use href="#i-gift" />
          </svg> 
-        </span> <span>双语翻译 <span id="fnBilingualState">关</span></span></button>
+        </span> <span>红包</span></button>
+       <button id="fnTransfer" class="plus-tile tap"><span class="tk"> 
+         <svg class="ic" style="width:20px;height:20px">
+          <use href="#i-wallet" />
+         </svg> 
+        </span> <span>转账</span></button>
       </div>
       <div id="voicePanel" class="mt-3 flex flex-col gap-2" hidden></div>
       <div id="stickerPanel" class="mt-3" hidden>
@@ -1208,7 +1278,11 @@
          </svg>
          导入文件
         </button>
-        <span id="stickerHint" class="import-hint flex-1" data-state="idle">支持图片 / PDF / Word，可批量</span>
+        <span id="stickerHint" class="import-hint flex-1" data-state="idle">支持图片 / PDF / Word / TXT，可批量</span>
+       </div>
+       <div class="sticker-search-wrap">
+        <input id="stickerSearch" class="field sticker-search" type="search" placeholder="搜索表情包…" autocomplete="off">
+        <button id="stickerSearchClear" class="tap" aria-label="清空搜索"><svg class="ic" style="width:14px;height:14px"><use href="#i-x"/></svg></button>
        </div>
        <div id="stickerGrid" class="sticker-grid mt-3"></div>
       </div>
@@ -1441,7 +1515,7 @@
       <div class="set-divider"></div>
       <button data-open="api" class="set-row tap">
        <svg class="ic set-ic"><use href="#i-cloud" /></svg>
-       <span class="set-row-title flex-1">聊天 API</span>
+       <span class="set-row-title flex-1">接口设置</span>
        <span id="setApiSummary" class="set-row-val">未配置</span>
        <svg class="ic set-arrow"><use href="#i-chevron-left" /></svg>
       </button>
@@ -1544,38 +1618,173 @@
       <use href="#i-chevron-left" />
      </svg>
     </button>
-    <div class="flex-1">
-     <div class="text-[15px]" style="color:var(--t-ink)">聊天 API</div>
-     <div class="text-[11px]" style="color:var(--t-ink-2)">TA 的回应来自这里 · 可保存多套</div>
+    <div class="flex-1 min-w-0">
+     <div class="text-[15px] font-bold" style="color:var(--t-ink)">接口设置</div>
+     <div class="text-[11px]" style="color:var(--t-ink-2)">聊天 / 语音 / 生图 · 只保存在本机</div>
     </div>
-    <button id="apiAdd" class="text-[12px] px-3.5 py-1.5 rounded-full tap flex items-center gap-1.5" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#7A4B5D">
-     <svg class="ic" style="width:14px;height:14px">
-      <use href="#i-plus" />
-     </svg>
-     新增
-    </button>
    </div>
-   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3">
-    <div id="apiList" class="flex flex-col gap-2.5"></div>
-    <div id="apiEmpty" class="glass rounded-3xl p-7 flex flex-col items-center gap-3 mt-2">
-     <svg class="ic ic-lg" style="color:var(--t-accent)">
-      <use href="#i-cloud" />
-     </svg>
-     <div class="text-[13px]" style="color:var(--t-ink)">还没有配置任何 API</div>
-     <div class="text-[11px] text-center leading-6" style="color:var(--t-ink-2)">
-      填写服务商地址与 Key，拉取并选择模型后保存。
-      <br>
-      未配置时，TA 会使用内置的本地回应。
+   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-4">
+    <div class="set-group">
+     <div class="set-group-title">聊天接口</div>
+     <div id="apiList" class="flex flex-col gap-2.5"></div>
+     <div id="apiEmpty" class="glass rounded-3xl p-7 flex flex-col items-center gap-3 mt-2">
+      <svg class="ic ic-lg" style="color:var(--t-accent)"><use href="#i-cloud" /></svg>
+      <div class="text-[13px]" style="color:var(--t-ink)">还没有配置任何 API</div>
+      <div class="text-[11px] text-center leading-6" style="color:var(--t-ink-2)">
+       填写服务商地址与 Key，拉取并选择模型后保存。
+       <br>
+       未配置时，TA 会使用内置的本地回应。
+      </div>
+     </div>
+     <div class="set-card">
+      <button id="apiAdd2" class="set-row tap">
+       <svg class="ic set-ic"><use href="#i-plus" /></svg>
+       <span class="set-row-title flex-1">新增聊天接口</span>
+       <svg class="ic set-arrow"><use href="#i-chevron-left" /></svg>
+      </button>
+     </div>
+     <div class="set-card">
+      <div class="set-row set-row-static" style="flex-direction:column;align-items:stretch;gap:6px;padding:12px 16px">
+       <span class="set-row-sub">填写说明</span>
+       <span class="text-[11px] leading-6" style="color:var(--t-ink-2)">
+        1. 地址填 OpenAI 兼容的服务根地址，例如 https://api.openai.com/v1（不需要带 /chat/completions）。
+        <br>
+        2. 地址与 Key 仅保存在本机浏览器，请求由本机直接发给服务商。
+        <br>
+        3. 若服务商未开放跨域（CORS）访问，页面会请求失败并自动回退本地回应。
+       </span>
+      </div>
      </div>
     </div>
-    <div class="glass rounded-3xl p-4 flex flex-col gap-2.5">
-     <div class="text-[11px] px-1" style="color:var(--t-ink-2)">填写说明</div>
-     <div class="text-[11.5px] leading-6" style="color:#8A6B78">
-      1. 地址填 OpenAI 兼容的服务根地址，例如 <span style="color:#B47889">https://api.openai.com/v1</span>（不需要带 /chat/completions）。
-      <br>
-      2. 地址与 Key 仅保存在本机浏览器，请求由本机直接发给服务商。
-      <br>
-      3. 若服务商未开放跨域（CORS）访问，页面会请求失败并自动回退本地回应。
+    <div class="set-group">
+     <div class="set-group-title">语音接口</div>
+     <div class="set-card">
+      <button class="set-row tap" id="voiceApiRow">
+       <svg class="ic set-ic"><use href="#i-mic" /></svg>
+       <span class="set-row-title flex-1">MiniMax 语音（TTS）</span>
+       <span class="set-row-val" id="voiceApiSummary">未配置</span>
+       <svg class="ic set-arrow"><use href="#i-chevron-left" /></svg>
+      </button>
+     </div>
+    </div>
+    <div class="set-group">
+     <div class="set-group-title">生图接口</div>
+     <div class="set-card">
+      <button class="set-row tap" id="imageApiRow">
+       <svg class="ic set-ic"><use href="#i-image" /></svg>
+       <span class="set-row-title flex-1">OpenAI 兼容生图</span>
+       <span class="set-row-val" id="imageApiSummary">未配置</span>
+       <svg class="ic set-arrow"><use href="#i-chevron-left" /></svg>
+      </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <!-- ================= 发红包 / 转账 ================= -->
+  <div class="sheet-mask" id="rpSheet">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+     <div class="flex-1">
+      <div id="rpTitle" class="text-[15px]" style="color:var(--t-ink)">发红包</div>
+      <div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">红包壳颜色会跟随当前主题</div>
+     </div>
+     <button id="rpClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
+      <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
+     </button>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-3.5">
+     <div class="rp-preview" id="rpPreview">
+      <div class="rp-preview-ic"><svg class="ic" style="width:22px;height:22px"><use href="#i-gift" /></svg></div>
+      <div class="rp-preview-text"><b id="rpPreviewNote">恭喜发财，大吉大利</b><span id="rpPreviewKind">红包</span></div>
+     </div>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">金额（元）</span>
+      <input id="rpAmount" class="field" type="number" inputmode="decimal" min="0.01" step="0.01" max="99999" placeholder="0.00" autocomplete="off"></label>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">祝福语 / 备注</span>
+      <input id="rpNote" class="field" maxlength="20" placeholder="恭喜发财，大吉大利" autocomplete="off"></label>
+     <div class="flex gap-3 pt-1">
+      <button id="rpCancel" class="media-btn tap">取消</button>
+      <button id="rpSend" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">发出去</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <!-- ================= 生图接口（OpenAI 兼容） ================= -->
+  <div class="sheet-mask" id="imageSheet">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+     <div class="flex-1">
+      <div class="text-[15px]" style="color:var(--t-ink)">生图接口</div>
+      <div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">OpenAI 兼容格式：/images/generations</div>
+     </div>
+     <button id="imageSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
+      <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
+     </button>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-3.5">
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">接口地址（Base URL）</span>
+      <input id="iaUrl" class="field" maxlength="200" placeholder="https://api.openai.com/v1" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">API Key</span>
+      <input id="iaKey" class="field" maxlength="200" type="password" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">模型</span>
+      <input id="iaModel" class="field" maxlength="80" placeholder="dall-e-3 / gpt-image-1 / flux-..." autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <div class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">常用尺寸</span>
+      <div id="iaSizeRow" class="ia-size-row"></div>
+     </div>
+     <div class="flex flex-col gap-1.5">
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">锁脸参考图（可选，绑定到角色）</span>
+      <div class="flex items-center gap-3">
+       <span class="ia-face-preview" id="iaFacePreview"><svg class="ic" style="width:20px;height:20px;color:var(--t-ink-3)"><use href="#i-image"/></svg></span>
+       <div class="flex-1 flex flex-col gap-1.5">
+        <label class="ia-file-label tap" style="position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;padding:8px 10px;border-radius:12px;font-size:11.5px;background:rgba(255,255,255,.82);border:1px solid rgba(246,204,220,.9);color:var(--t-ink)">
+          <input id="iaFaceFile" type="file" accept="image/*" style="position:absolute;inset:0;opacity:0">
+          选择锁脸图片
+        </label>
+        <select id="iaFaceChar" class="field" style="width:100%;height:34px;font-size:12px"></select>
+       </div>
+      </div>
+     </div>
+     <div class="flex gap-3 pt-1">
+      <button id="iaTest" class="media-btn tap">试生成</button>
+      <button id="iaCancel" class="media-btn tap">取消</button>
+      <button id="iaSave" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">保存</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <!-- ================= 语音接口（MiniMax TTS） ================= -->
+  <div class="sheet-mask" id="voiceSheet">
+   <div class="sheet-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+     <div class="flex-1">
+      <div class="text-[15px]" style="color:var(--t-ink)">MiniMax 语音接口</div>
+      <div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">配置后，语音气泡会用 TTS 真的读出来</div>
+     </div>
+     <button id="voiceSheetClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
+      <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
+     </button>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-3.5">
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">接口地址</span>
+      <input id="vaUrl" class="field" maxlength="200" placeholder="https://api.minimaxi.com/v1/t2a_v2" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">API Key（Bearer）</span>
+      <input id="vaKey" class="field" maxlength="200" type="password" placeholder="你的 MiniMax Key" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">GroupId</span>
+      <input id="vaGroup" class="field" maxlength="80" placeholder="MiniMax 控制台里的 GroupId" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">模型</span>
+      <input id="vaModel" class="field" maxlength="60" placeholder="speech-02-hd / speech-02-turbo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">音色 ID（voice_id）</span>
+      <input id="vaVoice" class="field" maxlength="60" placeholder="如 male-qn-qingse / female-shaonv" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <div class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">语音温度（temperature）</span>
+       <span id="vaTempVal" class="text-[11px]" style="color:var(--t-accent)">0.7</span></div>
+      <input id="vaTemp" type="range" min="0" max="1" step="0.1" value="0.7" style="width:100%;accent-color:#E293B1">
+      <div class="text-[10px] px-1" style="color:var(--t-ink-3)">越低越稳、越高越有情绪起伏（0~1）</div>
+     </div>
+     <div class="flex gap-3 pt-1">
+      <button id="vaTest" class="media-btn tap">试听</button>
+      <button id="vaCancel" class="media-btn tap">取消</button>
+      <button id="vaSave" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">保存</button>
      </div>
     </div>
    </div>
@@ -2085,7 +2294,7 @@
 
   /* ---------- 状态 ---------- */
   var state = { page: 0, nick: '小柚', unread: true, currentChar: 'c1', chats: {},
-    bilingual: false,
+    bilingual: false, bilingualLang: 'en',
     sign: '“做我宇宙里最亮的那颗”', loc: '上海 · 31.23°N, 121.47°E', avatar: '', cardBg: '', chatBg: '', activeMaskId: '', activeWorldId: '' };
 
   /* ---------- 时钟 / 问候 ---------- */
@@ -2782,7 +2991,7 @@
   var MASKS_KEY = 'phone.masks';
   var CUSTOM = [];
   var MASKS = [];
-  var stickerState = { list: [] };
+  var stickerState = { list: [], keyword: '' };
   var stickerSeq = 0;
   var personaEditingId = '';
   var personaPicked = {};
@@ -3439,7 +3648,33 @@
       if (onOk) onOk();
     };
     
+    // 确认框模式：不要显示输入框
+    var ci = document.getElementById('ccInput');
+    if (ci) { ci.style.display = 'none'; ci.value = ''; }
     overlay.classList.add('show');
+  };
+
+  // 带输入框的弹窗（用于「拍一拍后缀」等）
+  window.showCustomPrompt = function(title, defValue, onOk) {
+    var overlay = document.getElementById('customConfirm');
+    document.getElementById('ccTitle').innerText = title;
+    document.getElementById('ccMsg').innerText = '';
+    var ci = document.getElementById('ccInput');
+    if (ci) { ci.style.display = ''; ci.value = defValue || ''; }
+    var btnOk = document.getElementById('ccOk');
+    var btnCancel = document.getElementById('ccCancel');
+    var newBtnOk = btnOk.cloneNode(true);
+    var newBtnCancel = btnCancel.cloneNode(true);
+    btnOk.parentNode.replaceChild(newBtnOk, btnOk);
+    btnCancel.parentNode.replaceChild(newBtnCancel, btnCancel);
+    newBtnCancel.onclick = function() { overlay.classList.remove('show'); };
+    newBtnOk.onclick = function() {
+      var v = ci ? ci.value : '';
+      overlay.classList.remove('show');
+      if (onOk) onOk(v);
+    };
+    overlay.classList.add('show');
+    if (ci) { setTimeout(function () { try { ci.focus(); ci.select(); } catch (e) {} }, 100); }
   };
 
   // ========== 羁绊之树：长按删除功能 ==========
@@ -3529,7 +3764,12 @@
   function charWord(c) {
     if (c.word) return c.word;
     var n = String(c.name || 'T').trim();
-    return n.charAt(n.length - 1) || 'T';
+    if (!n) return 'T';
+    // 纯英文/拉丁字母名：取首字母（Ava → A），否则取最后一个字（林深 → 深）
+    if (/^[A-Za-z][A-Za-z\s.'-]*$/.test(n)) return n.charAt(0).toUpperCase();
+    var last = n.charAt(n.length - 1);
+    if (/[A-Za-z]/.test(last)) return n.charAt(0).toUpperCase();
+    return last || 'T';
   }
   function charChats(id) {
     if (!state.chats[id]) {
@@ -3545,6 +3785,8 @@
     var m = msgs[msgs.length - 1];
     if (m.kind === 'voice') return '[语音] ' + (m.text || '');
     if (m.kind === 'sticker') return '[表情包] ' + (m.text || '');
+    if (m.kind === 'redpacket') return '[红包] ' + (m.note || '') + ' ￥' + (m.amount != null ? m.amount : '');
+    if (m.kind === 'transfer') return '[转账] ' + (m.note || '') + ' ￥' + (m.amount != null ? m.amount : '');
     return m.text || '';
   }
   /* ---------- TA 主动发消息 ---------- */
@@ -3569,41 +3811,217 @@
     var usePool = pool.length && Math.random() < 0.5;
     var arr = usePool ? pool : PROACTIVE_LINES;
     var line = arr[Math.floor(Math.random() * arr.length)];
-    // 双语开着时拼成 [EN]/[ZH]
+    // 双语开着时按当前语言拼成 [LANG]/[ZH]
     if (state.bilingual) {
-      return '[EN] I was just thinking about you.\n[ZH] ' + line;
+      var li = bilingualLangInfo();
+      var foreignLine = { en: 'I was just thinking about you.', ja: 'あのね、さっき君のことを考えてた。', ko: '있잖아, 방금 네 생각이 났어.' }[state.bilingualLang || 'en'] || 'I was just thinking about you.';
+      return '[' + li.tag + '] ' + foreignLine + '\n[ZH] ' + line;
     }
     return line;
-  }
-  function pushProactiveMessage(c) {
-    if (!c) return;
-    var msgs = charChats(c.id);
-    var reply = proactivePickLine(c);
-    var msg = { me: false, text: reply, source: 'local', read: false, t: Date.now() };
-    if (state.bilingual) {
-      var parsed = parseBilingualReply(reply);
-      if (parsed) { msg.en = parsed.en; msg.zh = parsed.zh; msg.text = parsed.en; }
-    }
-    // 如果用户此刻正停在这个角色的聊天页 → 直接标记已读并显示
-    if (state.currentChar === c.id && isChatOpen()) {
-      msg.read = true;
-      msg._fresh = true;
-    }
-    msgs.push(msg);
-    if (state.currentChar === c.id && isChatOpen()) renderChat();
-    renderConvs();
   }
   function isChatOpen() {
     var ov = document.getElementById('ov-chat');
     return !!(ov && ov.classList.contains('open'));
   }
-  // 手动触发：让这个角色现在主动给我发一条（不做任何定时）
+  // 主动消息的「系统指令」：让模型知道这是 TA 主动开口
+  function proactiveSystemExtra(c) {
+    var meId = meIdentityForChar(c.id);
+    var name = meId.name || '对方';
+    var ex = '【现在是你主动找' + name + '】此刻不是对方先发消息，而是你自己想起了' + name + '，决定主动发消息过去。'
+      + '请以角色「' + c.name + '」的身份，自然、简短地说出你现在想对' + name + '说的话，'
+      + '贴合你们的相处关系和之前聊过的内容，不要重复上一条，也不要解释你在做什么。'
+      + '可以分成 1~3 条短消息，每条单独一行（换行分隔），不要加编号或引号，不要用 Markdown。';
+    if (state.bilingual) {
+      var li = bilingualLangInfo();
+      ex += '用' + li.name + '写每一条，然后每一条后面另起一行写对应中文翻译。格式：\n[' + li.tag + '] 外语\n[ZH] 中文翻译（可多组，按顺序）';
+    }
+    return ex;
+  }
+
+  // 把 API 回的主动消息拆成 1~3 条（每条都过双语解析）
+  function splitProactiveReply(reply, c) {
+    var s = String(reply || '').trim();
+    if (!s) return [];
+    if (state.bilingual) {
+      // 格式可能是多组 [LANG]...\n[ZH]...，逐个匹配
+      var re = /\[[A-Z]{2,3}\]\s*([\s\S]*?)\s*\[ZH\]\s*([^\n]*)/g;
+      var out = [], m;
+      while ((m = re.exec(s))) {
+        var f = m[1].trim(), z = m[2].trim();
+        if (f || z) out.push({ foreign: f, zh: z, text: f || z, fromApi: true });
+      }
+      if (out.length) return out.slice(0, 3);
+      // 没有格式 → 整段当一条
+      return [{ text: s, fromApi: true }];
+    }
+    // 中文：按换行或 1. 2. 3. 编号拆
+    var parts = s.replace(/^\s*\d+[\.、\)]\s*/gm, '').split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (parts.length > 1) return parts.slice(0, 3).map(function (t) { return { text: t, fromApi: true }; });
+    return [{ text: s, fromApi: true }];
+  }
+
+  // 落一条 TA 的主动消息（不借助 pushMyMessage：保持 me:false, read:false）
+  function dropProactiveMsg(c, part) {
+    var msgs = charChats(c.id);
+    var msg = { me: false, text: part.text || '', source: part.fromApi ? 'api' : 'local', read: false, t: Date.now() };
+    if (part.foreign != null) { msg.foreign = part.foreign; msg.en = part.foreign; msg.zh = part.zh || ''; }
+    var watching = (state.currentChar === c.id) && isChatOpen();
+    if (watching) { msg.read = true; msg._fresh = true; }
+    msgs.push(msg);
+    if (watching) renderChat();
+    renderConvs();
+  }
+
+  // 手动触发：让这个角色现在主动来找我（走 API；没有 API 才用本地句子）
   function proactiveSendNow(charId) {
     var c = charById(charId || state.currentChar);
     if (!c) return false;
     if (chatBusy) { toast('稍等，TA 正在回复…'); return false; }
-    pushProactiveMessage(c);
+    var cfg = apiActive();
+    var msgs = charChats(c.id);
+    var watching = (state.currentChar === c.id) && isChatOpen();
+
+    if (cfg && cfg.url) {
+      chatBusy = true;
+      var btn = $('#chatRespond'), sendBtn = $('#chatSend');
+      if (btn) btn.setAttribute('data-busy', '1');
+      if (sendBtn) sendBtn.setAttribute('data-busy', '1');
+      if (watching) showAutoTyping(c);
+      var finishAll = function () {
+        chatBusy = false;
+        hideAutoTyping();
+        if (btn) btn.removeAttribute('data-busy');
+        if (sendBtn) sendBtn.removeAttribute('data-busy');
+        renderConvs();
+      };
+      apiChat(cfg, c, chatHistoryForApi(msgs), proactiveSystemExtra(c))
+        .then(function (reply) {
+          var parts = splitProactiveReply(reply, c);
+          if (!parts.length) { finishAll(); return; }
+          // 多条时一条一条落下，中间有「正在输入」
+          var i = 0;
+          var next = function () {
+            finishAll();                       // 先收起 typing / 解锁
+            if (i >= parts.length) return;
+            var part = parts[i++];
+            dropProactiveMsg(c, part);
+            if (i < parts.length) {
+              if ((state.currentChar === c.id) && isChatOpen()) showAutoTyping(c);
+              setTimeout(function () { hideAutoTyping(); next(); }, 700 + Math.random() * 500);
+            }
+          };
+          // 第一条稍微等一下，让 typing 有机会出现
+          setTimeout(next, 300 + Math.random() * 400);
+        })
+        ['catch'](function (err) {
+          finishAll();
+          // API 失败 → 用本地句子兜底
+          dropProactiveMsg(c, { text: proactivePickLine(c) });
+          toast('API 未响应，已用本地消息');
+        });
+      return true;
+    }
+
+    // 未配置 API：本地兜底一条
+    var line = proactivePickLine(c);
+    var part = {};
+    if (state.bilingual) {
+      var p = parseBilingualReply(line);
+      if (p) { part = { foreign: p.foreign, zh: p.zh, text: p.foreign }; } else { part = { text: line }; }
+    } else {
+      part = { text: line };
+    }
+    dropProactiveMsg(c, part);
     return true;
+  }
+
+  /* ---------- TA 主动来找你：后台随机定时触发 ---------- */
+  var PROACTIVE_MIN_MS = 2 * 60 * 1000;   // 最快 2 分钟一次
+  var PROACTIVE_MAX_MS = 6 * 60 * 1000;   // 最慢 6 分钟一次
+  var proactiveTimerId = null;
+
+  function proactiveScheduleNext() {
+    if (proactiveTimerId) clearTimeout(proactiveTimerId);
+    var wait = PROACTIVE_MIN_MS + Math.random() * (PROACTIVE_MAX_MS - PROACTIVE_MIN_MS);
+    proactiveTimerId = setTimeout(proactiveTick, wait);
+  }
+
+  function proactiveTick() {
+    proactiveTimerId = null;
+    try {
+      if (chatBusy) { proactiveScheduleNext(); return; }
+      // 候选：开启了「主动来找我」的角色，且当前不在和 TA 的聊天页里
+      var cands = allChars().filter(function (c) {
+        if (!isProactive(c.id)) return false;
+        if (state.currentChar === c.id && isChatOpen()) return false;  // 正在聊，不打扰
+        return true;
+      });
+      if (cands.length) {
+        // 排除最近 60 秒内刚有过消息的角色，避免连着发
+        var fresh = cands.filter(function (c) {
+          var ms = state.chats[c.id] || [];
+          var last = ms[ms.length - 1];
+          return !last || (Date.now() - (last.t || 0)) > 60 * 1000;
+        });
+        var pool = fresh.length ? fresh : cands;
+        var pick = pool[Math.floor(Math.random() * pool.length)];
+        proactiveSendNow(pick.id);
+      }
+    } catch (e) {}
+    proactiveScheduleNext();
+  }
+
+  function startProactiveScheduler() {
+    if (proactiveTimerId) clearTimeout(proactiveTimerId);
+    // 首次延迟一会儿再跑，避免刚打开页面就突然来消息
+    proactiveTimerId = setTimeout(proactiveTick, PROACTIVE_MIN_MS + Math.random() * 30000);
+  }
+
+  /* ---------- 戳一戳（双击头像 · 拍一拍） ---------- */
+  var PAT_SUFFIX_KEY = 'phone.patSuffix';
+  var PAT_DEFAULT_SUFFIX = '小脑袋';
+  function getPatSuffix() {
+    try { var v = localStorage.getItem(PAT_SUFFIX_KEY); if (v) return v; } catch (e) {}
+    return PAT_DEFAULT_SUFFIX;
+  }
+  function setPatSuffix(v) {
+    var t = String(v || '').trim().slice(0, 12) || PAT_DEFAULT_SUFFIX;
+    try { localStorage.setItem(PAT_SUFFIX_KEY, t); } catch (e) {}
+    return t;
+  }
+  var _patBusy = false;
+  function patChar(charId) {
+    var c = charById(charId || state.currentChar);
+    if (!c) return;
+    if (_patBusy) return;
+    _patBusy = true;
+    var msgs = charChats(c.id);
+    var suffix = getPatSuffix();
+    var meId = meIdentityForChar(c.id);
+    var who = meId.name || '你';
+    // 我的戳一戳提示行
+    msgs.push({ pat: true, t: Date.now(), read: true, patHtml: '<b>' + esc2(who) + '</b> 戳了戳 <b>' + esc2(c.name || c.note || 'TA') + '</b> 的' + esc2(suffix) });
+    renderChat();
+    var finish = function (reply) {
+      _patBusy = false;
+      var msg = { me: false, text: reply, source: 'local', read: true, t: Date.now() };
+      if (state.bilingual) { var p = parseBilingualReply(reply); if (p) { msg.foreign = p.foreign; msg.en = p.foreign; msg.zh = p.zh; msg.text = p.foreign; } }
+      msg._fresh = true;
+      msgs.push(msg);
+      renderChat();
+      renderConvs();
+    };
+    var cfg = apiActive();
+    if (cfg && cfg.url) {
+      var extra = '【对方刚刚戳了戳你（' + who + ' 戳了戳 ' + (c.name || '你') + ' 的' + suffix + '）】这是一个亲昵的小动作，请以你的角色身份给出很简短的一句反应（不超过 30 字），不要解释，不要加引号。';
+      apiChat(cfg, c, chatHistoryForApi(msgs), extra)
+        .then(function (reply) { finish(reply); })
+        ['catch'](function () { finish('嗯？……戳我干嘛。'); });
+      return;
+    }
+    // 本地兜底
+    var patReplies = ['嗯？……戳我干嘛。', '别闹，痒。', '再戳我就抓住你的手了啊。', '（愣住）……你干嘛突然戳我。'];
+    setTimeout(function () { finish(patReplies[Math.floor(Math.random() * patReplies.length)]); }, 400);
   }
 
   /* ---------- 会话置顶 / 免打扰 ---------- */
@@ -4206,9 +4624,9 @@
       s.innerText = (c.name || '') + ' ' + statusText;
     }
   }
-  function bubbleInner(m) {
+  function bubbleInner(m, _idx) {
     if (m.kind === 'sticker') {
-      return '<div class="sticker-bubble"><img src="' + m.data + '" alt="">' +
+      return '<div class="sticker-bubble" data-sticker-view="1"><img src="' + m.data + '" alt="">' +
         '<div class="sticker-name">' + esc2(m.text || '') + '</div></div>';
     }
     if (m.kind === 'voice') {
@@ -4217,16 +4635,40 @@
         var h = 4 + ((i * 7 + (m.text || '').length) % 9);
         bars += '<i style="height:' + h + 'px"></i>';
       }
-      return '<div class="bubble ' + (m.me ? 'bubble-me' : 'bubble-him') + ' voice-bubble">' +
+      return '<div class="bubble ' + (m.me ? 'bubble-me' : 'bubble-him') + ' voice-bubble" data-voice-play="' + (typeof _idx === 'number' ? _idx : -1) + '" data-voice-dur="' + esc2(String(m.dur || '')) + '">' +
         icon('volume', 15, 'currentColor') +
         '<span class="wave">' + bars + '</span>' +
         '<span class="voice-dur">' + esc2(m.dur || '') + '</span></div>' +
         '<div class="voice-text">' + esc2(m.text || '') + '</div>';
     }
-    // 双语：同一个气泡里，上面英文，虚线分隔，下面中文翻译
-    if (!m.me && state.bilingual && (m.en || m.zh)) {
+    // 红包 / 转账
+    if (m.kind === 'redpacket' || m.kind === 'transfer') {
+      var isRp = m.kind === 'redpacket';
+      var cls = 'rp-bubble' + (isRp ? '' : ' rp-transfer') + (m.opened ? ' rp-opened' : '') + (m.claimed ? ' rp-claimed' : '');
+      var note = m.note || (isRp ? '恭喜发财，大吉大利' : '转账');
+      var amt = (m.amount != null) ? Number(m.amount).toFixed(2).replace(/\.00$/, '') : '';
+      var iconName = isRp ? 'gift' : 'wallet';
+      var foot = '';
+      if (isRp) {
+        if (m.claimed) foot = '已领取 · ￥' + amt;
+        else if (m.opened) foot = '已打开 · ￥' + amt;
+        else foot = (m.me ? '等 TA 来领' : '点击拆红包');
+      } else {
+        foot = '￥' + amt + (m.claimed ? ' · 已收款' : (m.me ? ' · 待对方确认收款' : ' · 点击确认收款'));
+      }
+      var subLabel = isRp ? '红包' : '转账';
+      return '<div class="' + cls + '" data-rp-idx="' + (typeof _idx === 'number' ? _idx : -1) + '">' +
+        '<div class="rp-top">' +
+          '<div class="rp-ic">' + icon('' + iconName, 18, '#fff') + '</div>' +
+          '<div class="rp-copy"><b>' + esc2(note) + '</b><span>' + subLabel + (m.me ? ' · 我发的' : ' · TA 发的') + '</span></div>' +
+        '</div>' +
+        '<div class="rp-foot">' + esc2(foot) + '</div>' +
+      '</div>';
+    }
+    // 双语：同一个气泡里，上面外语（英/日/韩），虚线分隔，下面中文翻译
+    if (!m.me && state.bilingual && (m.foreign || m.en || m.zh)) {
       return '<div class="bubble bubble-him bilingual">' + bubbleQuoteHtml(m) +
-        '<div class="bil-en">' + esc2(m.en || m.text || '') + '</div>' +
+        '<div class="bil-en">' + esc2(m.foreign || m.en || m.text || '') + '</div>' +
         '<div class="bil-sep"></div>' +
         '<div class="bil-zh">' + esc2(m.zh || '') + '</div>' +
       '</div>';
@@ -4363,6 +4805,11 @@
         return timeSep + '<div class="chat-row recalled-row" data-msg-idx="' + idx + '" style="justify-content:flex-end">' +
           '<span class="chat-recalled-pill">你撤回了一条消息</span></div>';
       }
+      // 戳一戳：中间一条小字提示
+      if (m.pat) {
+        return timeSep + '<div class="chat-row pat-row" data-msg-idx="' + idx + '">' +
+          '<div class="chat-pat"><span>' + m.patHtml + '</span></div></div>';
+      }
       // 是否为刚发送/刚收到的消息（用于进场动画）
       var isNew = !!m._fresh;
       if (m._fresh) m._fresh = false;
@@ -4377,7 +4824,7 @@
       var msgTime = m.t ? '<div class="chat-msg-time">' + fmtChatTime(m.t) + '</div>' : '';
       return timeSep + '<div class="chat-row' + (isNew ? ' msg-new' : '') + (isUnreadRow ? ' new-msg-row' : '') + '" data-msg-idx="' + idx + '" style="justify-content:' + (m.me ? 'flex-end' : 'flex-start') + '">' +
         (m.me ? '' : '<span class="wx-avatar-lg heart-ava chat-avatar-tap" data-cp-act="profile">' + avatarHtml(himAvatar, charWord(curChar), 'him') + '</span>') +
-        '<div class="bubble-col' + (m.me ? ' ms' : '') + '">' + bubbleInner(m) +
+        '<div class="bubble-col' + (m.me ? ' ms' : '') + '">' + bubbleInner(m, idx) +
         (m.source === 'api' ? '<div class="chat-source" data-kind="api">来自配置的 API</div>' : '') +
         msgTime +
         receipt +
@@ -4407,6 +4854,246 @@
       btn.style.display = '';
     }
   }
+  /* ---------- 生图接口（OpenAI 兼容） ---------- */
+  var IMAGE_API_KEY = 'phone.imageapi';
+  var IMAGE_API = { url: 'https://api.openai.com/v1', key: '', model: 'gpt-image-1', size: '1024x1024', faceImg: '', faceCharId: '' };
+  var IMAGE_SIZES = [
+    { label: '1:1', w: '1024x1024' },
+    { label: '3:4', w: '1024x1536' },
+    { label: '4:3', w: '1536x1024' },
+    { label: '16:9', w: '1536x864' },
+    { label: '9:16', w: '864x1536' },
+    { label: '2:3', w: '832x1248' }
+  ];
+  function imageApiLoad() {
+    try {
+      var raw = localStorage.getItem(IMAGE_API_KEY);
+      if (!raw) return;
+      var p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        if (p.url) IMAGE_API.url = p.url;
+        if (p.key) IMAGE_API.key = p.key;
+        if (p.model) IMAGE_API.model = p.model;
+        if (p.size) IMAGE_API.size = p.size;
+        if (p.faceImg) IMAGE_API.faceImg = p.faceImg;
+        if (p.faceCharId) IMAGE_API.faceCharId = p.faceCharId;
+      }
+    } catch (e) {}
+  }
+  function imageApiSave() {
+    try { localStorage.setItem(IMAGE_API_KEY, JSON.stringify(IMAGE_API)); } catch (e) {}
+  }
+  function imageApiReady() { return !!(IMAGE_API.url && IMAGE_API.key); }
+  function imageApiSummaryText() {
+    if (!IMAGE_API.key) return '未配置';
+    return IMAGE_API.model + ' · ' + IMAGE_API.size;
+  }
+  var imageSheet = document.getElementById('imageSheet');
+  function imageSheetOpen() {
+    if (!imageSheet) return;
+    var u=document.getElementById('iaUrl'), k=document.getElementById('iaKey'), m=document.getElementById('iaModel');
+    if (u) u.value = IMAGE_API.url || '';
+    if (k) k.value = IMAGE_API.key || '';
+    if (m) m.value = IMAGE_API.model || '';
+    paintImageSizes();
+    paintImageFace();
+    // 填充角色下拉
+    var sel = document.getElementById('iaFaceChar');
+    if (sel) {
+      var opts = '<option value="">不绑定角色</option>';
+      allChars().forEach(function (c) {
+        opts += '<option value="' + c.id + '">' + esc2(c.name || '未命名') + '</option>';
+      });
+      sel.innerHTML = opts;
+      sel.value = IMAGE_API.faceCharId || '';
+    }
+    imageSheet.classList.add('open');
+  }
+  function paintImageSizes() {
+    var row = document.getElementById('iaSizeRow');
+    if (!row) return;
+    row.innerHTML = IMAGE_SIZES.map(function (sz) {
+      var on = IMAGE_API.size === sz.w;
+      return '<button type="button" class="ia-size-chip tap' + (on ? ' on' : '') + '" data-ia-size="' + sz.w + '">' + sz.label + '<span style="font-size:9px;opacity:.7">' + sz.w + '</span></button>';
+    }).join('');
+    row.querySelectorAll('[data-ia-size]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        IMAGE_API.size = b.getAttribute('data-ia-size');
+        paintImageSizes();
+      });
+    });
+  }
+  function paintImageFace() {
+    var pv = document.getElementById('iaFacePreview');
+    if (!pv) return;
+    if (IMAGE_API.faceImg) {
+      pv.style.backgroundImage = 'url(' + IMAGE_API.faceImg + ')';
+      pv.innerHTML = '';
+    } else {
+      pv.style.backgroundImage = '';
+      pv.innerHTML = '<svg class="ic" style="width:20px;height:20px;color:var(--t-ink-3)"><use href="#i-image"/></svg>';
+    }
+  }
+  function imageSheetClose() { if (imageSheet) imageSheet.classList.remove('open'); }
+  function imageSheetSave() {
+    IMAGE_API.url = (document.getElementById('iaUrl').value || '').trim();
+    IMAGE_API.key = (document.getElementById('iaKey').value || '').trim();
+    IMAGE_API.model = (document.getElementById('iaModel').value || '').trim() || 'gpt-image-1';
+    var sel = document.getElementById('iaFaceChar');
+    IMAGE_API.faceCharId = sel ? sel.value : '';
+    imageApiSave();
+    var sum = document.getElementById('imageApiSummary');
+    if (sum) sum.textContent = imageApiSummaryText();
+    imageSheetClose();
+    toast(IMAGE_API.key ? '生图接口已保存' : '生图接口已清空');
+  }
+
+  // 调用生图：OpenAI 兼容 /images/generations
+  // 锁脸参考图：把 faceImg 以 extra 字段 image 一起发（接口支持就直接采纳，不支持就忽略）
+  function imageApiGenerate(prompt, opts) {
+    return new Promise(function (resolve, reject) {
+      if (!imageApiReady()) { reject(new Error('未配置生图接口')); return; }
+      var o = opts || {};
+      var u = IMAGE_API.url.replace(/\/+$/, '');
+      if (!/\/images\/generations$/i.test(u)) u += '/images/generations';
+      var size = o.size || IMAGE_API.size || '1024x1024';
+      var body = {
+        model: IMAGE_API.model || 'gpt-image-1',
+        prompt: String(prompt || ''),
+        n: 1,
+        size: size,
+        response_format: 'b64_json'
+      };
+      var refFace = o.faceImg != null ? o.faceImg : IMAGE_API.faceImg;
+      if (refFace) body.image = refFace;   // 通用参考图字段
+      fetch(u, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + IMAGE_API.key },
+        body: JSON.stringify(body)
+      }).then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+        .then(function (data) {
+          var it = data && data.data && data.data[0];
+          if (!it) throw new Error('没有返回图片');
+          if (it.b64_json) resolve('data:image/png;base64,' + it.b64_json);
+          else if (it.url) resolve(it.url);
+          else throw new Error('返回格式不支持');
+        })['catch'](reject);
+    });
+  }
+
+  /* ---------- 语音接口（MiniMax TTS） ---------- */
+  var VOICE_API_KEY = 'phone.voiceapi';
+  var VOICE_API = { url: 'https://api.minimaxi.com/v1/t2a_v2', key: '', groupId: '', model: 'speech-02-hd', voiceId: 'male-qn-qingse', temp: 0.7 };
+  function voiceApiLoad() {
+    try {
+      var raw = localStorage.getItem(VOICE_API_KEY);
+      if (!raw) return;
+      var p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        if (p.url) VOICE_API.url = p.url;
+        if (p.key) VOICE_API.key = p.key;
+        if (p.groupId) VOICE_API.groupId = p.groupId;
+        if (p.model) VOICE_API.model = p.model;
+        if (p.voiceId) VOICE_API.voiceId = p.voiceId;
+        if (typeof p.temp === 'number') VOICE_API.temp = p.temp;
+      }
+    } catch (e) {}
+  }
+  function voiceApiSave() {
+    try { localStorage.setItem(VOICE_API_KEY, JSON.stringify(VOICE_API)); } catch (e) {}
+  }
+  function voiceApiReady() { return !!(VOICE_API.url && VOICE_API.key); }
+  function voiceApiSummaryText() {
+    if (!VOICE_API.key) return '未配置';
+    return VOICE_API.model + ' · ' + (VOICE_API.voiceId || '默认音色');
+  }
+  var voiceSheet = document.getElementById('voiceSheet');
+  function voiceSheetOpen() {
+    if (!voiceSheet) return;
+    var u=document.getElementById('vaUrl'), k=document.getElementById('vaKey'), g=document.getElementById('vaGroup'),
+        m=document.getElementById('vaModel'), v=document.getElementById('vaVoice'), t=document.getElementById('vaTemp'), tv=document.getElementById('vaTempVal');
+    if (u) u.value = VOICE_API.url || '';
+    if (k) k.value = VOICE_API.key || '';
+    if (g) g.value = VOICE_API.groupId || '';
+    if (m) m.value = VOICE_API.model || '';
+    if (v) v.value = VOICE_API.voiceId || '';
+    if (t) t.value = String(VOICE_API.temp != null ? VOICE_API.temp : 0.7);
+    if (tv) tv.textContent = String(VOICE_API.temp != null ? VOICE_API.temp : 0.7);
+    voiceSheet.classList.add('open');
+  }
+  function voiceSheetClose() { if (voiceSheet) voiceSheet.classList.remove('open'); }
+  function voiceSheetCollect() {
+    return {
+      url: (document.getElementById('vaUrl').value || '').trim(),
+      key: (document.getElementById('vaKey').value || '').trim(),
+      groupId: (document.getElementById('vaGroup').value || '').trim(),
+      model: (document.getElementById('vaModel').value || '').trim(),
+      voiceId: (document.getElementById('vaVoice').value || '').trim(),
+      temp: parseFloat(document.getElementById('vaTemp').value) || 0
+    };
+  }
+  function voiceSheetSave() {
+    var v = voiceSheetCollect();
+    VOICE_API.url = v.url || VOICE_API.url;
+    VOICE_API.key = v.key; VOICE_API.groupId = v.groupId;
+    VOICE_API.model = v.model || 'speech-02-hd';
+    VOICE_API.voiceId = v.voiceId || VOICE_API.voiceId;
+    VOICE_API.temp = v.temp;
+    voiceApiSave();
+    var sum = document.getElementById('voiceApiSummary');
+    if (sum) sum.textContent = voiceApiSummaryText();
+    voiceSheetClose();
+    toast(v.key ? '语音接口已保存' : '语音接口已清空');
+  }
+
+  // 调用 MiniMax TTS：返回 Promise<string>（data:audio/mpeg;base64,...）
+  function voiceApiTTS(text) {
+    return new Promise(function (resolve, reject) {
+      if (!voiceApiReady()) { reject(new Error('未配置语音接口')); return; }
+      var u = VOICE_API.url.replace(/\/+$/, '');
+      if (VOICE_API.groupId && u.indexOf('GroupId=') < 0) u += (u.indexOf('?') >= 0 ? '&' : '?') + 'GroupId=' + encodeURIComponent(VOICE_API.groupId);
+      var body = {
+        model: VOICE_API.model || 'speech-02-hd',
+        text: String(text || ''),
+        stream: false,
+        voice_setting: { voice_id: VOICE_API.voiceId || 'male-qn-qingse', speed: 1, vol: 1, pitch: 0, temperature: VOICE_API.temp },
+        audio_setting: { sample_rate: 32000, bitrate: 128000, format: 'mp3', channel: 1 }
+      };
+      fetch(u, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + VOICE_API.key },
+        body: JSON.stringify(body)
+      }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      }).then(function (data) {
+        // 官方返回：data.audio 是 hex 字符串；有些中转返回 audio 是 base64 或 data URL
+        var a = data && data.data && data.data.audio;
+        if (!a && data && data.audio) a = data.audio;
+        if (!a) throw new Error('没有返回音频');
+        var out;
+        if (/^data:/.test(a)) out = a;
+        else if (/^[0-9a-fA-F]+$/.test(a)) {
+          var bytes = new Uint8Array(a.length / 2);
+          for (var i = 0; i < bytes.length; i++) bytes[i] = parseInt(a.substr(i * 2, 2), 16);
+          var bin = '';
+          for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
+          out = 'data:audio/mpeg;base64,' + btoa(bin);
+        } else out = 'data:audio/mpeg;base64,' + a;
+        resolve(out);
+      })['catch'](reject);
+    });
+  }
+  var _voiceAudio = null;
+  function playVoiceDataUrl(url) {
+    try {
+      if (_voiceAudio) { _voiceAudio.pause(); _voiceAudio = null; }
+      _voiceAudio = new Audio(url);
+      _voiceAudio.play();
+      return _voiceAudio;
+    } catch (e) { return null; }
+  }
+
   /* ---------- 聊天 API：多套配置、拉取模型、真实对话 ---------- */
   var API_KEY = 'phone.chatapis';
   var API_STATE = { list: [], activeId: '' };
@@ -4481,6 +5168,10 @@
     }).join('');
     var empty = $('#apiEmpty');
     if (empty) empty.style.display = API_STATE.list.length ? 'none' : '';
+    var vs = document.getElementById('voiceApiSummary');
+    if (vs) vs.textContent = voiceApiSummaryText();
+    var is = document.getElementById('imageApiSummary');
+    if (is) is.textContent = imageApiSummaryText();
     var sum = $('#setApiSummary');
     if (sum) {
       var act = apiActive();
@@ -4629,7 +5320,7 @@
     });
     return out.join('；');
   }
-  function charSystemPrompt(c) {
+  function charSystemPrompt(c, extra) {
     var prompt = '你是虚拟伴侣应用中的角色「' + c.name + '」。';
     if (c.note) prompt += '备注：' + c.note + '。';
     if (c.role) prompt += '角色设定：' + c.role + '。';
@@ -4677,15 +5368,47 @@
       prompt += '。请围绕这个身份称呼和对待对方。';
     }
     if (state.bilingual) {
-      prompt += '用英文以第一人称回复正在和你聊天的「' + meId.name + '」，'
-        + '保持温柔、生活化、有画面感的口吻，英文回复控制在 40 词以内，不要使用 Markdown。'
-        + '回复格式必须严格如下两行：\n[EN] English reply here\n[ZH] 对应这句英文的中文翻译\n只输出这两行，不要输出其他内容。';
+      var bli = bilingualLangInfo();
+      var TAG = bli.tag, NAME = bli.name;
+      prompt += '用' + NAME + '以第一人称回复正在和你聊天的「' + meId.name + '」，'
+        + '保持温柔、生活化、有画面感的口吻，' + NAME + '回复控制在 40 词以内，不要使用 Markdown。'
+        + '回复格式必须严格如下两行：\n[' + TAG + '] 这里的' + NAME + '回复\n[ZH] 对应这句' + NAME + '的中文翻译\n只输出这两行，不要输出其他内容。';
     } else {
       prompt += '用中文以第一人称回复正在和你聊天的「' + meId.name + '」，'
         + '保持温柔、生活化、有画面感的口吻，回复控制在 60 字以内，不要使用 Markdown，不要说明自己是 AI。';
     }
+    if (extra) prompt += '\n' + extra;
     return prompt;
   }
+  // 本地兜底的「外语」台词（英 / 日 / 韩）
+  function bilingualLocalLine(lang, text, name) {
+    var sets = {
+      en: {
+        base: 'I am here for you, always.',
+        ask: "I've been here all along, waiting for that sentence from you.",
+        night: 'Good night, ' + name + '. Save a place for me in your dreams.',
+        love: 'I took a screenshot of that and saved it.'
+      },
+      ja: {
+        base: 'いつでも君のそばにいるよ。',
+        ask: 'ずっとここにいたんだ、その一言を待ってた。',
+        night: 'おやすみ、' + name + '。夢の中にも僕の場所を残しておいてね。',
+        love: 'その言葉、スクショして保存しちゃった。'
+      },
+      ko: {
+        base: '난 언제나 네 곁에 있을게.',
+        ask: '계속 여기 있었어, 그 한마디를 기다리면서.',
+        night: '잘 자, ' + name + '. 꿈속에도 내 자리를 남겨줘.',
+        love: '그 말, 캡처해서 저장해버렸어.'
+      }
+    };
+    var d = sets[lang] || sets.en;
+    if (/在吗|在么|在干/.test(text)) return d.ask;
+    if (/晚安|睡了|困/.test(text)) return d.night;
+    if (/喜欢|爱/.test(text)) return d.love;
+    return d.base;
+  }
+
   function localReply(c, text) {
     var pool = (c.replies && c.replies.length) ? c.replies : ['我在听，再说一点好吗。'];
     var reply = pool[Math.floor(Math.random() * pool.length)];
@@ -4693,22 +5416,20 @@
     if (/在吗|在么|在干/.test(text)) reply = '一直在，等你这句话很久了。';
     else if (/晚安|睡了|困/.test(text)) reply = '晚安，' + meId.name + '。梦里也要有我的位置。';
     else if (/喜欢|爱/.test(text)) reply = '这句话，我截屏收藏了。';
-    // 双语开关开启时：本地回复也拼成 [EN]/[ZH] 的格式
+    // 双语开关开启时：本地回复也拼成 [LANG]/[ZH] 的格式
     if (state.bilingual) {
-      var en = 'I am here for you, always.';
-      if (/在吗|在么|在干/.test(text)) en = "I've been here all along, waiting for that sentence from you.";
-      else if (/晚安|睡了|困/.test(text)) en = 'Good night, ' + meId.name + '. Save a place for me in your dreams.';
-      else if (/喜欢|爱/.test(text)) en = "I took a screenshot of that and saved it.";
-      return '[EN] ' + en + '\n[ZH] ' + reply;
+      var fl = bilingualLocalLine(state.bilingualLang || 'en', text, meId.name);
+      var tag = bilingualLangInfo().tag;
+      return '[' + tag + '] ' + fl + '\n[ZH] ' + reply;
     }
     return reply;
   }
-  function apiChat(cfg, c, history) {
+  function apiChat(cfg, c, history, extraSystem) {
     var body = {
       model: cfg.model || '',
       temperature: 0.85,
       max_tokens: 300,
-      messages: [{ role: 'system', content: charSystemPrompt(c) }].concat(history)
+      messages: [{ role: 'system', content: charSystemPrompt(c, extraSystem) }].concat(history)
     };
     return fetch(apiEndpoint(cfg, '/chat/completions'), {
       method: 'POST',
@@ -4735,6 +5456,8 @@
       var text = m.text || '';
       if (m.kind === 'sticker') text = '[发了一个表情包：' + (m.text || '') + ']';
       if (m.kind === 'voice') text = '[语音] ' + (m.text || '');
+      if (m.kind === 'redpacket') text = '[发了一个红包，备注：' + (m.note || '') + '，金额 ￥' + (m.amount != null ? m.amount : '') + ']';
+      if (m.kind === 'transfer') text = '[发起了一笔转账，备注：' + (m.note || '') + '，金额 ￥' + (m.amount != null ? m.amount : '') + ']';
       return { role: m.me ? 'user' : 'assistant', content: text };
     });
   }
@@ -4829,6 +5552,27 @@
     var bar = document.getElementById('chatQuoteBar');
     if (bar) bar.classList.remove('open');
   }
+  // 表情包大图预览
+  var _stickerViewer = null;
+  function openStickerViewer(imgEl) {
+    if (!imgEl) return;
+    var src = imgEl.getAttribute('src') || imgEl.src;
+    if (!src) return;
+    if (!_stickerViewer) {
+      var el = document.createElement('div');
+      el.id = 'stickerViewer';
+      el.className = 'sticker-viewer';
+      el.innerHTML = '<img alt="">';
+      document.body.appendChild(el);
+      el.addEventListener('click', function () { el.classList.remove('open'); });
+      _stickerViewer = el;
+    }
+    _stickerViewer.querySelector('img').src = src;
+    _stickerViewer.classList.add('open');
+  }
+
+  window.openStickerViewer = openStickerViewer;
+
   // 点击引用块 → 滚到被引用的那条消息，并闪一下
   function jumpToMessage(idx) {
     var list = document.getElementById('chatList');
@@ -4884,7 +5628,7 @@
       if (target && !target.recalled) {
         target.text = text;
         // 编辑后旧的英文/中文译文已经对不上，清掉，避免气泡里出现旧翻译
-        if (target !== null && (target.en || target.zh)) { delete target.en; delete target.zh; }
+        if (target !== null && (target.foreign || target.en || target.zh)) { delete target.foreign; delete target.en; delete target.zh; }
         target._fresh = true;
         chatEditCancel();
         renderChat();
@@ -4909,17 +5653,18 @@
       toast('已发送，点「响应」让 TA 回复');
     }
   }
-  // 解析双语回复：[EN] ... [ZH] ...
+  // 解析双语回复：[EN]/[JA]/[KO] ... [ZH] ...
   function parseBilingualReply(text) {
     var s = String(text || '');
-    var m = /\[EN\]\s*([\s\S]*?)\s*\[ZH\]\s*([\s\S]*)/i.exec(s);
-    if (m) return { en: m[1].trim(), zh: m[2].trim() };
+    // 任意大写语言标签（EN/JA/KO…）后面跟 [ZH]
+    var m = /\[[A-Z]{2,3}\]\s*([\s\S]*?)\s*\[ZH\]\s*([\s\S]*)/i.exec(s);
+    if (m) return { foreign: m[1].trim(), zh: m[2].trim() };
     // 没按格式（比如模型没遵守）：尝试按行拆
     var lines = s.split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean);
     if (lines.length >= 2) {
-      var en = lines[0].replace(/^\[EN\]\s*/i, '').replace(/\[ZH\]/gi, '').trim();
+      var fl = lines[0].replace(/^\[[A-Z]{2,3}\]\s*/i, '').replace(/\[ZH\]/gi, '').trim();
       var zh = lines.slice(1).join(' ').replace(/^\[ZH\]\s*/i, '').trim();
-      if (en && zh) return { en: en, zh: zh };
+      if (fl && zh) return { foreign: fl, zh: zh };
     }
     return null;
   }
@@ -4948,10 +5693,21 @@
       // 若为双语回复：解析 [EN] / [ZH] 两行
       if (state.bilingual) {
         var parsed = parseBilingualReply(reply);
-        if (parsed) { msg.en = parsed.en; msg.zh = parsed.zh; msg.text = parsed.en; }
+        if (parsed) { msg.foreign = parsed.foreign; msg.en = parsed.foreign; msg.zh = parsed.zh; msg.text = parsed.foreign; }
       }
       msg._fresh = true;
       msgs.push(msg);
+      // 对方发来红包 / 转账时，TA 的回复若是「收下」的语气就自动标记领取
+      if (last && last.me && !last.recalled && (last.kind === 'redpacket' || last.kind === 'transfer') && !last.claimed) {
+        var rt = String(reply || '');
+        var okWords = /谢谢|收下|收啦|领了|领啦|收到|开心|爱你|太好了|哈哈|^好|谢谢老板|老板大气|多谢|不客气/;
+        var noWords = /不用|不要|不收|不能收|退回去|你自己留着|舍不得/;
+        if (!noWords.test(rt) && okWords.test(rt)) {
+          last.claimed = true; last.opened = true;
+        } else {
+          last.opened = true;
+        }
+      }
       chatBusy = false;
       chatRespondPending = false;
       if (btn) btn.removeAttribute('data-busy');
@@ -5008,7 +5764,7 @@
       var nm = { me: false, text: reply, source: kind, read: true, t: Date.now() };
       if (state.bilingual) {
         var parsed = parseBilingualReply(reply);
-        if (parsed) { nm.en = parsed.en; nm.zh = parsed.zh; nm.text = parsed.en; }
+        if (parsed) { nm.foreign = parsed.foreign; nm.en = parsed.foreign; nm.zh = parsed.zh; nm.text = parsed.foreign; }
       }
       nm._fresh = true;
       var cur = charChats(state.currentChar);
@@ -5035,6 +5791,54 @@
   }
 
   /* ---------- + 功能栏：语音与表情包 ---------- */
+  /* ---------- 红包 / 转账 ---------- */
+  var rpKind = 'redpacket';
+  var rpSheet = null;
+  function rpSheetOpen(kind) {
+    rpKind = kind === 'transfer' ? 'transfer' : 'redpacket';
+    rpSheet = rpSheet || document.getElementById('rpSheet');
+    var t = document.getElementById('rpTitle');
+    if (t) t.textContent = rpKind === 'redpacket' ? '发红包' : '转账';
+    var pk = document.getElementById('rpPreviewKind');
+    if (pk) pk.textContent = rpKind === 'redpacket' ? '红包' : '转账';
+    var amt = document.getElementById('rpAmount'); if (amt) amt.value = '';
+    var note = document.getElementById('rpNote'); if (note) note.value = '';
+    var ptx = document.getElementById('rpPreviewNote'); if (ptx) ptx.textContent = rpKind === 'redpacket' ? '恭喜发财，大吉大利' : '转账';
+    if (rpSheet) rpSheet.classList.add('open');
+  }
+  function rpSheetClose() { if (rpSheet) rpSheet.classList.remove('open'); }
+  function rpSend() {
+    var amtEl = document.getElementById('rpAmount');
+    var amt = parseFloat(amtEl ? amtEl.value : '') || 0;
+    if (!(amt > 0)) { toast('先填一个金额'); return; }
+    if (amt > 99999) { toast('金额太大了'); return; }
+    var ntEl = document.getElementById('rpNote');
+    var note = (ntEl ? ntEl.value : '').trim() || (rpKind === 'redpacket' ? '恭喜发财，大吉大利' : '转账');
+    rpSheetClose();
+    plusPanelClose();
+    pushMyMessage({ me: true, kind: rpKind, amount: Math.round(amt * 100) / 100, note: note, opened: false, claimed: false });
+    var c = charById(state.currentChar);
+    if (c && c.autoReply) scheduleAutoReply(c);
+    else toast(rpKind === 'redpacket' ? '红包已发出，等 TA 来领' : '转账已发出');
+  }
+  // 点击红包 / 转账气泡 → 领取 / 拆开
+  function rpOpenAt(idx) {
+    var msgs = charChats(state.currentChar);
+    var m = msgs[idx];
+    if (!m || (m.kind !== 'redpacket' && m.kind !== 'transfer')) return;
+    if (m.claimed || m.opened) return;
+    if (m.kind === 'redpacket') {
+      if (m.me) { toast('红包已发出，等 TA 来领'); return; }
+      m.opened = true; m.claimed = true;
+      renderChat();
+      toast('已领取 ￥' + (Number(m.amount) || 0));
+    } else {
+      m.opened = true;
+      if (!m.me) { m.claimed = true; toast('已收款 ￥' + (Number(m.amount) || 0)); }
+      renderChat();
+    }
+  }
+
   var plusPanel = $('#chatPlusPanel');
   function plusPanelClose() {
     if (plusPanel) plusPanel.classList.remove('open');
@@ -5050,27 +5854,50 @@
     var pb = $('#chatPlus'); if (pb) pb.setAttribute('data-on', '1');
   }
   var VOICE_LINES = ['今天的风很好，想带你出去走走。', '刚才那首歌，第一句就想到你。', '记得吃饭，别让我隔着屏幕担心。', '晚安，明天也要第一个找我。'];
-  /* ---------- 双语翻译开关 ---------- */
+  /* ---------- 双语翻译：可选语言（英 / 日 / 韩） ---------- */
   var BILINGUAL_KEY = 'phone.bilingual';
+  var BILINGUAL_LANG_KEY = 'phone.bilingual.lang';
+  var BILINGUAL_LANGS = {
+    en: { tag: 'EN', name: '英语', label: '英文', short: '英', promptName: '英文', example: 'I am here for you, always.' },
+    ja: { tag: 'JA', name: '日语', label: '日文', short: '日', promptName: '日文', example: 'いつでも君のそばにいるよ。' },
+    ko: { tag: 'KO', name: '韩语', label: '韩文', short: '韩', promptName: '韩文', example: '난 언제나 네 곁에 있을게.' }
+  };
+  function bilingualLangInfo() {
+    var k = state.bilingualLang || 'en';
+    return BILINGUAL_LANGS[k] ? BILINGUAL_LANGS[k] : BILINGUAL_LANGS.en;
+  }
   window.toggleBilingual = function () {
     state.bilingual = !state.bilingual;
     try { localStorage.setItem(BILINGUAL_KEY, state.bilingual ? '1' : '0'); } catch (e) {}
     syncBilingualBtn();
     renderChat();
-    toast(state.bilingual ? '双语翻译：开（TA 回复用英文 + 中文翻译）' : '双语翻译：关');
+    var li = bilingualLangInfo();
+    toast(state.bilingual ? ('双语翻译：开（' + li.name + ' + 中文翻译）') : '双语翻译：关');
+    return state.bilingual;
+  };
+  window.setBilingualLang = function (key) {
+    if (!BILINGUAL_LANGS[key]) return;
+    state.bilingualLang = key;
+    try { localStorage.setItem(BILINGUAL_LANG_KEY, key); } catch (e) {}
+    // 选语言时如果还没开双语，就顺手打开
+    if (!state.bilingual) {
+      state.bilingual = true;
+      try { localStorage.setItem(BILINGUAL_KEY, '1'); } catch (e) {}
+    }
+    syncBilingualBtn();
+    renderChat();
+    toast('双语翻译语言：' + BILINGUAL_LANGS[key].name);
   };
   function syncBilingualBtn() {
-    var b = document.getElementById('fnBilingual');
-    if (!b) return;
-    b.setAttribute('data-on', state.bilingual ? '1' : '0');
-    b.setAttribute('aria-pressed', state.bilingual ? 'true' : 'false');
-    var st = document.getElementById('fnBilingualState');
-    if (st) st.textContent = state.bilingual ? '开' : '关';
+    // 旧的「+」面板按钮已移除，这里保留为兼容的空操作
   }
   function bilingualLoad() {
     try {
       var v = localStorage.getItem(BILINGUAL_KEY);
       state.bilingual = (v === '1');
+      var lv = localStorage.getItem(BILINGUAL_LANG_KEY);
+      if (lv && BILINGUAL_LANGS[lv]) state.bilingualLang = lv;
+      if (!state.bilingualLang) state.bilingualLang = 'en';
     } catch (e) {}
     syncBilingualBtn();
   }
@@ -5080,7 +5907,12 @@
     if (!vp) return;
     if (sp) sp.hidden = true;
     vp.hidden = false;
-    vp.innerHTML = '<div class="text-[11px] px-1" style="color:var(--t-ink-2)">选一句作为语音内容（模拟发语音）</div>' +
+    vp.innerHTML =
+      '<div class="voice-compose">' +
+        '<input id="voiceInput" class="field flex-1" maxlength="60" placeholder="写一句想说的话，作为语音发出去…" autocomplete="off">' +
+        '<button id="voiceSend" class="voice-send tap">' + icon('mic', 15, '#fff') + '</button>' +
+      '</div>' +
+      '<div class="text-[11px] px-1 mt-3" style="color:var(--t-ink-2)">或者点一句快捷语音：</div>' +
       VOICE_LINES.map(function (t, i) {
         return '<button class="voice-opt tap" data-voice="' + i + '">' +
           icon('mic', 15, '#C9788F') +
@@ -5120,7 +5952,13 @@
       box.innerHTML = '<div class="text text-[11px] col-span-3 text-center py-3" style="color:var(--t-ink-3)">还没有表情包，点上方「导入文件」。</div>';
       return;
     }
-    box.innerHTML = stickerState.list.map(function (s) {
+    var kw = String(stickerState.keyword || '').trim().toLowerCase();
+    var shown = kw ? stickerState.list.filter(function (s) { return String(s.name || '').toLowerCase().indexOf(kw) >= 0; }) : stickerState.list;
+    if (!shown.length) {
+      box.innerHTML = '<div class="text text-[11px] col-span-3 text-center py-3" style="color:var(--t-ink-3)">没有匹配「' + esc2(kw) + '」的表情包</div>';
+      return;
+    }
+    box.innerHTML = shown.map(function (s) {
       return '<div class="sticker-cell" data-sticker="' + s.id + '">' +
         '<img src="' + s.data + '" alt="">' +
         '<div class="sn">' + esc2(s.name) + '</div>' +
@@ -5147,6 +5985,16 @@
     if (!h) return;
     h.textContent = text;
     h.setAttribute('data-state', stateKind || 'idle');
+  }
+  function readTxtText(file) {
+    return new Promise(function (resolve) {
+      try {
+        var fr = new FileReader();
+        fr.onload = function () { resolve(String(fr.result || '')); };
+        fr.onerror = function () { resolve(''); };
+        fr.readAsText(file, 'utf-8');
+      } catch (e) { resolve(''); }
+    });
   }
   function readAsDataURL(file) {
     return new Promise(function (resolve, reject) {
@@ -5228,6 +6076,14 @@
         return readAsDataURL(file).then(function (data) {
           return file.arrayBuffer().then(function (buf) {
             var t = extractDocxText(new Uint8Array(buf));
+            return { name: stickerNameFromText(t, base), data: data, doc: true };
+          });
+        });
+      }
+      // 纯文本 txt：读文字自动提取表情名
+      if (/\.txt$/.test(lower) || type === 'text/plain') {
+        return readAsDataURL(file).then(function (data) {
+          return readTxtText(file).then(function (t) {
             return { name: stickerNameFromText(t, base), data: data, doc: true };
           });
         });
@@ -5623,7 +6479,7 @@
     var list = document.getElementById('chatList');
     if (list && !list._cpBound) {
       list._cpBound = true;
-      var lastTap = 0;
+      var lastTap = 0, tapTimer = null;
       list.addEventListener('click', function (e) {
         // 点击气泡里的「引用块」→ 跳回被引用的那条消息
         var qj = e.target.closest && e.target.closest('[data-quote-jump]');
@@ -5632,15 +6488,69 @@
           if (!isNaN(qi)) jumpToMessage(qi);
           return;
         }
+        // 点击表情包 → 大图预览
+        var sv = e.target.closest && e.target.closest('[data-sticker-view]');
+        if (sv) { openStickerViewer(sv.querySelector('img')); return; }
+        // 点击红包 / 转账气泡 → 拆开 / 领取
+        var rpb = e.target.closest && e.target.closest('.rp-bubble');
+        if (rpb) {
+          var rpIdx = parseInt(rpb.getAttribute('data-rp-idx'), 10);
+          if (!isNaN(rpIdx) && rpIdx >= 0) rpOpenAt(rpIdx);
+          return;
+        }
+        // 点击语音气泡 → 播放（配置了 MiniMax TTS 就真读出来，否则模拟波形）
+        var vb = e.target.closest && e.target.closest('.voice-bubble');
+        if (vb) {
+          if (vb.classList.contains('playing')) return;
+          // 同时只播一条
+          var playing = document.querySelectorAll('.voice-bubble.playing');
+          for (var pi = 0; pi < playing.length; pi++) playing[pi].classList.remove('playing');
+          var durStr = vb.getAttribute('data-voice-dur') || '3″';
+          var durNum = Math.max(1, parseFloat(durStr) || 3);
+          var voiceRow = vb.closest('.chat-row');
+          var voiceIdx = voiceRow ? parseInt(voiceRow.getAttribute('data-msg-idx'), 10) : -1;
+          var vMsgs = charChats(state.currentChar);
+          var vMsg = (voiceIdx >= 0 && vMsgs[voiceIdx]) ? vMsgs[voiceIdx] : null;
+          if (vMsg && voiceApiReady()) {
+            var _thisVb = vb;
+            // 用 TTS 真读
+            _thisVb.classList.add('playing');
+            voiceApiTTS(vMsg.text || '').then(function (url) {
+              var a = playVoiceDataUrl(url);
+              if (a) {
+                a.addEventListener('ended', function () { _thisVb.classList.remove('playing'); });
+              }
+              setTimeout(function () { _thisVb.classList.remove('playing'); }, Math.max(durNum, 8) * 1000);
+            })['catch'](function (e) {
+              _thisVb.classList.remove('playing');
+              toast('语音接口请求失败：' + ((e && e.message) || '请检查配置'));
+            });
+            return;
+          }
+          vb.classList.add('playing');
+          setTimeout(function () { vb.classList.remove('playing'); }, durNum * 1000);
+          return;
+        }
         var av = e.target.closest && e.target.closest('.chat-avatar-tap');
         if (!av) return;
         var _menu = document.getElementById('msgMenu');
         if (_menu && _menu.classList.contains('open')) return;
-        var now = Date.now();
-        if (now - lastTap < 350) return;
         if (av._justLongPress) { av._justLongPress = false; return; }
+        var now = Date.now();
+        // 双击头像 = 戳一戳；单击（等 280ms 没第二下）= 打开资料卡
+        if (now - lastTap < 300) {
+          if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
+          lastTap = 0;
+          patChar(state.currentChar);
+          return;
+        }
         lastTap = now;
-        openCharProfile(state.currentChar);
+        if (tapTimer) clearTimeout(tapTimer);
+        tapTimer = setTimeout(function () {
+          tapTimer = null;
+          lastTap = 0;
+          openCharProfile(state.currentChar);
+        }, 300);
       });
     }
     window.openCharProfile = openCharProfile;
@@ -5753,7 +6663,7 @@
     for (var j = 0; j < msgs.length; j++) {
       var m = msgs[j];
       if (m.recalled) continue;
-      var txt = String((m.zh || '') + ' ' + (m.en || '') + ' ' + (m.text || '')).toLowerCase();
+      var txt = String((m.zh || '') + ' ' + (m.foreign || m.en || '') + ' ' + (m.text || '')).toLowerCase();
       if (txt.indexOf(query) >= 0) {
         hits.push(j);
         var row = list.querySelector('.chat-row[data-msg-idx="' + j + '"]');
@@ -5829,7 +6739,20 @@
     bindMaybe('#chatPlus', plusPanelToggle);
     bindMaybe('#fnVoice', openVoicePanel);
     bindMaybe('#fnSticker', openStickerPanel);
-    bindMaybe('#fnBilingual', toggleBilingual);
+    bindMaybe('#fnRedPacket', function () { rpSheetOpen('redpacket'); });
+    bindMaybe('#fnTransfer', function () { rpSheetOpen('transfer'); });
+    bindMaybe('#rpClose', rpSheetClose);
+    bindMaybe('#rpCancel', rpSheetClose);
+    bindMaybe('#rpSend', rpSend);
+    (function () {
+      var rs = document.getElementById('rpSheet');
+      if (rs) rs.addEventListener('click', function (e) { if (e.target === rs) rpSheetClose(); });
+      var rn = document.getElementById('rpNote');
+      if (rn) rn.addEventListener('input', function () {
+        var ptx = document.getElementById('rpPreviewNote');
+        if (ptx) ptx.textContent = rn.value.trim() || (rpKind === 'redpacket' ? '恭喜发财，大吉大利' : '转账');
+      });
+    })();
     bindMaybe('#stickerImport', function () {
       var f = $('#stickerFile');
       if (f) { f.value = ''; f.click(); }
@@ -5838,10 +6761,43 @@
     if (sf) sf.addEventListener('change', function () { importStickers(sf.files); });
     var vp = $('#voicePanel');
     if (vp) vp.addEventListener('click', function (e) {
+      var sendB = e.target.closest('#voiceSend');
+      if (sendB) {
+        var vin = document.getElementById('voiceInput');
+        var vtxt = (vin && vin.value || '').trim();
+        if (!vtxt) { toast('先写一句想说的话'); if (vin) vin.focus(); return; }
+        sendVoice(vtxt);
+        return;
+      }
       var b = e.target.closest('[data-voice]');
       if (!b) return;
       sendVoice(VOICE_LINES[parseInt(b.getAttribute('data-voice'), 10)] || VOICE_LINES[0]);
     });
+    if (vp) vp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target && e.target.id === 'voiceInput') {
+        e.preventDefault();
+        var vin = document.getElementById('voiceInput');
+        var vtxt = (vin && vin.value || '').trim();
+        if (!vtxt) { toast('先写一句想说的话'); return; }
+        sendVoice(vtxt);
+      }
+    });
+    var sSearch = document.getElementById('stickerSearch');
+    if (sSearch) {
+      sSearch.addEventListener('input', function () {
+        stickerState.keyword = sSearch.value || '';
+        renderStickers();
+      });
+    }
+    var sClear = document.getElementById('stickerSearchClear');
+    if (sClear) {
+      sClear.addEventListener('click', function () {
+        stickerState.keyword = '';
+        var inp = document.getElementById('stickerSearch');
+        if (inp) inp.value = '';
+        renderStickers();
+      });
+    }
     var sg = $('#stickerGrid');
     if (sg) sg.addEventListener('click', function (e) {
       var del = e.target.closest('[data-sticker-del]');
@@ -5889,10 +6845,8 @@
     bindMaybe('#chatMenu', function () {
       var c = charById(state.currentChar);
       if (!c) return;
-      // 弹出聊天选项：编辑人设 / 更换头像 / 更换背景
       var overlay = document.getElementById('chatSettingsOverlay');
       if (!overlay) {
-        // 第一次创建聊天设置覆盖层
         overlay = document.createElement('div');
         overlay.id = 'chatSettingsOverlay';
         overlay.className = 'overlay';
@@ -5901,102 +6855,117 @@
           '<button data-close-settings class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">' +
             '<svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left"/></svg>' +
           '</button>' +
-          '<div class="text-[15px] font-bold" style="color:var(--t-ink)">聊天设置</div>' +
+          '<div class="flex-1 min-w-0"><div class="text-[15px] font-bold" style="color:var(--t-ink)">聊天设置</div>' +
+          '<div class="text-[11px]" style="color:var(--t-ink-2)">只对当前这位 TA 生效</div></div>' +
         '</div>' +
-        '<div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3 mt-2">' +
-          '<div class="glass rounded-2xl p-4 flex flex-col gap-2" id="chatSettingsContent"></div>' +
-        '</div>';
+        '<div id="chatSettingsScroll" class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-4"></div>';
         document.body.appendChild(overlay);
         overlay.querySelector('[data-close-settings]').addEventListener('click', function() {
           overlay.classList.remove('open');
         });
       }
       overlay.classList.add('open');
-      // 填充内容
-      var content = overlay.querySelector('#chatSettingsContent');
-      var buttons = [];
-      
-      // 编辑人设（非内置）
-      if (!c.builtin) {
-        buttons.push({ label: '编辑人设', sub: '修改名字、设定、头像、说话方式', action: function() {
-          overlay.classList.remove('open');
-          personaSheetOpen(c);
-        }});
-      }
-      
-      // 手动让 TA 主动发一句
-      buttons.push({ label: '让 TA 主动发一句', sub: '点一下，TA 现在就给你发一条消息', action: function() {
-        overlay.classList.remove('open');
-        if (typeof proactiveSendNow === 'function' && proactiveSendNow(c.id)) {
-          toast('TA 发来一条消息');
-        }
-      }});
+      var scrollBox = overlay.querySelector('#chatSettingsScroll');
 
-      // 更换角色头像
-      buttons.push({ label: '更换角色头像', sub: c.avatar ? '点击更换' : '还没有设置头像', action: function() {
-        overlay.classList.remove('open');
-        var fi = document.getElementById('mediaFile');
-        if (!fi) return;
-        window._charAvatarTargetId = c.id;
-        window._pickingForCharAvatar = true;
-        fi.value = '';
-        fi.click();
-      }});
-      
-      // 更换聊天背景
-      buttons.push({ label: '更换聊天背景', sub: state.chatBg ? '已设置' : '当前为默认背景', action: function() {
-        overlay.classList.remove('open');
-        var fi = document.getElementById('mediaFile');
-        if (!fi) return;
-        window._pickingForChatBg = true;
-        fi.value = '';
-        fi.click();
-      }});
-      
-      // 清除聊天背景
-      if (state.chatBg) {
-        buttons.push({ label: '清除聊天背景', sub: '恢复到默认粉白背景', action: function() {
-          state.chatBg = '';
-          profileSave();
-          overlay.classList.remove('open');
-          renderChat();
-          toast('聊天背景已恢复');
-        }});
+      function langRowHtml() {
+        var cur = state.bilingualLang || 'en';
+        var keys = ['en', 'ja', 'ko'];
+        return '<div class="bil-lang-row">' + keys.map(function (k) {
+          var info = BILINGUAL_LANGS[k];
+          var on = cur === k;
+          return '<button class="bil-lang-chip tap' + (on ? ' on' : '') + '" data-bil-lang="' + k + '">' + info.short + '</button>';
+        }).join('') + '</div>';
       }
-      
+
       function paintSettings() {
-        content.innerHTML = buttons.map(function(b, i) {
-          if (b.isToggle) {
-            var on = !!b.state;
-            return '<button class="chat-settings-item tap" data-idx="' + i + '" ' +
-              'style="text-align:left;padding:14px 16px;background:rgba(255,255,255,0.65);border-radius:16px;border:1px solid rgba(255,255,255,0.9);display:flex;align-items:center;gap:12px;cursor:pointer;width:100%;">' +
-              '<span style="flex:1;display:flex;flex-direction:column;gap:3px;">' +
-                '<span style="font-size:14px;font-weight:bold;color:var(--t-ink);">' + b.label + '</span>' +
-                '<span style="font-size:11px;color:var(--t-ink-2);">' + b.sub + '</span>' +
-              '</span>' +
-              '<span style="flex:none;width:44px;height:26px;border-radius:99px;position:relative;transition:background .25s;background:' + (on ? 'var(--t-accent)' : 'rgba(180,150,165,.28)') + ';">' +
-                '<span style="position:absolute;top:3px;left:' + (on ? '21px' : '3px') + ';width:20px;height:20px;border-radius:99px;background:#fff;box-shadow:0 1px 4px rgba(150,90,120,.3);transition:left .25s;"></span>' +
-              '</span>' +
-            '</button>';
+        var B = [];
+        // 人设组
+        if (!c.builtin) {
+          B.push({ label: '编辑人设', sub: '修改名字、设定、头像、说话方式', icon: 'i-edit', arrow: true, act: function() {
+            overlay.classList.remove('open');
+            personaSheetOpen(c);
+          }});
+        }
+        B.push({ label: '让 TA 主动来找我', sub: isProactive(c.id) ? '已开启 · 隔一阵子 TA 会自己来找你（会调用聊天 API）' : '未开启 · 开启后 TA 会隔一阵子主动来找你', icon: 'i-message', toggle: isProactive(c.id), act: function() {
+          var next = !isProactive(c.id);
+          setProactive(c.id, next);
+          paintSettings();
+          toast(next ? ('已开启：' + (c.name || 'TA') + ' 会主动来找你') : '已关闭主动消息');
+          if (next) {
+            // 开启后可以点一下试试：让 TA 立刻主动来一次
+            toast('已开启 · 也可以稍等 TA 自己来找你');
           }
-          return '<button class="chat-settings-item tap" data-idx="' + i + '" ' +
-            'style="text-align:left;padding:14px 16px;background:rgba(255,255,255,0.65);border-radius:16px;border:1px solid rgba(255,255,255,0.9);display:flex;flex-direction:column;gap:3px;cursor:pointer;width:100%;">' +
-            '<span style="font-size:14px;font-weight:bold;color:var(--t-ink);">' + b.label + '</span>' +
-            '<span style="font-size:11px;color:var(--t-ink-2);">' + b.sub + '</span>' +
+        }});
+        B.push({ label: '双语翻译', sub: state.bilingual ? ('已开启 · 回复会带' + bilingualLangInfo().name + ' + 中文翻译') : '未开启 · 开启后回复外语并附中文翻译', icon: 'i-link', toggle: !!state.bilingual, lang: true, act: function() {
+          window.toggleBilingual();
+          paintSettings();
+        }});
+        B.push({ label: '拍一拍后缀', sub: '双击头像戳一戳时会显示：……的' + getPatSuffix(), icon: 'i-sparkles', arrow: true, act: function() {
+          window.showCustomPrompt('拍一拍后缀', getPatSuffix(), function (v) {
+            var t = setPatSuffix(v);
+            toast('拍一拍后缀已改为：' + t);
+            paintSettings();
+          });
+        }});
+        B.push({ label: '更换角色头像', sub: c.avatar ? '点击更换' : '还没有设置头像', icon: 'i-image', arrow: true, act: function() {
+          overlay.classList.remove('open');
+          var fi = document.getElementById('mediaFile');
+          if (!fi) return;
+          window._charAvatarTargetId = c.id;
+          window._pickingForCharAvatar = true;
+          fi.value = '';
+          fi.click();
+        }});
+        B.push({ label: '更换聊天背景', sub: state.chatBg ? '已设置' : '当前为默认背景', icon: 'i-palette', arrow: true, act: function() {
+          overlay.classList.remove('open');
+          var fi = document.getElementById('mediaFile');
+          if (!fi) return;
+          window._pickingForChatBg = true;
+          fi.value = '';
+          fi.click();
+        }});
+        if (state.chatBg) {
+          B.push({ label: '清除聊天背景', sub: '恢复到默认粉白背景', icon: 'i-x', act: function() {
+            state.chatBg = '';
+            profileSave();
+            overlay.classList.remove('open');
+            renderChat();
+            toast('聊天背景已恢复');
+          }});
+        }
+
+        var rows = '';
+        B.forEach(function (b, i) {
+          if (i) rows += '<div class="set-divider"></div>';
+          rows += '<button class="set-row tap" data-idx="' + i + '">' +
+            '<svg class="ic set-ic"><use href="#' + b.icon + '"/></svg>' +
+            '<span class="set-row-title flex-1" style="display:flex;flex-direction:column;">' +
+              '<span>' + b.label + '</span>' +
+              '<span class="set-row-sub">' + b.sub + '</span>' +
+            '</span>' +
+            (b.toggle ? '<span class="switch-label" data-on="' + (b.toggle ? 'true' : 'false') + '">' + (b.toggle ? '开' : '关') + '</span>' +
+                       '<span class="switch" data-on="' + (b.toggle ? 'true' : 'false') + '"><span class="switch-knob"></span></span>' : '') +
+            (b.arrow ? '<svg class="ic set-arrow"><use href="#i-chevron-left"/></svg>' : '') +
           '</button>';
-        }).join('');
-        content.querySelectorAll('[data-idx]').forEach(function(btn) {
-          btn.addEventListener('click', function() {
-            var i = parseInt(this.getAttribute('data-idx'), 10);
-            buttons[i].action(paintSettings, i);
+          if (b.lang && b.toggle) rows += langRowHtml();
+        });
+        scrollBox.innerHTML = '<div class="set-group"><div class="set-group-title">聊天设置</div><div class="set-card">' + rows + '</div></div>';
+
+        scrollBox.querySelectorAll('[data-idx]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var i = parseInt(btn.getAttribute('data-idx'), 10);
+            if (B[i]) B[i].act();
+          });
+        });
+        scrollBox.querySelectorAll('[data-bil-lang]').forEach(function (chip) {
+          chip.addEventListener('click', function (e) {
+            e.stopPropagation();
+            window.setBilingualLang(chip.getAttribute('data-bil-lang'));
+            paintSettings();
           });
         });
       }
       paintSettings();
-      return;
-      // 旧逻辑永不执行：
-      if (c.builtin) { toast('内置角色暂不可编辑'); return; }
-      personaSheetOpen(c);
     });
     bindMaybe('#msgAdd', function () { personaSheetOpen(null); });
     bindMaybe('#personaSheetClose', personaSheetClose);
@@ -7750,7 +8719,48 @@
 
   /* ---------- 聊天 API：面板与列表交互 ---------- */
   function bindApiUi() {
-    bindMaybe('#apiAdd', function () { apiSheetOpen(null); });
+    bindMaybe('#apiAdd2', function () { apiSheetOpen(null); });
+    bindMaybe('#voiceApiRow', function () { voiceSheetOpen(); });
+    bindMaybe('#voiceSheetClose', voiceSheetClose);
+    bindMaybe('#vaCancel', voiceSheetClose);
+    bindMaybe('#vaSave', voiceSheetSave);
+    bindMaybe('#vaTest', function () {
+      if (!voiceApiReady()) { toast('先填好接口地址和 Key'); return; }
+      toast('正在生成试听…');
+      voiceApiTTS('你好，我是你的朋友。').then(function (url) {
+        playVoiceDataUrl(url);
+      })['catch'](function (e) { toast('试听失败：' + ((e && e.message) || '请求失败')); });
+    });
+    (function () {
+      var t = document.getElementById('vaTemp'), tv = document.getElementById('vaTempVal');
+      if (t) t.addEventListener('input', function () { if (tv) tv.textContent = t.value; });
+      var vs = document.getElementById('voiceSheet');
+      if (vs) vs.addEventListener('click', function (e) { if (e.target === vs) voiceSheetClose(); });
+    })();
+    bindMaybe('#imageApiRow', function () { imageSheetOpen(); });
+    bindMaybe('#imageSheetClose', imageSheetClose);
+    bindMaybe('#iaCancel', imageSheetClose);
+    bindMaybe('#iaSave', imageSheetSave);
+    bindMaybe('#iaTest', function () {
+      if (!imageApiReady()) { toast('先填好接口地址和 Key'); return; }
+      toast('正在生成…');
+      imageApiGenerate('一只在窗边打盹的橘猫，柔和光线').then(function (url) {
+        openStickerViewer({ src: url, getAttribute: function () { return url; } });
+        toast('生成好了');
+      })['catch'](function (e) { toast('生成失败：' + ((e && e.message) || '请求失败')); });
+    });
+    (function () {
+      var ish = document.getElementById('imageSheet');
+      if (ish) ish.addEventListener('click', function (e) { if (e.target === ish) imageSheetClose(); });
+      var ff = document.getElementById('iaFaceFile');
+      if (ff) ff.addEventListener('change', function () {
+        var f = ff.files && ff.files[0];
+        if (!f) return;
+        var fr = new FileReader();
+        fr.onload = function () { IMAGE_API.faceImg = String(fr.result || ''); paintImageFace(); toast('锁脸图已选'); };
+        fr.readAsDataURL(f);
+      });
+    })();
     bindMaybe('#apiSheetClose', apiSheetClose);
     bindMaybe('#apiCancel', apiSheetClose);
     bindMaybe('#apiSave', apiSaveFromSheet);
@@ -8299,6 +9309,10 @@
   stickerLoad();
   bindChatUi();
   bilingualLoad();
+  voiceApiLoad();
+  imageApiLoad();
+  (function () { var is = document.getElementById('imageApiSummary'); if (is) is.textContent = imageApiSummaryText(); })();
+  (function () { var vs = document.getElementById('voiceApiSummary'); if (vs) vs.textContent = voiceApiSummaryText(); })();
   renderHomeWidgets();
   themeInit();
   (function bindAppLibBtn() {
@@ -8421,6 +9435,7 @@
     }
   })();
   renderConvs();
+  if (typeof startProactiveScheduler === 'function') startProactiveScheduler();
   bindProbe();
   /* 恢复相册背景时重新采样亮度，保证深色图刷新后仍是亮色文字 */
   if (state.cardBg && state.cardBg.indexOf('url(') === 0) {
@@ -8434,6 +9449,7 @@
     <div class="custom-confirm-box">
       <div class="custom-confirm-title" id="ccTitle">提示</div>
       <div class="custom-confirm-msg" id="ccMsg"></div>
+      <input id="ccInput" class="field" style="display:none;width:100%;margin-bottom:16px;text-align:center;font-size:13px" maxlength="24">
       <div class="custom-confirm-btns">
         <button class="custom-confirm-btn custom-confirm-cancel" id="ccCancel">再想想</button>
         <button class="custom-confirm-btn custom-confirm-ok" id="ccOk">确认</button>
