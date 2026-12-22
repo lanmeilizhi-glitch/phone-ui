@@ -233,6 +233,32 @@
     box-shadow:0 -10px 30px rgba(170,110,135,.18);
   }
   .sheet-mask.open .sheet-body{ transform:translateY(0); }
+
+/* ===== 角色资料卡 ===== */
+.cp-mask{ background:rgba(70,45,60,.34); }
+.cp-body{ width:100%; max-height:90vh; overflow-y:auto; transform:translateY(100%); transition:transform .44s cubic-bezier(.22,.9,.3,1);
+  background:linear-gradient(180deg, var(--t-bg1), var(--t-bg2)); border-radius:26px 26px 0 0;
+  border:1px solid var(--t-glass-border); border-bottom:none; box-shadow:0 -12px 34px rgba(120,70,95,.22); }
+.cp-mask.open .cp-body{ transform:translateY(0); }
+.cp-card{ border-radius:20px; padding:14px 15px; background:var(--t-glass-a); border:1px solid var(--t-glass-border); box-shadow:0 4px 14px rgba(150,100,125,.08); }
+.cp-label{ font-size:10.5px; letter-spacing:1.5px; color:var(--t-ink-3); text-transform:uppercase; }
+.cp-text{ font-size:12.5px; line-height:1.72; color:var(--t-ink-2); white-space:pre-wrap; word-break:break-word; }
+.cp-chip{ display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; font-size:11px;
+  background:rgba(255,255,255,.55); border:1px solid var(--t-glass-border); color:var(--t-ink-2); }
+.cp-stat{ flex:1; text-align:center; padding:9px 4px; border-radius:14px; background:var(--t-glass-a); border:1px solid var(--t-glass-border); }
+.cp-stat b{ display:block; font-size:15px; font-weight:600; color:var(--t-ink); }
+.cp-stat span{ font-size:10px; color:var(--t-ink-3); }
+.cp-avatar-wrap{ position:relative; width:92px; height:92px; flex:none; }
+.cp-avatar-wrap .heart-ring{ position:absolute; inset:-7px; z-index:0; pointer-events:none; animation:cpPulse 3.2s ease-in-out infinite; }
+.cp-avatar-wrap .heart-clip{ position:relative; z-index:1; width:100%; height:100%; display:flex; align-items:center; justify-content:center; background-size:cover; background-position:center; }
+@keyframes cpPulse{ 0%,100%{ transform:scale(1); opacity:.85; } 50%{ transform:scale(1.06); opacity:1; } }
+.chat-avatar-tap{ cursor:pointer; transition:transform .22s ease; }
+.chat-avatar-tap:active{ transform:scale(.9); }
+.cp-mask.open .cp-card, .cp-mask.open .cp-stat, .cp-mask.open .cp-avatar-wrap{ animation:cpIn .5s cubic-bezier(.22,.9,.3,1) both; }
+.cp-mask.open .cp-stat:nth-child(1){ animation-delay:.06s; }
+.cp-mask.open .cp-stat:nth-child(2){ animation-delay:.1s; }
+.cp-mask.open .cp-stat:nth-child(3){ animation-delay:.14s; }
+@keyframes cpIn{ 0%{ opacity:0; transform:translateY(14px) scale(.97); } 100%{ opacity:1; transform:none; } }
   .media-btn{
     flex:1; padding:11px 10px; border-radius:14px; font-size:13px;
     background:rgba(255,255,255,.82); border:1px solid rgba(246,204,220,.9); color:var(--t-ink);
@@ -632,6 +658,7 @@
   .wx-avatar-lg{ width:34px; height:34px; border-radius:11px; display:flex; align-items:center; justify-content:center;
     font-size:13px; color:#8A5570; background:linear-gradient(150deg,#FFE9F0,#F3C9DA); overflow:hidden; flex:none; }
   .wx-avatar-lg img{ width:100%; height:100%; object-fit:cover; }
+  .chat-time{ text-align:center; font-size:10.5px; color:var(--t-ink-3); padding:2px 0 6px; letter-spacing:.5px; }
   .chat-row{ display:flex; align-items:flex-start; gap:8px; }
   .chat-row .bubble{ max-width:none; white-space:normal; word-break:normal; overflow-wrap:break-word; text-align:left; writing-mode:horizontal-tb; width:auto; flex:0 1 auto; }
   .bubble-col{ display:flex; flex-direction:column; max-width:78%; min-width:0; }
@@ -1092,6 +1119,35 @@
       </div>
      </div>
     </div>
+   </div>
+  </div>
+  <!-- 消息长按菜单 -->
+  <div class="sheet-mask" id="msgMenu">
+   <div class="sheet-body no-bar">
+    <div class="px-5 pt-4 pb-3">
+     <div id="msgMenuQuote" class="text-[11px] truncate" style="color:var(--t-ink-2)"></div>
+    </div>
+    <div class="px-5 pb-8 flex flex-col gap-2.5">
+     <button id="msgMenuCopy" class="media-btn tap">复制</button>
+     <button id="msgMenuQuoteBtn" class="media-btn tap">引用回复</button>
+     <button id="msgMenuDel" class="media-btn tap" style="color:#E2557B">删除这条消息</button>
+     <button id="msgMenuCancel" class="media-btn tap">取消</button>
+    </div>
+   </div>
+  </div>
+  <!-- 角色资料卡 -->
+  <div class="sheet-mask cp-mask" id="charProfile">
+   <div class="cp-body no-bar">
+    <div class="flex items-center gap-3 px-5 pt-5 pb-3">
+     <div class="flex-1">
+      <div class="cp-label">角色资料卡</div>
+      <div id="cpTitle" class="text-[15px] mt-1" style="color:var(--t-ink)"></div>
+     </div>
+     <button id="cpClose" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
+      <svg class="ic" style="width:18px;height:18px"><use href="#i-x" /></svg>
+     </button>
+    </div>
+    <div id="cpBody" class="px-5 pb-8 flex flex-col gap-3"></div>
    </div>
   </div>
   <!-- ================= 覆盖层：查手机 ================= -->
@@ -3946,12 +4002,28 @@
     // 当前角色下"我"的身份（面具）
     var meId = meIdentityForChar(state.currentChar);
 
-    list.innerHTML = msgs.map(function (m) {
+    var _lastT = 0;
+    function fmtChatTime(t) {
+      var d = new Date(t), now = new Date();
+      var hh = (d.getHours() < 10 ? '0' : '') + d.getHours();
+      var mm = (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+      var sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+      if (sameDay) return hh + ':' + mm;
+      var y = new Date(now.getTime() - 86400000);
+      if (d.getFullYear() === y.getFullYear() && d.getMonth() === y.getMonth() && d.getDate() === y.getDate()) return '昨天 ' + hh + ':' + mm;
+      return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hh + ':' + mm;
+    }
+    list.innerHTML = msgs.map(function (m, idx) {
       var himAvatar = curChar && curChar.avatar ? curChar.avatar : '';
       var meAvatar = meId.avatar || '';
       var meWord = meId.name ? meId.name.charAt(0) : '我';
-      return '<div class="chat-row" style="justify-content:' + (m.me ? 'flex-end' : 'flex-start') + '">' +
-        (m.me ? '' : '<span class="wx-avatar-lg heart-ava">' + avatarHtml(himAvatar, charWord(curChar), 'him') + '</span>') +
+      var timeSep = '';
+      if (m.t && (idx === 0 || (m.t - _lastT) > 5 * 60 * 1000)) {
+        timeSep = '<div class="chat-time">' + fmtChatTime(m.t) + '</div>';
+      }
+      if (m.t) _lastT = m.t;
+      return timeSep + '<div class="chat-row" data-msg-idx="' + idx + '" style="justify-content:' + (m.me ? 'flex-end' : 'flex-start') + '">' +
+        (m.me ? '' : '<span class="wx-avatar-lg heart-ava chat-avatar-tap" data-cp-act="profile">' + avatarHtml(himAvatar, charWord(curChar), 'him') + '</span>') +
         '<div class="bubble-col' + (m.me ? ' ms' : '') + '">' + bubbleInner(m) +
         (m.source === 'api' ? '<div class="chat-source" data-kind="api">来自配置的 API</div>' : '') +
         '</div>' +
@@ -4201,6 +4273,8 @@
     if (c.role) prompt += '角色设定：' + c.role + '。';
     var w = worldTextOf(c.world);
     if (w) prompt += '已绑定的世界书设定：' + w + '。';
+    var mems = memoryLoad(c.id);
+    if (mems.length) prompt += '\n【你一直记得关于对方的这些事】' + mems.join('；') + '。请自然地体现出你记得这些，不要生硬罗列。\n';
     // 注入这个 char 绑定的「人设卡」全文（协助 TA 理解并扮演）
     var boundCards = pcardsForChar(c.id);
     if (boundCards.length) {
@@ -4308,15 +4382,40 @@
   var autoReplyTimer = null;
   function clearAutoReplyTimer() {
     if (autoReplyTimer) { clearTimeout(autoReplyTimer); autoReplyTimer = null; }
+    hideAutoTyping();
   }
   function pushMyMessage(msg) {
     var msgs = charChats(state.currentChar);
+    if (!msg.t) msg.t = Date.now();
     msgs.push(msg);
     chatRespondPending = true;
     renderChat();
     renderConvs();
+    bondOnMessage(state.currentChar);
   }
   // 发完消息后，如果该角色开启了自动回复且配置了可用的 API，则延时后自动触发回复
+  var autoTypingEl = null;
+  function showAutoTyping(c) {
+    hideAutoTyping();
+    var list = document.getElementById('chatList');
+    if (!list || !c || state.currentChar !== c.id) return;
+    var word = charWord(c);
+    var av = c.avatar
+      ? '<span class="heart-shape him avatar-img" style="background-image:url(' + c.avatar + ')"></span>'
+      : '<span class="heart-shape him">' + esc2(word) + '</span>';
+    var el = document.createElement('div');
+    el.className = 'chat-row auto-typing';
+    el.innerHTML = '<span class="wx-avatar-lg heart-ava chat-avatar-tap">' + av + '</span>' +
+      '<div class="bubble-col"><div class="bubble bubble-him typing"><i></i><i></i><i></i></div></div>';
+    list.appendChild(el);
+    list.scrollTop = list.scrollHeight;
+    autoTypingEl = el;
+  }
+  function hideAutoTyping() {
+    if (autoTypingEl && autoTypingEl.parentNode) autoTypingEl.parentNode.removeChild(autoTypingEl);
+    autoTypingEl = null;
+  }
+
   function scheduleAutoReply(c) {
     clearAutoReplyTimer();
     if (!c || !c.autoReply) return;
@@ -4328,8 +4427,10 @@
     }
     var delayMs = (c.replyDelay != null ? c.replyDelay : 3) * 1000;
     toast('已发送，TA 正在输入…');
+    showAutoTyping(c);
     autoReplyTimer = setTimeout(function () {
       autoReplyTimer = null;
+      hideAutoTyping();
       // 确认仍在同一角色聊天页且未被其他操作覆盖
       if (state.currentChar !== c.id) return;
       if (chatBusy) return;
@@ -4390,7 +4491,7 @@
     if (list) { list.appendChild(typing); list.scrollTop = list.scrollHeight; }
     var finish = function (reply, kind) {
       typing.remove();
-      var msg = { me: false, text: reply, source: kind, read: true };
+      var msg = { me: false, text: reply, source: kind, read: true, t: Date.now() };
       // 若为双语回复：解析 [EN] / [ZH] 两行
       if (state.bilingual) {
         var parsed = parseBilingualReply(reply);
@@ -4403,6 +4504,7 @@
       if (sendBtn) sendBtn.removeAttribute('data-busy');
       renderChat();
       renderConvs();
+      bondOnMessage(state.currentChar);
     };
     var cfg = apiActive();
     var userText = last.text || '';
@@ -4828,6 +4930,203 @@
     // 如果当前正在该角色的聊天框中，同步刷新响应键显隐
     if (state.currentChar) syncRespondBtn();
     toast(personaEditingId ? '人设已更新' : '人设已创建');
+  }
+
+  /* ---------- 消息长按菜单：复制 / 引用 / 删除 ---------- */
+  (function bindMsgMenu() {
+    var chatListEl = document.getElementById('chatList');
+    if (!chatListEl || chatListEl._menuBound) return;
+    chatListEl._menuBound = true;
+    var pressTimer = null, pressRow = null, pressIdx = -1;
+
+    function openMenuAt(idx) {
+      var msgs = charChats(state.currentChar);
+      var m = msgs[idx];
+      if (!m) return;
+      pressIdx = idx;
+      var menu = document.getElementById('msgMenu');
+      if (menu) {
+        var q = document.getElementById('msgMenuQuote');
+        if (q) q.textContent = '“' + String(m.text || '').slice(0, 40) + '”';
+        menu.classList.add('open');
+      }
+    }
+    function closeMenu() {
+      var menu = document.getElementById('msgMenu');
+      if (menu) menu.classList.remove('open');
+      pressIdx = -1;
+    }
+    chatListEl.addEventListener('touchstart', function (e) {
+      var row = e.target.closest && e.target.closest('.chat-row');
+      if (!row) return;
+      if (e.target.closest && e.target.closest('.chat-time')) return;
+      var idx = parseInt(row.getAttribute('data-msg-idx'), 10);
+      if (isNaN(idx)) return;
+      pressRow = row;
+      if (pressTimer) clearTimeout(pressTimer);
+      pressTimer = setTimeout(function () {
+        pressTimer = null;
+        // 确认手指没移动（用简单的坐标检查）
+        openMenuAt(idx);
+      }, 600);
+    }, { passive: true });
+    chatListEl.addEventListener('touchmove', function () { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } }, { passive: true });
+    chatListEl.addEventListener('touchend', function () { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } });
+    chatListEl.addEventListener('touchcancel', function () { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } });
+    // 鼠标设备（桌面端）右键触发
+    chatListEl.addEventListener('contextmenu', function (e) {
+      var row = e.target.closest && e.target.closest('.chat-row');
+      if (!row) return;
+      e.preventDefault();
+      var idx = parseInt(row.getAttribute('data-msg-idx'), 10);
+      if (!isNaN(idx)) openMenuAt(idx);
+    });
+
+    // 菜单动作
+    var copyBtn = document.getElementById('msgMenuCopy');
+    var quoteBtn = document.getElementById('msgMenuQuoteBtn');
+    var delBtn = document.getElementById('msgMenuDel');
+    var cancelBtn = document.getElementById('msgMenuCancel');
+    var menuEl = document.getElementById('msgMenu');
+    function curMsg() { var msgs = charChats(state.currentChar); return pressIdx >= 0 ? msgs[pressIdx] : null; }
+
+    if (copyBtn) copyBtn.addEventListener('click', function () {
+      var m = curMsg(); if (!m) return;
+      var txt = m.text || '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { toast('已复制'); }, function () { toast('复制失败'); });
+      } else { toast('复制失败'); }
+      closeMenu();
+    });
+    if (quoteBtn) quoteBtn.addEventListener('click', function () {
+      var m = curMsg(); if (!m) return;
+      var input = document.getElementById('chatInput');
+      if (input) {
+        input.value = '「' + String(m.text || '').slice(0, 30) + '」' + (input.value || '');
+        input.focus();
+      }
+      closeMenu();
+    });
+    if (delBtn) delBtn.addEventListener('click', function () {
+      var msgs = charChats(state.currentChar);
+      if (pressIdx >= 0 && pressIdx < msgs.length) {
+        msgs.splice(pressIdx, 1);
+        renderChat();
+        renderConvs();
+        toast('已删除');
+      }
+      closeMenu();
+    });
+    if (cancelBtn) cancelBtn.addEventListener('click', closeMenu);
+    if (menuEl) menuEl.addEventListener('click', function (e) { if (e.target === menuEl) closeMenu(); });
+  })();
+
+  /* ===== 角色资料卡（点击聊天头像） ===== */
+  (function bindCharProfile() {
+    var mask = document.getElementById('charProfile');
+    if (!mask) return;
+    var closeBtn = document.getElementById('cpClose');
+    if (closeBtn) closeBtn.addEventListener('click', function () { mask.classList.remove('open'); });
+    mask.addEventListener('click', function (e) { if (e.target === mask) mask.classList.remove('open'); });
+    var body = document.getElementById('cpBody');
+    if (body) body.addEventListener('click', function (e) {
+      var btn = e.target.closest && e.target.closest('[data-cp-act]');
+      if (!btn) return;
+      var act = btn.getAttribute('data-cp-act');
+      mask.classList.remove('open');
+      var c = charById(state.currentChar);
+      if (act === 'edit' && c) { if (typeof personaSheetOpen === 'function') personaSheetOpen(c); }
+      else if (act === 'worldbook') { if (typeof renderWorldbookPage === 'function') renderWorldbookPage(); openOverlay('worldbook'); }
+      else if (act === 'pcard') { openGeneric('人设卡', ''); if (typeof renderPersonaCardsPage === 'function') renderPersonaCardsPage(); }
+    });
+    // 聊天列表内头像点击 → 打开当前角色资料卡（只有 him 的头像会带这个 class）
+    var list = document.getElementById('chatList');
+    if (list && !list._cpBound) {
+      list._cpBound = true;
+      var lastTap = 0;
+      list.addEventListener('click', function (e) {
+        var av = e.target.closest && e.target.closest('.chat-avatar-tap');
+        if (!av) return;
+        var _menu = document.getElementById('msgMenu');
+        if (_menu && _menu.classList.contains('open')) return;
+        var now = Date.now();
+        if (now - lastTap < 350) return;
+        if (av._justLongPress) { av._justLongPress = false; return; }
+        lastTap = now;
+        openCharProfile(state.currentChar);
+      });
+    }
+    window.openCharProfile = openCharProfile;
+  })();
+
+  function openCharProfile(charId) {
+    var c = charById(charId || state.currentChar);
+    var mask = document.getElementById('charProfile');
+    if (!c || !mask) return;
+    var name = c.name || '未知角色';
+    var note = c.note || '';
+    var role = (c.role || '').trim();
+    var title = document.getElementById('cpTitle');
+    if (title) title.innerText = name;
+    var word = charWord(c);
+    var avHtml = c.avatar
+      ? '<span class="heart-clip" style="background-image:url(' + c.avatar + ')"></span>'
+      : '<span class="heart-clip font-song" style="background:linear-gradient(140deg,#FFF,#FFE7F1);color:#D47B95;font-size:30px;">' + esc2(word) + '</span>';
+    var html = '';
+    // 头部：头像 + 名字 / 备注 / 在线
+    html += '<div class="cp-card flex items-center gap-4" style="padding:16px;">' +
+      '<div class="cp-avatar-wrap"><span class="heart-ring"></span>' + avHtml + '</div>' +
+      '<div class="flex-1 min-w-0">' +
+        '<div class="text-[17px] font-song truncate" style="color:var(--t-ink)">' + esc2(name) + '</div>' +
+        (note ? '<div class="text-[12px] mt-1 truncate" style="color:var(--t-ink-2)">' + esc2(note) + '</div>' : '') +
+        '<div class="flex items-center gap-1.5 mt-2">' +
+          '<span style="width:6px;height:6px;border-radius:99px;background:#7ED3A6;box-shadow:0 0 6px rgba(126,211,166,.8);"></span>' +
+          '<span class="text-[11px]" style="color:var(--t-ink-3)">在线 · Lv.' + bondLevelOf(bondStats(c.id).exp).level + '</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+    // 数值条
+    var bs = bondStats(c.id);
+    var blv = bondLevelOf(bs.exp);
+    html += '<div class="flex gap-2.5">' +
+      '<div class="cp-stat"><b>' + bs.total + '</b><span>条消息</span></div>' +
+      '<div class="cp-stat"><b>' + bs.me + '</b><span>我说过</span></div>' +
+      '<div class="cp-stat"><b>Lv.' + blv.level + '</b><span>羁绊 · ' + blv.cur + '/' + blv.need + '</span></div>' +
+    '</div>';
+    // 角色设定
+    html += '<div class="cp-card">' +
+      '<div class="flex items-center gap-2 mb-2"><svg class="ic" style="width:14px;height:14px;color:var(--t-accent)"><use href="#i-user"/></svg><span class="cp-label">角色设定</span></div>' +
+      '<div class="cp-text">' + (role ? esc2(role) : '<span style="color:var(--t-ink-3)">TA 还没有写下自己的故事</span>') + '</div>' +
+    '</div>';
+    // 绑定的世界书
+    var wbList = (c.world || []).map(function (id) { return worldbookById(id); }).filter(Boolean);
+    if (wbList.length) {
+      html += '<div class="cp-card">' +
+        '<div class="flex items-center gap-2 mb-2.5"><svg class="ic" style="width:14px;height:14px;color:var(--t-accent)"><use href="#i-book"/></svg><span class="cp-label">TA 的世界</span></div>' +
+        '<div class="flex flex-wrap gap-2">' +
+          wbList.map(function (w) { return '<span class="cp-chip">' + esc2(w.title || '未命名世界') + '</span>'; }).join('') +
+        '</div>' +
+      '</div>';
+    }
+    // 绑定的人设卡
+    var cards = typeof pcardsForChar === 'function' ? pcardsForChar(c.id) : [];
+    if (cards.length) {
+      html += '<div class="cp-card">' +
+        '<div class="flex items-center gap-2 mb-2.5"><svg class="ic" style="width:14px;height:14px;color:var(--t-accent)"><use href="#i-edit"/></svg><span class="cp-label">共享的人设卡</span></div>' +
+        '<div class="flex flex-wrap gap-2">' +
+          cards.map(function (p) { return '<span class="cp-chip">' + esc2(p.name || '未命名卡') + '</span>'; }).join('') +
+        '</div>' +
+      '</div>';
+    }
+    // 操作按钮
+    html += '<div class="flex gap-2.5 mt-1">' +
+      '<button class="media-btn tap" data-cp-act="edit">编辑人设</button>' +
+      '<button class="media-btn tap" data-cp-act="worldbook">TA 的世界</button>' +
+      '<button class="media-btn tap" data-cp-act="pcard">人设卡</button>' +
+    '</div>';
+    var bodyEl = document.getElementById('cpBody');
+    if (bodyEl) bodyEl.innerHTML = html;
+    mask.classList.add('open');
   }
 
   function bindChatUi() {
@@ -5919,6 +6218,195 @@
       '<div class="text-[14px]" style="color:var(--t-ink)">内容正在打磨中</div>' +
       '<div class="text-[12px] text-center leading-6" style="color:var(--t-ink-2)">框架已就位，后续将在此接入完整玩法与剧情。</div></div>';
   }
+
+  /* ===== 心动羁绊：按聊天记录真实计算 ===== */
+  var BOND_KEY_PREFIX = 'phone.bond.';
+  var BOND_EXP_ME = 2, BOND_EXP_HIM = 3, BOND_PER_LEVEL = 40;
+  function bondLoad(charId) {
+    try {
+      var raw = localStorage.getItem(BOND_KEY_PREFIX + charId);
+      var d = raw ? JSON.parse(raw) : null;
+      if (d && typeof d.exp === 'number') return d;
+    } catch (e) {}
+    return { exp: 0, events: {} };
+  }
+  function bondSave(charId, d) {
+    try { localStorage.setItem(BOND_KEY_PREFIX + charId, JSON.stringify(d)); } catch (e) {}
+  }
+  function bondLevelOf(exp) {
+    var lv = Math.floor(Math.max(0, exp) / BOND_PER_LEVEL) + 1;
+    return { level: lv, cur: Math.max(0, exp) % BOND_PER_LEVEL, need: BOND_PER_LEVEL };
+  }
+  // 里程碑：条件用 msgs 统计
+  var BOND_MILESTONES = [
+    { id: 'first',   name: '初遇',   desc: '第一次和 TA 说话',     test: function (s) { return s.me >= 1; } },
+    { id: 'chat10',  name: '熟络',   desc: '累计聊了 10 句',       test: function (s) { return s.total >= 10; } },
+    { id: 'chat50',  name: '默契',   desc: '累计聊了 50 句',       test: function (s) { return s.total >= 50; } },
+    { id: 'chat100', name: '羁绊',   desc: '累计聊了 100 句',      test: function (s) { return s.total >= 100; } },
+    { id: 'lv5',     name: '心动',   desc: '羁绊等级达到 Lv.5',    test: function (s) { return bondLevelOf(s.exp).level >= 5; } }
+  ];
+  function bondStats(charId) {
+    var msgs = state.chats[charId] || [];
+    var me = 0, him = 0;
+    msgs.forEach(function (m) { if (m.me) me++; else him++; });
+    var emp = bondLoad(charId);
+    // 以聊天记录计算的基础 exp（改动不会丢失）
+    var exp = me * BOND_EXP_ME + him * BOND_EXP_HIM;
+    var d = { exp: Math.max(emp.exp || 0, exp), events: emp.events || {} };
+    if (d.exp !== emp.exp) bondSave(charId, d);
+    return { me: me, him: him, total: me + him, exp: d.exp, events: d.events };
+  }
+  function bondCheckMilestones(charId) {
+    var s = bondStats(charId);
+    var unlocked = [];
+    BOND_MILESTONES.forEach(function (ms) {
+      if (s.events[ms.id]) return;
+      if (ms.test(s)) {
+        s.events[ms.id] = Date.now();
+        unlocked.push(ms);
+      }
+    });
+    if (unlocked.length) bondSave(charId, { exp: s.exp, events: s.events });
+    return unlocked;
+  }
+  // 每次聊天后调用：加经验 + 检查里程碑
+  var bondPrevLevel = {};
+  function bondOnMessage(charId) {
+    if (!charId) return;
+    var s = bondStats(charId);
+    var lv = bondLevelOf(s.exp).level;
+    var prev = bondPrevLevel[charId];
+    bondPrevLevel[charId] = lv;
+    bondSave(charId, { exp: s.exp, events: s.events });
+    var unlocked = bondCheckMilestones(charId);
+    if (unlocked.length) {
+      toast('羁绊达成：' + unlocked[unlocked.length - 1].name);
+    }
+    if (typeof prev === 'number' && lv > prev) {
+      toast('羁绊升级 · Lv.' + lv);
+    }
+    return { level: lv, prevLevel: prev || lv };
+  }
+  function bondPageHtml() {
+    var cid = state.currentChar;
+    var c = charById(cid);
+    if (!c) return '<div class="text-[12px] text-center py-8" style="color:var(--t-ink-3)">还没有角色</div>';
+    var s = bondStats(cid);
+    var lv = bondLevelOf(s.exp);
+    var pct = Math.min(100, Math.round(lv.cur / lv.need * 100));
+    var html = '';
+    html += '<div class="glass rounded-3xl p-5 flex items-center gap-4">' +
+      '<span class="wx-avatar-lg heart-ava" style="width:60px;height:60px;"><span class="heart-shape him' + (c.avatar ? ' avatar-img' : '') + '"' + (c.avatar ? ' style="background-image:url(' + c.avatar + ')"' : '') + '>' + (c.avatar ? '' : esc2(charWord(c))) + '</span></span>' +
+      '<div class="flex-1 min-w-0">' +
+        '<div class="text-[15px] font-song truncate" style="color:var(--t-ink)">' + esc2(c.name || '未知角色') + '</div>' +
+        '<div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">羁绊等级 Lv.' + lv.level + ' · 已聊 ' + s.total + ' 条</div>' +
+        '<div class="h-2 mt-2 rounded-full overflow-hidden" style="background:rgba(226,147,177,.18)">' +
+          '<div class="h-full rounded-full" style="width:' + pct + '%;background:linear-gradient(90deg,#F6CCDC,#E293B1);transition:width .6s ease"></div>' +
+        '</div>' +
+        '<div class="text-[10px] mt-1" style="color:var(--t-ink-3)">' + lv.cur + ' / ' + lv.need + ' 点经验 · 总计 ' + s.exp + '</div>' +
+      '</div>' +
+    '</div>';
+    // 里程碑
+    html += '<div class="text-[11px] px-1 mt-1" style="color:var(--t-ink-2)">羁绊里程碑</div>';
+    html += BOND_MILESTONES.map(function (ms) {
+      var on = !!s.events[ms.id];
+      return '<div class="glass rounded-2xl p-4 flex items-center gap-3" style="' + (on ? '' : 'opacity:.55;') + '">' +
+        '<span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background:' + (on ? 'rgba(246,204,220,.7)' : 'rgba(150,150,150,.14)') + '">' + icon('heart', 16, on ? '#B47889' : '#9A8791') + '</span>' +
+        '<div class="flex-1 min-w-0">' +
+          '<div class="text-[13px]" style="color:var(--t-ink)">' + esc2(ms.name) + '</div>' +
+          '<div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">' + esc2(ms.desc) + '</div>' +
+        '</div>' +
+        (on ? '<span class="text-[11px]" style="color:var(--t-accent)">已达成</span>' : '') +
+      '</div>';
+    }).join('');
+    return html;
+  }
+
+
+  /* ===== 偏好记忆（按角色） ===== */
+  var MEMORY_KEY_PREFIX = 'phone.memory.';
+  function memoryLoad(charId) {
+    try {
+      var raw = localStorage.getItem(MEMORY_KEY_PREFIX + charId);
+      var arr = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(arr)) return arr;
+    } catch (e) {}
+    return [];
+  }
+  function memorySave(charId, arr) {
+    try { localStorage.setItem(MEMORY_KEY_PREFIX + charId, JSON.stringify(arr)); } catch (e) {}
+  }
+  function memoryPageHtml() {
+    var cid = state.currentChar;
+    var c = charById(cid);
+    if (!c) return '<div class="text-[12px] text-center py-8" style="color:var(--t-ink-3)">还没有角色</div>';
+    var tags = memoryLoad(cid);
+    var html = '';
+    html += '<div class="glass rounded-3xl p-5">' +
+      '<div class="flex items-center gap-2.5">' +
+        '<span class="w-9 h-9 rounded-full flex items-center justify-center" style="background:rgba(246,204,220,.55)">' + icon('brain', 16, '#B47889') + '</span>' +
+        '<div class="flex-1"><div class="text-[14px] font-song" style="color:var(--t-ink)">' + esc2(c.name || 'TA') + ' 记得的关于你</div>' +
+        '<div class="text-[11px] mt-0.5" style="color:var(--t-ink-2)">这些会被写进对话，让 TA 更懂你</div></div>' +
+      '</div>' +
+      (tags.length
+        ? '<div class="flex flex-wrap gap-2 mt-4">' + tags.map(function (t, i) {
+            return '<span class="pill px-3 py-1.5 text-[12px] flex items-center gap-1.5" style="background:var(--t-glass-a);border:1px solid rgba(246,204,220,.8);color:var(--t-ink)">' + esc2(t) +
+              '<button class="tap" data-mem-del="' + i + '" style="color:var(--t-ink-3);font-size:14px;line-height:1">×</button></span>';
+          }).join('') + '</div>'
+        : '<div class="text-[12px] mt-4 text-center py-4" style="color:var(--t-ink-3)">还没有记住什么，写下 TA 应该记得的关于你的事</div>') +
+    '</div>';
+    html += '<div class="glass rounded-3xl p-4">' +
+      '<div class="text-[11px] mb-2" style="color:var(--t-ink-2)">添加一条记忆</div>' +
+      '<div class="flex gap-2">' +
+        '<input id="memInput" class="field flex-1" maxlength="24" placeholder="比如：喜欢雨天、讨厌香菜…">' +
+        '<button id="memAdd" class="media-btn tap" style="flex:none;width:64px">记住</button>' +
+      '</div>' +
+      '<div class="text-[10px] mt-2" style="color:var(--t-ink-3)">可写「喜欢：…」「讨厌：…」「纪念日：…」「习惯：…」</div>' +
+    '</div>';
+    html += '<div class="flex flex-wrap gap-2">' +
+      ['喜欢：海盐拿铁', '喜欢：雨天白噪音', '讨厌：香菜', '习惯：睡前一首歌'].map(function (t) {
+        return '<button class="pill px-3 py-1.5 text-[11px] tap" data-mem-sug="' + esc2(t) + '" style="background:var(--t-glass-a);border:1px dashed rgba(226,147,177,.7);color:var(--t-ink-2)">+ ' + esc2(t) + '</button>';
+      }).join('') +
+    '</div>';
+    return html;
+  }
+  // 打开偏好记忆页时调用：渲染 + 只用一次的事件委派
+  window.memoryOpenPage = function () {
+    openGeneric('偏好记忆', memoryPageHtml());
+    var body = document.getElementById('genericBody');
+    if (!body || body._memBound) return;
+    body._memBound = true;
+    function refresh() { body.innerHTML = memoryPageHtml(); }
+    function addMem(txt) {
+      var t = String(txt || '').trim();
+      if (!t) { toast('先写点什么'); return; }
+      var arr = memoryLoad(state.currentChar);
+      if (arr.indexOf(t) >= 0) { toast('已经记住啦'); return; }
+      arr.push(t.slice(0, 24));
+      memorySave(state.currentChar, arr);
+      refresh();
+      toast('已记住');
+    }
+    body.addEventListener('click', function (e) {
+      var del = e.target.closest && e.target.closest('[data-mem-del]');
+      if (del) {
+        var i = parseInt(del.getAttribute('data-mem-del'), 10);
+        var arr = memoryLoad(state.currentChar);
+        if (i >= 0 && i < arr.length) { arr.splice(i, 1); memorySave(state.currentChar, arr); refresh(); toast('已忘掉'); }
+        return;
+      }
+      var sug = e.target.closest && e.target.closest('[data-mem-sug]');
+      if (sug) { addMem(sug.getAttribute('data-mem-sug')); return; }
+      if (e.target.closest && e.target.closest('#memAdd')) {
+        var inp = document.getElementById('memInput');
+        addMem(inp ? inp.value : '');
+      }
+    });
+    body.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target && e.target.id === 'memInput') { e.preventDefault(); addMem(e.target.value); }
+    });
+  };
+
   var GENERIC = {
     partner: { title: '伴侣', body: function () {
       return '<div class="glass rounded-3xl p-5 flex items-center gap-4">' +
@@ -5929,16 +6417,7 @@
         '<div class="h-2 rounded-full overflow-hidden" style="background:rgba(226,147,177,.18)"><div class="h-full rounded-full" style="width:86%;background:linear-gradient(90deg,#F6CCDC,#E293B1)"></div></div>' +
         '<div class="text-[11px] mt-2" style="color:var(--t-ink-2)">心情值 86 · 见到你之后上升了 12</div></div>';
     } },
-    bond: { title: '心动羁绊', body: function () {
-      var items = [['初遇', '雨夜的便利店', 100], ['心动', '第一次并肩看海', 80], ['默契', '同时说出同一句话', 60], ['羁绊', '交换彼此的歌单', 40]];
-      return items.map(function (it) {
-        return '<div class="glass rounded-2xl p-4 flex items-center gap-3">' +
-          '<span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background:rgba(246,204,220,.55)">' + icon('heart', 16, '#B47889') + '</span>' +
-          '<div class="flex-1"><div class="text-[13px]" style="color:var(--t-ink)">' + it[0] + ' · ' + it[1] + '</div>' +
-          '<div class="h-1.5 mt-2 rounded-full overflow-hidden" style="background:rgba(226,147,177,.18)"><div class="h-full rounded-full" style="width:' + it[2] + '%;background:#EFAFC7"></div></div></div>' +
-          '<span class="text-[11px]" style="color:var(--t-ink-2)">' + it[2] + '</span></div>';
-      }).join('');
-    } },
+    bond: { title: '心动羁绊', body: function () { return bondPageHtml(); } },
     worldbook: { title: '线下模式', body: function () {
       return WORLD_BOOK.map(function (w) {
         return '<div class="glass rounded-2xl p-4"><div class="text-[13px]" style="color:var(--t-ink)">' + esc2(w.title) + (w.time ? ' <span style="color:var(--t-accent);">· ' + esc2(w.time) + '</span>' : '') + '</div>' +
@@ -5960,12 +6439,7 @@
         }).join('') + '</div>';
       }).join('');
     } },
-    memory: { title: '偏好记忆', body: function () {
-      var tags = ['喜欢：海盐拿铁', '喜欢：雨天白噪音', '讨厌：香菜', '纪念日：3月14日', '习惯：睡前一首歌', '愿望：一起看极光'];
-      return '<div class="flex flex-wrap gap-2">' + tags.map(function (t) {
-        return '<span class="pill px-4 py-2 text-[12px]" style="background:var(--t-glass-a);border:1px solid rgba(246,204,220,.8);color:var(--t-ink)">' + t + '</span>';
-      }).join('') + '</div>' + soonBody();
-    } },
+    memory: { title: '偏好记忆', body: function () { return memoryPageHtml(); } },
     theme: { title: '美化主题', body: function () {
       var themes = [['粉白极简', 'linear-gradient(135deg,#FFF7F9,#F6CCDC)', 0], ['雾紫', 'linear-gradient(135deg,#F5F3FF,#DDD6FE)', 1], ['奶油', 'linear-gradient(135deg,#FFFBEB,#FDE68A)', 2]];
       return '<div class="grid grid-cols-3 gap-3">' + themes.map(function (t) {
@@ -6001,6 +6475,7 @@
       // 人设书 → 人设卡管理页（ov-generic 的 persona 页面）
       if (key === 'persona') { openGeneric('人设卡', ''); renderPersonaCardsPage(); return; }
       if (key === 'theme') { openOverlay('theme'); return; }
+      if (key === 'memory' && window.memoryOpenPage) { window.memoryOpenPage(); return; }
       if (GENERIC[key]) { openGeneric(GENERIC[key].title, GENERIC[key].body()); return; }
       openOverlay(key);
     }
@@ -6033,6 +6508,7 @@
     if (key === 'worldbook') { renderWorldbookPage(); openOverlay('worldbook'); return; }
     if (key === 'persona') { openGeneric('人设卡', ''); renderPersonaCardsPage(); return; }
     if (key === 'theme') { openOverlay('theme'); return; }
+    if (key === 'memory' && window.memoryOpenPage) { window.memoryOpenPage(); return; }
     if (GENERIC[key]) { openGeneric(GENERIC[key].title, GENERIC[key].body()); return; }
     openOverlay(key);
   }
