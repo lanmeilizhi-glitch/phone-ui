@@ -731,6 +731,7 @@
   .chat-row.pat-shake .bubble{ animation:patShake .4s ease 2; }
   /* 消息高亮（搜索跳转） */
   .chat-row.search-hit .bubble{ box-shadow:0 0 0 1.5px rgba(226,147,177,.55); transition:box-shadow .3s ease; }
+  .chat-search-mark{ background:linear-gradient(180deg, rgba(246,204,220,0) 55%, rgba(246,150,180,.55) 55%); color:inherit; border-radius:2px; padding:0 1px; }
   .chat-row.search-hit.cur .bubble{ box-shadow:0 0 0 2px var(--t-accent), 0 4px 16px rgba(226,147,177,.3); }
   /* 搜索条 */
   #chatSearchBar{ display:none; align-items:center; gap:8px; padding:6px 14px 8px; }
@@ -805,6 +806,11 @@
   .sticker-bubble{ padding:4px; background:rgba(255,255,255,.9); border:1px solid rgba(255,255,255,.95);
     border-radius:16px; box-shadow:0 4px 12px rgba(226,147,177,.12); }
   .sticker-bubble img{ width:104px; height:104px; object-fit:contain; display:block; border-radius:12px; }
+  /* 生图消息气泡 */
+  .gen-image-bubble{ padding:4px; border-radius:16px; background:rgba(255,255,255,.9); border:1px solid rgba(255,255,255,.95);
+    box-shadow:0 6px 18px rgba(200,140,160,.22); max-width:200px; }
+  .gen-image-bubble img{ width:100%; max-width:192px; border-radius:12px; display:block; object-fit:cover; }
+  .gen-image-cap{ font-size:10.5px; color:var(--t-ink-3); padding:5px 4px 2px; text-align:center; }
   .sticker-name{ font-size:10px; color:var(--t-ink-3); margin-top:3px; text-align:center; }
   .voice-bubble{ display:flex; align-items:center; gap:8px; min-width:118px; }
   .voice-bubble .wave{ flex:1; height:14px; display:flex; align-items:center; gap:2px; }
@@ -1268,6 +1274,19 @@
           <use href="#i-wallet" />
          </svg> 
         </span> <span>转账</span></button>
+       <button id="fnGenImage" class="plus-tile tap"><span class="tk"> 
+         <svg class="ic" style="width:20px;height:20px">
+          <use href="#i-image" />
+         </svg> 
+        </span> <span>生图</span></button>
+      </div>
+      <div id="genImagePanel" class="mt-3 flex flex-col gap-2" hidden>
+       <div class="text-[11px] px-1" style="color:var(--t-ink-2)">写一句画面描述，生成一张图发到聊天里</div>
+       <div class="voice-compose">
+        <input id="genImagePrompt" class="field flex-1" maxlength="200" placeholder="例如：窗边的橘猫，午后阳光" autocomplete="off">
+        <button id="genImageGo" class="voice-send tap"><svg class="ic" style="width:16px;height:16px;color:#fff"><use href="#i-sparkles"/></svg></button>
+       </div>
+       <div class="text-[10px]" style="color:var(--t-ink-3)">使用「接口设置 → 生图接口」的配置；当前角色绑定了锁脸图会自动带上</div>
       </div>
       <div id="voicePanel" class="mt-3 flex flex-col gap-2" hidden></div>
       <div id="stickerPanel" class="mt-3" hidden>
@@ -3771,6 +3790,64 @@
     if (/[A-Za-z]/.test(last)) return n.charAt(0).toUpperCase();
     return last || 'T';
   }
+  /* ---------- 聊天记录持久化（图片/表情存 IndexedDB，其余存 localStorage） ---------- */
+  var CHATS_KEY = 'phone.chats';
+  var _chatsSaving = false;
+  function chatsSave() {
+    if (_chatsSaving) return;
+    _chatsSaving = true;
+    try {
+      var out = {};
+      var bigJobs = [];
+      Object.keys(state.chats || {}).forEach(function (cid) {
+        var arr = state.chats[cid] || [];
+        out[cid] = arr.map(function (m, i) {
+          var c = {};
+          for (var k in m) {
+            if (!Object.prototype.hasOwnProperty.call(m, k)) continue;
+            if (k === '_fresh') continue;                 // 临时状态不存
+            c[k] = m[k];
+          }
+          // 带 data 的消息（图片/表情包）→ 存 IndexedDB，消息里留 imgKey
+          if (c.data && (c.kind === 'sticker' || c.kind === 'image')) {
+            if (!c.imgKey) {
+              c.imgKey = 'chatimg:' + cid + ':' + (c.t || Date.now()) + ':' + i;
+              bigJobs.push({ key: c.imgKey, data: c.data });
+            }
+            c.data = '';                                   // localStorage 里不存大图
+          }
+          return c;
+        });
+      });
+      try { localStorage.setItem(CHATS_KEY, JSON.stringify(out)); } catch (e) {}
+      bigJobs.forEach(function (j) { imgDBSave(j.key, j.data); });
+    } catch (e) {}
+    setTimeout(function () { _chatsSaving = false; }, 50);
+  }
+  function chatsLoad() {
+    try {
+      var raw = localStorage.getItem(CHATS_KEY);
+      if (raw) {
+        var p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          state.chats = p;
+          // 把 imgKey 的图片从 IndexedDB 读回来
+          var jobs = [];
+          Object.keys(state.chats).forEach(function (cid) {
+            (state.chats[cid] || []).forEach(function (m) {
+              if (m.imgKey) jobs.push(m);
+            });
+          });
+          if (jobs.length) {
+            Promise.all(jobs.map(function (m) { return imgDBGet(m.imgKey).then(function (d) { m.data = d || ''; }); })).then(function () {
+              try { if (typeof renderChat === 'function') renderChat(); renderConvs(); } catch (e) {}
+            });
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
   function charChats(id) {
     if (!state.chats[id]) {
       var c = charById(id);
@@ -3872,6 +3949,18 @@
     renderConvs();
   }
 
+  // TA 主动戳一戳（不打招呼直接戳）
+  function taProactivePat(c) {
+    if (!c) return;
+    var msgs = charChats(c.id);
+    var meId = meIdentityForChar(c.id);
+    var who = meId.name || '你';
+    var watching = (state.currentChar === c.id) && isChatOpen();
+    msgs.push({ pat: true, t: Date.now(), read: watching, patHtml: '<b>' + esc2(c.name || c.note || 'TA') + '</b> 戳了戳 <b>' + esc2(who) + '</b> 的' + esc2(getPatSuffix()), _fresh: true });
+    if (watching) renderChat();
+    renderConvs();
+  }
+
   // 手动触发：让这个角色现在主动来找我（走 API；没有 API 才用本地句子）
   function proactiveSendNow(charId) {
     var c = charById(charId || state.currentChar);
@@ -3965,7 +4054,12 @@
         });
         var pool = fresh.length ? fresh : cands;
         var pick = pool[Math.floor(Math.random() * pool.length)];
-        proactiveSendNow(pick.id);
+        // 偶尔（30%）改成「主动戳一戳」而不是发消息
+        if (Math.random() < 0.3) {
+          taProactivePat(pick);
+        } else {
+          proactiveSendNow(pick.id);
+        }
       }
     } catch (e) {}
     proactiveScheduleNext();
@@ -4008,6 +4102,15 @@
       if (state.bilingual) { var p = parseBilingualReply(reply); if (p) { msg.foreign = p.foreign; msg.en = p.foreign; msg.zh = p.zh; msg.text = p.foreign; } }
       msg._fresh = true;
       msgs.push(msg);
+      // 有一定概率 TA 反戳回来
+      if (Math.random() < 0.4) {
+        setTimeout(function () {
+          var m2 = charChats(c.id);
+          m2.push({ pat: true, t: Date.now(), read: true, patHtml: '<b>' + esc2(c.name || c.note || 'TA') + '</b> 戳了戳 <b>' + esc2(who) + '</b> 的' + esc2(getPatSuffix()) });
+          if (state.currentChar === c.id && isChatOpen()) renderChat();
+          renderConvs();
+        }, 900 + Math.random() * 700);
+      }
       renderChat();
       renderConvs();
     };
@@ -4512,6 +4615,7 @@
 
     // ===== 启动红线动态旋转（相位流动）=====
     startRedThreadAnimation();
+    if (typeof chatsSave === 'function') chatsSave();
   }
 
   /* ---------- 红线动态旋转：每帧重算相位，更新 path d ---------- */
@@ -4619,8 +4723,12 @@
     
     var s = document.getElementById('chatSub');
     if (s) {
-      var isOnline = Math.random() > 0.3; 
-      var statusText = isOnline ? '● 当前在线，随时可以呼唤他' : '○ 暂离，但你的心意他都能收到';
+      // 在线状态不再是随机：跟「让 TA 主动来找我」开关联动；最近 2 分钟聊过也算在线
+      var ms = state.chats[c.id] || [];
+      var last = ms[ms.length - 1];
+      var recently = !!(last && last.t && (Date.now() - last.t) < 120000);
+      var isOnline = isProactive(c.id) || recently;
+      var statusText = isOnline ? '● 当前在线，随时可以来找 TA' : '○ 暂离中 · 开启「让 TA 主动来找我」TA 会常在线';
       s.innerText = (c.name || '') + ' ' + statusText;
     }
   }
@@ -4628,6 +4736,10 @@
     if (m.kind === 'sticker') {
       return '<div class="sticker-bubble" data-sticker-view="1"><img src="' + m.data + '" alt="">' +
         '<div class="sticker-name">' + esc2(m.text || '') + '</div></div>';
+    }
+    if (m.kind === 'image') {
+      return '<div class="gen-image-bubble" data-sticker-view="1"><img src="' + m.data + '" alt="">' +
+        (m.text ? '<div class="gen-image-cap">' + esc2(m.text) + '</div>' : '') + '</div>';
     }
     if (m.kind === 'voice') {
       var bars = '';
@@ -4838,6 +4950,7 @@
     if (typeof chatSearch !== 'undefined' && chatSearch.open && chatSearch.query) {
       applyChatSearch(chatSearch.query, false);
     }
+    if (typeof chatsSave === 'function') chatsSave();
   }
   function syncRespondBtn() {
     var btn = $('#chatRespond');
@@ -5377,6 +5490,11 @@
       prompt += '用中文以第一人称回复正在和你聊天的「' + meId.name + '」，'
         + '保持温柔、生活化、有画面感的口吻，回复控制在 60 字以内，不要使用 Markdown，不要说明自己是 AI。';
     }
+    // 红包/转账：用户可能要红包，TA 可以按人设决定发不发
+    prompt += '\n【关于红包 / 转账】如果对方的话里表达了想要红包或转账（例如“给我转点”“发个红包”“请我吃饭”），'
+      + '或者你自己愿意主动给对方发，你可以按自己的性格、人设和你们的关系，决定要不要发，以及发多少钱（金额要合理，像日常心意：6.66、8.88、52.00、99.99、131.40、520 之类，也可以按人设更大或更小）。'
+      + '决定发的話，在回复的最后单独一行写：\n[[红包:金额:备注]]  或  [[转账:金额:备注]]\n'
+      + '（金额只写数字，备注不超过 10 个字，不要加其它符号）。不想发就不要写这个标记，只正常聊天即可。';
     if (extra) prompt += '\n' + extra;
     return prompt;
   }
@@ -5669,6 +5787,20 @@
     return null;
   }
 
+  // 解析 AI 回复里 TA 要发红包/转账的标记：[[红包:52.00:买奶茶]] / [[转账:200:请你吃饭]]
+  function parseCharRedPacket(text) {
+    var src = String(text || '');
+    var re = /\[\[(红包|转账)\s*[:：]\s*([\d.]+)\s*(?:[:：]\s*([^\]]*))?\]\]/;
+    var m = re.exec(src);
+    if (!m) return { text: src, packet: null };
+    var kind = m[1] === '转账' ? 'transfer' : 'redpacket';
+    var amt = parseFloat(m[2]) || 0;
+    if (!(amt > 0)) return { text: src.replace(re, '').trim(), packet: null };
+    amt = Math.round(amt * 100) / 100;
+    var note = String(m[3] || '').trim().slice(0, 12) || (kind === 'redpacket' ? '给你发个红包' : '给你转的');
+    return { text: src.replace(re, '').replace(/\n{3,}/g, '\n\n').trim(), packet: { kind: kind, amount: amt, note: note } };
+  }
+
   function respondChat() {
     if (chatBusy) return;
     var msgs = charChats(state.currentChar);
@@ -5689,6 +5821,10 @@
     if (list) { list.appendChild(typing); list.scrollTop = list.scrollHeight; }
     var finish = function (reply, kind) {
       typing.remove();
+      // 先在回复里找 TA 发红包 / 转账 的标记
+      var rpParsed = parseCharRedPacket(reply);
+      var hasPacket = !!rpParsed.packet;
+      if (hasPacket) reply = rpParsed.text;   // 去掉标记后的纯文本
       var msg = { me: false, text: reply, source: kind, read: true, t: Date.now() };
       // 若为双语回复：解析 [EN] / [ZH] 两行
       if (state.bilingual) {
@@ -5696,7 +5832,13 @@
         if (parsed) { msg.foreign = parsed.foreign; msg.en = parsed.foreign; msg.zh = parsed.zh; msg.text = parsed.foreign; }
       }
       msg._fresh = true;
-      msgs.push(msg);
+      if (reply) msgs.push(msg);
+      // TA 主动发了红包 / 转账
+      if (hasPacket) {
+        var pk = rpParsed.packet;
+        msgs.push({ me: false, kind: pk.kind, amount: pk.amount, note: pk.note, opened: false, claimed: false, read: true, source: kind, t: Date.now(), _fresh: true });
+      }
+      if (!reply && !hasPacket) msgs.push(msg);
       // 对方发来红包 / 转账时，TA 的回复若是「收下」的语气就自动标记领取
       if (last && last.me && !last.recalled && (last.kind === 'redpacket' || last.kind === 'transfer') && !last.claimed) {
         var rt = String(reply || '');
@@ -5761,6 +5903,8 @@
     if (list) list.scrollTop = list.scrollHeight;
     var done = function (reply, kind) {
       if (typing && typing.parentNode) typing.parentNode.removeChild(typing);
+      var rpP = parseCharRedPacket(reply);
+      if (rpP.packet) reply = rpP.text;
       var nm = { me: false, text: reply, source: kind, read: true, t: Date.now() };
       if (state.bilingual) {
         var parsed = parseBilingualReply(reply);
@@ -5769,6 +5913,9 @@
       nm._fresh = true;
       var cur = charChats(state.currentChar);
       cur[idx] = nm;
+      if (rpP.packet) {
+        cur.splice(idx + 1, 0, { me: false, kind: rpP.packet.kind, amount: rpP.packet.amount, note: rpP.packet.note, opened: false, claimed: false, read: true, source: kind, t: Date.now(), _fresh: true });
+      }
       chatBusy = false;
       if (btn) btn.removeAttribute('data-busy');
       if (sendBtn) sendBtn.removeAttribute('data-busy');
@@ -5845,6 +5992,7 @@
     var pb = $('#chatPlus'); if (pb) pb.setAttribute('data-on', '0');
     var vp = $('#voicePanel'); if (vp) vp.hidden = true;
     var sp = $('#stickerPanel'); if (sp) sp.hidden = true;
+    var gp = $('#genImagePanel'); if (gp) gp.hidden = true;
   }
   function plusPanelToggle() {
     if (!plusPanel) return;
@@ -5904,8 +6052,10 @@
   function openVoicePanel() {
     var vp = $('#voicePanel');
     var sp = $('#stickerPanel');
+    var gp = $('#genImagePanel');
     if (!vp) return;
     if (sp) sp.hidden = true;
+    if (gp) gp.hidden = true;
     vp.hidden = false;
     vp.innerHTML =
       '<div class="voice-compose">' +
@@ -5970,10 +6120,54 @@
   function openStickerPanel() {
     var vp = $('#voicePanel');
     var sp = $('#stickerPanel');
+    var gp = $('#genImagePanel');
     if (!sp) return;
     if (vp) vp.hidden = true;
+    if (gp) gp.hidden = true;
     sp.hidden = false;
     renderStickers();
+  }
+  /* ---------- 生图（+ 面板入口） ---------- */
+  function openGenImagePanel() {
+    var vp = $('#voicePanel'), sp = $('#stickerPanel'), gp = $('#genImagePanel');
+    if (!gp) return;
+    if (vp) vp.hidden = true;
+    if (sp) sp.hidden = true;
+    gp.hidden = false;
+    var inp = document.getElementById('genImagePrompt');
+    if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+    if (!imageApiReady()) toast('还没配置生图接口：接口设置 → 生图接口');
+  }
+  var _genImageBusy = false;
+  function genImageNow() {
+    if (_genImageBusy) return;
+    var inp = document.getElementById('genImagePrompt');
+    var prompt = (inp && inp.value || '').trim();
+    if (!prompt) { toast('先写一句画面描述'); return; }
+    if (!imageApiReady()) { toast('先到「接口设置 → 生图接口」配置'); return; }
+    var c = charById(state.currentChar);
+    var faceImg = '';
+    // 角色绑定了锁脸图就用它；没绑定就用全局锁脸图
+    if (imageApiFaceForChar && c) faceImg = imageApiFaceForChar(c.id);
+    else if (IMAGE_API.faceCharId && c && IMAGE_API.faceCharId === c.id) faceImg = IMAGE_API.faceImg;
+    _genImageBusy = true;
+    toast('正在生图…');
+    imageApiGenerate(prompt, { faceImg: faceImg }).then(function (url) {
+      _genImageBusy = false;
+      if (inp) inp.value = '';
+      pushMyMessage({ me: true, kind: 'image', data: url, text: prompt.slice(0, 30) });
+      plusPanelClose();
+      toast('图片已生成，已发到聊天里');
+    })['catch'](function (e) {
+      _genImageBusy = false;
+      toast('生图失败：' + ((e && e.message) || '请求失败'));
+    });
+  }
+  // 某角色是否有锁脸图（从 IMAGE_API.faceCharId 来的）
+  function imageApiFaceForChar(charId) {
+    if (!IMAGE_API.faceImg) return '';
+    if (!IMAGE_API.faceCharId) return '';            // 没绑角色 → 不自动用
+    return IMAGE_API.faceCharId === charId ? IMAGE_API.faceImg : '';
   }
   function stickerNameFromFile(file) {
     var n = String(file && file.name || '表情包');
@@ -6650,6 +6844,33 @@
     var rows = document.querySelectorAll('#chatList .chat-row.search-hit, #chatList .chat-row.cur');
     for (var i = 0; i < rows.length; i++) rows[i].classList.remove('search-hit', 'cur');
   }
+  // 把命中的词在气泡文本里用 <mark> 标出来（只改文本节点，不动结构）
+  function highlightSearchInRow(row, query) {
+    if (!row || !query) return;
+    var q = query.toLowerCase();
+    var walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT, null);
+    var nodes = [], n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeValue && n.nodeValue.toLowerCase().indexOf(q) >= 0) nodes.push(n);
+    }
+    nodes.forEach(function (node) {
+      var text = node.nodeValue;
+      var lower = text.toLowerCase();
+      var frag = document.createDocumentFragment();
+      var pos = 0, idx;
+      while ((idx = lower.indexOf(q, pos)) >= 0) {
+        if (idx > pos) frag.appendChild(document.createTextNode(text.slice(pos, idx)));
+        var mk = document.createElement('mark');
+        mk.className = 'chat-search-mark';
+        mk.textContent = text.slice(idx, idx + q.length);
+        frag.appendChild(mk);
+        pos = idx + q.length;
+      }
+      if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+      node.parentNode.replaceChild(frag, node);
+    });
+  }
+
   function applyChatSearch(q, scrollFirst) {
     var list = document.getElementById('chatList');
     if (!list) return;
@@ -6667,7 +6888,7 @@
       if (txt.indexOf(query) >= 0) {
         hits.push(j);
         var row = list.querySelector('.chat-row[data-msg-idx="' + j + '"]');
-        if (row) row.classList.add('search-hit');
+        if (row) { row.classList.add('search-hit'); highlightSearchInRow(row, query); }
       }
     }
     chatSearch.hits = hits;
@@ -6740,6 +6961,14 @@
     bindMaybe('#fnVoice', openVoicePanel);
     bindMaybe('#fnSticker', openStickerPanel);
     bindMaybe('#fnRedPacket', function () { rpSheetOpen('redpacket'); });
+    bindMaybe('#fnGenImage', openGenImagePanel);
+    bindMaybe('#genImageGo', genImageNow);
+    (function () {
+      var gi = document.getElementById('genImagePrompt');
+      if (gi) gi.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); genImageNow(); }
+      });
+    })();
     bindMaybe('#fnTransfer', function () { rpSheetOpen('transfer'); });
     bindMaybe('#rpClose', rpSheetClose);
     bindMaybe('#rpCancel', rpSheetClose);
@@ -6890,6 +7119,7 @@
           var next = !isProactive(c.id);
           setProactive(c.id, next);
           paintSettings();
+          if (typeof syncChatHeader === 'function') syncChatHeader();
           toast(next ? ('已开启：' + (c.name || 'TA') + ' 会主动来找你') : '已关闭主动消息');
           if (next) {
             // 开启后可以点一下试试：让 TA 立刻主动来一次
@@ -6933,6 +7163,18 @@
             toast('聊天背景已恢复');
           }});
         }
+
+        B.push({ label: '清空聊天记录', sub: '删除与 ' + (c.name || 'TA') + ' 的全部对话（无法恢复）', icon: 'i-trash', act: function() {
+          window.showCustomConfirm('清空聊天记录', '确定要清空和 ' + (c.name || 'TA') + ' 的全部对话吗？此操作无法恢复。', function () {
+            // 顺手把存进 IndexedDB 的聊天图片也删掉
+            (state.chats[c.id] || []).forEach(function (m) { if (m && m.imgKey) { try { imgDBDelete(m.imgKey); } catch (e) {} } });
+            state.chats[c.id] = [];
+            chatRespondPending = false;
+            renderChat();
+            renderConvs();
+            toast('已清空聊天记录');
+          });
+        }});
 
         var rows = '';
         B.forEach(function (b, i) {
@@ -9307,6 +9549,7 @@
   widgetLoad();
   deskLoad();
   stickerLoad();
+  chatsLoad();
   bindChatUi();
   bilingualLoad();
   voiceApiLoad();
