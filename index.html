@@ -885,6 +885,13 @@
     box-shadow:0 6px 18px rgba(200,140,160,.22); max-width:200px; }
   .gen-image-bubble img{ width:100%; max-width:192px; border-radius:12px; display:block; object-fit:cover; }
   .gen-image-cap{ font-size:10.5px; color:var(--t-ink-3); padding:5px 4px 2px; text-align:center; }
+  .gen-image-skel{ width:180px; height:180px; border-radius:12px; display:flex; align-items:center; justify-content:center; gap:6px;
+    background:linear-gradient(135deg,#FFF0F6,#FBE4EE); }
+  .gen-image-skel i{ display:block; width:8px; height:8px; border-radius:99px; background:#E293B1; opacity:.75;
+    animation:genSkel 1s infinite ease-in-out; }
+  .gen-image-skel i:nth-child(2){ animation-delay:.16s; }
+  .gen-image-skel i:nth-child(3){ animation-delay:.32s; }
+  @keyframes genSkel{ 0%,80%,100%{ transform:translateY(0); opacity:.4; } 40%{ transform:translateY(-6px); opacity:.95; } }
   .sticker-name{ font-size:10px; color:var(--t-ink-3); margin-top:3px; text-align:center; }
   .voice-bubble{ display:flex; align-items:center; gap:8px; min-width:118px; }
   .voice-bubble .wave{ flex:1; height:14px; display:flex; align-items:center; gap:2px; }
@@ -893,7 +900,7 @@
   .voice-text{ font-size:11.5px; margin-top:5px; padding:6px 10px; border-radius:12px; background:rgba(255,255,255,.72);
     border:1px solid rgba(246,204,220,.6); color:#8A6B78; line-height:1.5; }
   .plus-panel{ max-height:0; overflow:hidden; transition:max-height .34s cubic-bezier(.22,.9,.3,1); }
-  .plus-panel.open{ max-height:340px; }
+  .plus-panel.open{ max-height:70vh; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   .plus-tile{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:14px 0 12px;
     border-radius:18px; background:var(--t-glass-a); border:1px solid rgba(255,255,255,.95); }
   .plus-tile:active{ background:#fff; }
@@ -4819,11 +4826,12 @@
       var bigJobs = [];
       Object.keys(state.chats || {}).forEach(function (cid) {
         var arr = state.chats[cid] || [];
-        out[cid] = arr.map(function (m, i) {
+        out[cid] = arr.filter(function (m) { return !(m && m._pending); }).map(function (m, i) {
           var c = {};
           for (var k in m) {
             if (!Object.prototype.hasOwnProperty.call(m, k)) continue;
             if (k === '_fresh') continue;                 // 临时状态不存
+            if (k === '_pending') continue;               // 占位（正在生图）不存
             c[k] = m[k];
           }
           // 带 data 的消息（图片/表情包）→ 存 IndexedDB，消息里留 imgKey
@@ -5758,6 +5766,10 @@
         '<div class="sticker-name">' + esc2(m.text || '') + '</div></div>';
     }
     if (m.kind === 'image') {
+      if (m._pending || !m.data) {
+        return '<div class="gen-image-bubble gen-image-pending"><div class="gen-image-skel"><i></i><i></i><i></i></div>' +
+          (m.text ? '<div class="gen-image-cap">' + (m._pending ? '正在画图… ' : '') + esc2(m.text) + '</div>' : '') + '</div>';
+      }
       return '<div class="gen-image-bubble" data-sticker-view="1"><img src="' + m.data + '" alt="">' +
         (m.text ? '<div class="gen-image-cap">' + esc2(m.text) + '</div>' : '') + '</div>';
     }
@@ -6779,6 +6791,14 @@
       + '或者你自己愿意主动给对方发，你可以按自己的性格、人设和你们的关系，决定要不要发，以及发多少钱（金额要合理，像日常心意：6.66、8.88、52.00、99.99、131.40、520 之类，也可以按人设更大或更小）。'
       + '决定发的話，在回复的最后单独一行写：\n[[红包:金额:备注]]  或  [[转账:金额:备注]]\n'
       + '（金额只写数字，备注不超过 10 个字，不要加其它符号）。不想发就不要写这个标记，只正常聊天即可。';
+    // 图片：TA 可以真的发一张图（走「生图接口」）
+    if (imageApiReady()) {
+      prompt += '\n【关于发图片】你可以在聊天里真的发一张图片。想发的时候，在回复的最后单独一行写：\n[[图片:画面描述]]\n'
+        + '画面描述用一句话写清你想要什么图（10~40 字，例如「窗边的橘猫，午后阳光，胶片感」）。一次只写一个标记。'
+        + '只有真的想发图时才写这个标记，不想发就不要写。发了图就不用再在台词里说「我给你发张图」之类的空话——图会真的发出去。';
+    } else {
+      prompt += '\n【关于发图片 · 重要】这个聊天暂时发不了图片。不要在台词里说「我给你发张图」「图发你了」「你看这张」这类假装发图的话，也不要描述你正发图。如果对方要图，就口头说现在发不了，或者聊聊图片内容。';
+    }
     prompt += '\n【重要】只输出角色的台词本身。不要输出思考过程、计划、自我说明（例如 “Continuing our conversation…” “I am now…”, **步骤** 之类），不要用 ** 或 Markdown 标记，不要解释你在做什么。像真人在聊天一样直接说。';
     prompt += '\n不要用括号写动作或拟声词（如 （breath）、（sighs）、（emm）、(笑) 这类），也不要在台词里标注情绪，只写你说出口的话。';
     if (extra) prompt += '\n' + extra;
@@ -7127,6 +7147,16 @@
     return { text: src.replace(re, '').replace(/\n{3,}/g, '\n\n').trim(), packet: { kind: kind, amount: amt, note: note } };
   }
 
+  // 解析 AI 回复里 TA 要发图片的标记：[[图片:窗边的橘猫，午后阳光]]
+  function parseCharImage(text) {
+    var src = String(text || '');
+    var re = /\[\[图片\s*[:：]\s*([^\]]{1,200})\]\]/;
+    var m = re.exec(src);
+    if (!m) return { text: src, image: null };
+    var desc = String(m[1] || '').trim();
+    return { text: src.replace(re, '').replace(/\n{3,}/g, '\n\n').trim(), image: desc ? { prompt: desc } : null };
+  }
+
   function respondChat() {
     if (chatBusy) return;
     var msgs = charChats(state.currentChar);
@@ -7151,6 +7181,11 @@
       var rpParsed = parseCharRedPacket(reply);
       var hasPacket = !!rpParsed.packet;
       if (hasPacket) reply = rpParsed.text;   // 去掉标记后的纯文本
+      // 再找 TA 要发图片的标记 [[图片:描述]]
+      var imgParsed = parseCharImage(reply);
+      var hasImage = !!imgParsed.image;
+      var imgPrompt = hasImage ? imgParsed.image.prompt : '';
+      if (hasImage) reply = imgParsed.text;
       var msg = { me: false, text: reply, source: kind, read: true, t: Date.now() };
       // 若为双语回复：解析 [EN] / [ZH] 两行
       if (state.bilingual) {
@@ -7167,7 +7202,7 @@
       }
       msg._fresh = true;
       // 语音回复：开启后 TA 的话会用 TTS 合成语音发出来
-      if (state.voiceReply && voiceApiReady() && reply && !hasPacket) {
+      if (state.voiceReply && voiceApiReady() && reply && !hasPacket && !hasImage) {
         // 只取一种语言来读：优先按设置的语言，双语文本里挑对应那句
         var speakText = voiceSpeakText(msg, c);
         msg.kind = 'voice';
@@ -7195,7 +7230,29 @@
         var pk = rpParsed.packet;
         msgs.push({ me: false, kind: pk.kind, amount: pk.amount, note: pk.note, opened: false, claimed: false, read: true, source: kind, t: Date.now(), _fresh: true });
       }
-      if (!reply && !hasPacket) msgs.push(msg);
+      if (!reply && !hasPacket && !hasImage) msgs.push(msg);
+      // TA 要发图片 → 走「生图接口」生成一张，作为 TA 的图发到聊天里
+      if (hasImage) {
+        var imgMsg = { me: false, kind: 'image', text: imgPrompt, data: '', read: true, source: kind, t: Date.now(), _fresh: true, _pending: 1 };
+        msgs.push(imgMsg);
+        try { renderChat(); renderConvs(); } catch (e) {}
+        (function (im, pr) {
+          var faceImg = '';
+          if (imageApiFaceForChar && c) faceImg = imageApiFaceForChar(c.id) || '';
+          if (!faceImg && IMAGE_API.faceCharId && c && IMAGE_API.faceCharId === c.id) faceImg = IMAGE_API.faceImg || '';
+          imageApiGenerate(pr, { faceImg: faceImg }).then(function (url) {
+            im._pending = 0;
+            im.data = url;
+            try { renderChat(); } catch (e) {}
+          })['catch'](function (e) {
+            var arr = charChats(state.currentChar);
+            var k = arr.indexOf(im);
+            if (k >= 0) arr.splice(k, 1);
+            try { renderChat(); } catch (e2) {}
+            toast('TA 想发图但生图失败：' + ((e && e.message) || '请求失败'));
+          });
+        })(imgMsg, imgPrompt);
+      }
       // 对方发来红包 / 转账时，TA 的回复若是「收下」的语气就自动标记领取
       if (last && last.me && !last.recalled && (last.kind === 'redpacket' || last.kind === 'transfer') && !last.claimed) {
         var rt = String(reply || '');
@@ -7266,6 +7323,10 @@
       if (typing && typing.parentNode) typing.parentNode.removeChild(typing);
       var rpP = parseCharRedPacket(reply);
       if (rpP.packet) reply = rpP.text;
+      var imgP = parseCharImage(reply);
+      var hasImg = !!imgP.image;
+      var imgPrompt2 = hasImg ? imgP.image.prompt : '';
+      if (hasImg) reply = imgP.text;
       var nm = { me: false, text: reply, source: kind, read: true, t: Date.now() };
       if (state.bilingual) {
         var parsed = parseBilingualReply(reply);
@@ -7280,9 +7341,34 @@
       }
       nm._fresh = true;
       var cur = charChats(state.currentChar);
-      cur[idx] = nm;
+      // 只发了图片/红包，没有文字 → 不留空文本气泡，直接从这条起往后插
+      var _blank = !String(reply || '').trim() && (hasImg || !!rpP.packet);
+      if (_blank) cur.splice(idx, 1);
+      else cur[idx] = nm;
+      var _ins = _blank ? idx : (idx + 1);
       if (rpP.packet) {
-        cur.splice(idx + 1, 0, { me: false, kind: rpP.packet.kind, amount: rpP.packet.amount, note: rpP.packet.note, opened: false, claimed: false, read: true, source: kind, t: Date.now(), _fresh: true });
+        cur.splice(_ins, 0, { me: false, kind: rpP.packet.kind, amount: rpP.packet.amount, note: rpP.packet.note, opened: false, claimed: false, read: true, source: kind, t: Date.now(), _fresh: true });
+        _ins++;
+      }
+      if (hasImg) {
+        var imgMsg2 = { me: false, kind: 'image', text: imgPrompt2, data: '', read: true, source: kind, t: Date.now(), _fresh: true, _pending: 1 };
+        cur.splice(_ins, 0, imgMsg2);
+        try { renderChat(); } catch (e0) {}
+        (function (im, pr) {
+          var faceImg = '';
+          if (imageApiFaceForChar && c) faceImg = imageApiFaceForChar(c.id) || '';
+          if (!faceImg && IMAGE_API.faceCharId && c && IMAGE_API.faceCharId === c.id) faceImg = IMAGE_API.faceImg || '';
+          imageApiGenerate(pr, { faceImg: faceImg }).then(function (url) {
+            im._pending = 0; im.data = url;
+            try { renderChat(); } catch (e) {}
+          })['catch'](function (e) {
+            var arr = charChats(state.currentChar);
+            var k = arr.indexOf(im);
+            if (k >= 0) arr.splice(k, 1);
+            try { renderChat(); } catch (e2) {}
+            toast('TA 想发图但生图失败：' + ((e && e.message) || '请求失败'));
+          });
+        })(imgMsg2, imgPrompt2);
       }
       chatBusy = false;
       if (btn) btn.removeAttribute('data-busy');
@@ -7437,11 +7523,19 @@
 
   var plusPanel = $('#chatPlusPanel');
   function plusPanelClose() {
-    if (plusPanel) plusPanel.classList.remove('open');
+    if (plusPanel) { plusPanel.classList.remove('open'); plusPanel.style.maxHeight = ''; }
     var pb = $('#chatPlus'); if (pb) pb.setAttribute('data-on', '0');
     var vp = $('#voicePanel'); if (vp) vp.hidden = true;
     var sp = $('#stickerPanel'); if (sp) sp.hidden = true;
     var gp = $('#genImagePanel'); if (gp) gp.hidden = true;
+  }
+  function plusPanelFit() {
+    if (!plusPanel || !plusPanel.classList.contains('open')) return;
+    try {
+      plusPanel.style.maxHeight = '';
+      var h = plusPanel.scrollHeight;
+      if (h > 0) plusPanel.style.maxHeight = Math.min(h + 8, Math.round(window.innerHeight * 0.7)) + 'px';
+    } catch (e) {}
   }
   function plusPanelToggle() {
     if (!plusPanel) return;
@@ -7449,6 +7543,8 @@
     if (on) { plusPanelClose(); return; }
     plusPanel.classList.add('open');
     var pb = $('#chatPlus'); if (pb) pb.setAttribute('data-on', '1');
+    plusPanelFit();
+    setTimeout(plusPanelFit, 60);
   }
   var VOICE_LINES = ['今天的风很好，想带你出去走走。', '刚才那首歌，第一句就想到你。', '记得吃饭，别让我隔着屏幕担心。', '晚安，明天也要第一个找我。'];
   /* ---------- TA 用语音回复（TTS 读 TA 的话） ---------- */
@@ -7574,6 +7670,7 @@
           '<span class="text-[10px]" style="color:var(--t-ink-3)">' + (2 + i) + '″</span></button>';
       }).join('');
     bindVoiceRecBtn();
+    if (typeof plusPanelFit === 'function') { plusPanelFit(); setTimeout(plusPanelFit, 60); }
   }
   /* ---------- 发语音面板：按住说话 → STT → 语音消息发出 ---------- */
   var vRec = { btn: null, recorder: null, chunks: [], stream: null, on: false };
@@ -7715,6 +7812,7 @@
     if (gp) gp.hidden = true;
     sp.hidden = false;
     renderStickers();
+    if (typeof plusPanelFit === 'function') { plusPanelFit(); setTimeout(plusPanelFit, 60); }
   }
   /* ---------- 生图（+ 面板入口） ---------- */
   function openGenImagePanel() {
@@ -7723,6 +7821,7 @@
     if (vp) vp.hidden = true;
     if (sp) sp.hidden = true;
     gp.hidden = false;
+    if (typeof plusPanelFit === 'function') { plusPanelFit(); setTimeout(plusPanelFit, 60); }
     var inp = document.getElementById('genImagePrompt');
     if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
     if (!imageApiReady()) toast('还没配置生图接口：接口设置 → 生图接口');
