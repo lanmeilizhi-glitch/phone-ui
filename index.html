@@ -5441,7 +5441,12 @@
     var sum = document.getElementById('voiceApiSummary');
     if (sum) sum.textContent = voiceApiSummaryText();
     voiceSheetClose();
-    toast(v.key ? '语音接口已保存' : '语音接口已清空');
+    // 提醒：TTS 模型一般是 speech-* 开头，对话模型（MiniMax-M* 等）不会返回音频
+    if (v.key && VOICE_API.model && !/speech|tts/i.test(VOICE_API.model)) {
+      toast('已保存 · 注意：语音模型一般是 speech-02-hd 这类，不是 MiniMax-M*');
+    } else {
+      toast(v.key ? '语音接口已保存' : '语音接口已清空');
+    }
   }
 
   // 调用 MiniMax TTS：返回 Promise<string>（data:audio/mpeg;base64,...）
@@ -5468,7 +5473,14 @@
         // 官方返回：data.audio 是 hex 字符串；有些中转返回 audio 是 base64 或 data URL
         var a = data && data.data && data.data.audio;
         if (!a && data && data.audio) a = data.audio;
-        if (!a) throw new Error('没有返回音频');
+        if (!a) {
+          // 把 MiniMax 自己报的错显示出来（模型不对 / 音色不对 等）
+          var br = data && data.base_resp;
+          var detail = br && (br.status_msg || ('status_code=' + br.status_code));
+          if (!detail && data && data.msg) detail = data.msg;
+          if (!detail && data && data.error && data.error.message) detail = data.error.message;
+          throw new Error(detail ? ('没有返回音频：' + detail) : '没有返回音频');
+        }
         var out;
         if (/^data:/.test(a)) out = a;
         else if (/^[0-9a-fA-F]+$/.test(a)) {
@@ -9560,15 +9572,26 @@
       if (!url) { toast('先填写接口地址'); return; }
       var hint = document.getElementById('vaFetchHint');
       if (hint) hint.textContent = '正在拉取…';
-      mmFetchModelNames(url, key, gid).then(function (names) {
-        paintModelList('vaModelList', names, function (nm) {
+      // 常用 TTS 模型兜底（MiniMax 的 /models 列表可能只返回对话模型）
+      var TTS_PRESET = ['speech-02-hd', 'speech-02-turbo', 'speech-01-hd', 'speech-01-turbo', 'speech-01'];
+      var pickTTS = function (names) {
+        var isTts = function (n) { return /speech|tts|audio|voice/i.test(n) && !/video|music|image/i.test(n); };
+        var filtered = names.filter(isTts);
+        return filtered.length ? filtered : TTS_PRESET;
+      };
+      var paintVoiceModels = function (list) {
+        paintModelList('vaModelList', list, function (nm) {
           var m = document.getElementById('vaModel'); if (m) m.value = nm;
           if (hint) hint.textContent = '已选：' + nm;
         });
-        if (hint) hint.textContent = '拉到 ' + names.length + ' 个模型，点一个填入';
+      };
+      mmFetchModelNames(url, key, gid).then(function (names) {
+        var tts = pickTTS(names);
+        paintVoiceModels(tts);
+        if (hint) hint.textContent = (tts.length && /speech/i.test(tts[0])) ? ('列了 ' + tts.length + ' 个语音模型，点一个填入') : '没找到语音模型，下面给的是常用 TTS 模型（也可手填）';
       })['catch'](function (e) {
-        if (hint) hint.textContent = '拉取失败：' + ((e && e.message) || '请手动填模型 ID');
-        paintModelList('vaModelList', []);
+        paintVoiceModels(TTS_PRESET);
+        if (hint) hint.textContent = '拉取不到，下面给的是常用 TTS 模型（也可手填）';
       });
     });
     (function () {
