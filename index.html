@@ -5439,7 +5439,7 @@
 
   /* ---------- 语音接口（MiniMax TTS） ---------- */
   var VOICE_API_KEY = 'phone.voiceapi';
-  var VOICE_API = { url: 'https://api.minimaxi.com/v1/t2a_v2', key: '', groupId: '', model: 'speech-02-hd', voiceId: 'male-qn-qingse', temp: 0.7, sttUrl: 'https://api.minimax.cn/v1/speech_to_text', sttModel: 'asr-1.0', sttLang: '' };
+  var VOICE_API = { url: 'https://api.minimaxi.com/v1/t2a_v2', key: '', groupId: '', model: 'Speech-02-HD', voiceId: 'male-qn-qingse', temp: 0.7, sttUrl: 'https://api.minimax.cn/v1/speech_to_text', sttModel: 'asr-1.0', sttLang: '' };
   function voiceApiLoad() {
     try {
       var raw = localStorage.getItem(VOICE_API_KEY);
@@ -5502,7 +5502,7 @@
     var v = voiceSheetCollect();
     VOICE_API.url = v.url || VOICE_API.url;
     VOICE_API.key = v.key; VOICE_API.groupId = v.groupId;
-    VOICE_API.model = v.model || 'speech-02-hd';
+    VOICE_API.model = voiceModelNorm(v.model || 'Speech-02-HD');
     VOICE_API.voiceId = v.voiceId || VOICE_API.voiceId;
     VOICE_API.temp = v.temp;
     VOICE_API.sttUrl = v.sttUrl || 'https://api.minimax.cn/v1/speech_to_text';
@@ -5520,6 +5520,21 @@
     }
   }
 
+  // 把语音模型名规范成 MiniMax 官方写法（Speech-02-HD / Speech-2.6-Turbo ...）
+  function voiceModelNorm(name) {
+    var n = String(name || '').trim();
+    if (!n) return n;
+    // speech-02-hd → Speech-02-HD ; speech-2.6-turbo → Speech-2.6-Turbo ; speech-26-hd → Speech-2.6-HD
+    var m = /^speech[-_ ]?(\d+)(?:[.](\d+))?[-_ ]?(hd|turbo|flash)$/i.exec(n);
+    if (!m) return n.charAt(0).toUpperCase() + n.slice(1);   // 只首字母大写
+    var major = m[1];
+    var minor = m[2];
+    var tier = m[3].toLowerCase();
+    tier = tier === 'hd' ? 'HD' : (tier === 'turbo' ? 'Turbo' : 'Flash');
+    if (minor) return 'Speech-' + parseInt(major, 10) + '.' + minor + '-' + tier;
+    return 'Speech-' + (major.length >= 2 ? major : ('0' + major)) + '-' + tier;
+  }
+
   // 调用 MiniMax TTS：返回 Promise<string>（data:audio/mpeg;base64,...）
   function voiceApiTTS(text) {
     return new Promise(function (resolve, reject) {
@@ -5527,7 +5542,7 @@
       var u = VOICE_API.url.replace(/\/+$/, '');
       if (VOICE_API.groupId && u.indexOf('GroupId=') < 0) u += (u.indexOf('?') >= 0 ? '&' : '?') + 'GroupId=' + encodeURIComponent(VOICE_API.groupId);
       var body = {
-        model: VOICE_API.model || 'speech-02-hd',
+        model: voiceModelNorm(VOICE_API.model || 'Speech-02-HD'),
         text: String(text || ''),
         stream: false,
         voice_setting: { voice_id: VOICE_API.voiceId || 'male-qn-qingse', speed: 1, vol: 1, pitch: 0, temperature: VOICE_API.temp },
@@ -9946,14 +9961,15 @@
       var hint = document.getElementById('vaFetchHint');
       if (hint) hint.textContent = '正在拉取…';
       // 常用 TTS 模型兜底（MiniMax 的 /models 列表可能只返回对话模型）
-      var TTS_PRESET = ['speech-02-hd', 'speech-02-turbo', 'speech-01-hd', 'speech-01-turbo', 'speech-01'];
+      var TTS_PRESET = ['Speech-2.8-HD', 'Speech-2.8-Turbo', 'Speech-2.6-HD', 'Speech-2.6-Turbo', 'Speech-02-HD', 'Speech-02-Turbo'];
       var pickTTS = function (names) {
         var isTts = function (n) { return /speech|tts|audio|voice/i.test(n) && !/video|music|image/i.test(n); };
         var filtered = names.filter(isTts);
         return filtered.length ? filtered : TTS_PRESET;
       };
       var paintVoiceModels = function (list) {
-        paintModelList('vaModelList', list, function (nm) {
+        var norm = list.map(function (x) { return voiceModelNorm(x); });
+        paintModelList('vaModelList', norm, function (nm) {
           var m = document.getElementById('vaModel'); if (m) m.value = nm;
           if (hint) hint.textContent = '已选：' + nm;
         });
