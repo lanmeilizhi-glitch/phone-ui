@@ -801,6 +801,13 @@
     font-size:13px; color:#8A5570; background:linear-gradient(150deg,#FFE9F0,#F3C9DA); overflow:hidden; flex:none; }
   .wx-avatar-lg img{ width:100%; height:100%; object-fit:cover; }
   .chat-time{ text-align:center; font-size:10.5px; color:var(--t-ink-3); padding:2px 0 6px; letter-spacing:.5px; }
+  /* 邂逅场景：剧本式文字（不是气泡） */
+  .enc-line{ display:flex; gap:8px; align-items:baseline; line-height:1.85; font-size:13.5px; }
+  .enc-who{ flex:none; font-family:var(--app-song); font-size:12.5px; color:var(--t-accent); letter-spacing:.5px; }
+  .enc-who.me{ color:var(--t-ink-2); }
+  .enc-text{ flex:1; min-width:0; color:var(--t-ink); white-space:pre-wrap; word-break:break-word; }
+  .enc-narr{ color:var(--t-ink-2); font-size:12.5px; font-style:italic; padding:2px 0; }
+  .enc-empty{ text-align:center; color:var(--t-ink-3); font-size:12px; line-height:1.9; padding:20px 0; }
   .chat-row{ display:flex; align-items:flex-start; gap:8px; }
   .chat-row .bubble{ max-width:none; white-space:normal; word-break:normal; overflow-wrap:break-word; text-align:left; writing-mode:horizontal-tb; width:auto; flex:0 1 auto; }
   .bubble-col{ display:flex; flex-direction:column; max-width:78%; min-width:0; }
@@ -2143,6 +2150,29 @@
    </div>
    <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-3 mt-2" id="worldbookList"></div>
   </div>
+  <!-- ================= 覆盖层：邂逅场景（线下剧情） ================= -->
+  <div class="overlay" id="ov-encounter">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button id="encBack" class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
+     <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
+    </button>
+    <div class="flex-1 min-w-0">
+     <div id="encTitle" class="text-[15px] font-bold truncate" style="color:var(--t-ink)">邂逅</div>
+     <div id="encSub" class="text-[11px] truncate" style="color:var(--t-ink-2)"></div>
+    </div>
+    <button id="encEnd" class="tap text-[11px] px-3 py-1.5 rounded-full" style="background:var(--t-glass-a);color:var(--t-accent)">结束邂逅</button>
+   </div>
+   <div id="encScene" class="mx-4 rounded-2xl px-4 py-3 text-[11.5px] leading-relaxed" style="background:var(--t-glass-a);border:1px solid var(--t-glass-border);color:var(--t-ink-2);display:none"></div>
+   <div id="encStory" class="flex-1 overflow-y-auto no-bar px-4 py-3 flex flex-col gap-3"></div>
+   <div class="px-4 pt-2 pb-5" style="padding-bottom:20px">
+    <div class="glass rounded-3xl px-2.5 py-2 flex items-end gap-2">
+     <textarea id="encInput" class="flex-1 bg-transparent text-[14px] no-bar" rows="1" style="color:var(--t-ink);max-height:92px;resize:none;outline:none;padding:6px 2px" placeholder="此刻的你说些什么…（也可以写你的动作）" autocomplete="off"></textarea>
+     <button id="encSend" class="send-btn tap" aria-label="发送">
+      <svg class="ic" style="width:17px;height:17px"><use href="#i-send" /></svg>
+     </button>
+    </div>
+   </div>
+  </div>
   <!-- ================= 覆盖层：世界书 ================= -->
   <div class="overlay" id="ov-lore">
    <div class="flex items-center gap-3 px-4 pt-5 pb-3">
@@ -2175,14 +2205,19 @@
      <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">标题</span>
       <input id="loreTitle" class="field" maxlength="24" placeholder="例如：星见市 · 永不落幕的夏" autocomplete="off"></label>
      <div class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">类型</span>
-      <div id="loreTypeRow" class="flex flex-wrap gap-2"></div>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">用途</span>
+      <div id="loreScopeRow" class="flex flex-wrap gap-2"></div>
+      <div class="text-[10px] px-1" style="color:var(--t-ink-3)" id="loreScopeHint"></div>
      </div>
      <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">内容</span>
       <textarea id="loreText" class="field" rows="6" style="width:100%;resize:vertical;line-height:1.7" placeholder="写下世界观设定、角色的独家记忆、给 AI 的指令或格式要求…"></textarea></label>
-     <div class="flex flex-col gap-1.5">
+     <div class="flex flex-col gap-1.5" id="loreCharBlock">
       <span class="text-[11px] px-1" style="color:var(--t-ink-2)">仅用于这些角色（不选 = 所有角色）</span>
       <div id="loreCharList" class="flex flex-wrap gap-2"></div>
+     </div>
+     <div class="flex flex-col gap-1.5" id="loreWorldBlock" style="display:none">
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">用于哪些线下世界（不选 = 所有线下世界）</span>
+      <div id="loreWorldList" class="flex flex-wrap gap-2"></div>
      </div>
      <div class="flex gap-3 pt-1">
       <button id="loreCancel" class="media-btn tap">取消</button>
@@ -2742,6 +2777,7 @@
     if (id === 'persona-card') renderPersonaCardOverlay();
     if (id === 'worldbook') renderWorldbookPage();
     if (id === 'lore') { if (typeof loreLoad === 'function' && !LORE.length) loreLoad(); renderLorePage(); }
+    if (id === 'encounter' && typeof renderEncounter === 'function') renderEncounter();
     if (id === 'widgets') renderWidgetsPage();
     if (id === 'applib') renderAppLib();
     if (id === 'theme') renderThemePage();
@@ -3299,18 +3335,18 @@
   /* ---------- 世界书（世界观 / 角色关系 / 指令 / 格式） ---------- */
   var LORE_KEY = 'phone.lore';
   var LORE = [];   // [{ id, title, type, text, chars: [] }]
-  var LORE_TYPES = {
-    world:     { name: '世界观',   color: '#8C7BB8' },
-    relation:  { name: '角色关系', color: '#D07C9B' },
-    directive: { name: '指令 · 破限', color: '#C2804F' },
-    format:    { name: '格式 · 小剧场', color: '#5E8FA6' }
+  var LORE_SCOPES = {
+    chat:      { name: '聊天', color: '#D07C9B', hint: '平时和 TA 聊天时注入，影响 TA 的说话与设定理解' },
+    encounter: { name: '邂逅 · 线下', color: '#8C7BB8', hint: '进入「邂逅」场景时注入，适合世界观、场景氛围' },
+    voice:     { name: '语音', color: '#5E8FA6', hint: 'TA 发语音（TTS）时注入，让语气情绪更真实、有活人感' }
   };
   function loreLoad() {
     try {
       var raw = localStorage.getItem(LORE_KEY);
       var arr = raw ? JSON.parse(raw) : null;
       if (Array.isArray(arr)) LORE = arr.filter(function (x) { return x && x.id; }).map(function (x) {
-        return { id: x.id, title: x.title || '', type: x.type || 'world', text: x.text || '', chars: x.chars || [] };
+        return { id: x.id, title: x.title || '', scope: x.scope || 'chat', text: x.text || '',
+          chars: x.chars || [], worlds: x.worlds || [] };
       });
     } catch (e) { LORE = []; }
   }
@@ -3333,12 +3369,16 @@
       return;
     }
     box.innerHTML = LORE.map(function (le) {
-      var ty = LORE_TYPES[le.type] || LORE_TYPES.world;
+      var sc = LORE_SCOPES[le.scope] || LORE_SCOPES.chat;
       var names = (le.chars || []).map(function (cid) { var c = charById(cid); return c ? c.name : '(已删)'; }).join('、');
+      var wnames = (le.worlds || []).map(function (w) { var ww = worldbookById(w); return ww ? ww.title : '(已删)'; }).join('、');
+      var target = le.scope === 'encounter'
+        ? (wnames ? '用于世界：' + wnames : '适用于所有线下世界')
+        : (names ? '仅用于：' + names : '适用于所有角色');
       return '<div class="glass rounded-2xl p-5 flex flex-col gap-2" data-lore-card="' + le.id + '">' +
         '<div class="flex items-center justify-between gap-2">' +
           '<div class="flex items-center gap-2 min-w-0">' +
-            '<span style="font-size:10px;padding:2px 8px;border-radius:999px;color:#fff;background:' + ty.color + ';flex:none;">' + esc2(ty.name) + '</span>' +
+            '<span style="font-size:10px;padding:2px 8px;border-radius:999px;color:#fff;background:' + sc.color + ';flex:none;">' + esc2(sc.name) + '</span>' +
             '<span class="text-[15px] font-bold truncate" style="color:var(--t-ink)">' + esc2(le.title || '未命名条目') + '</span>' +
           '</div>' +
           '<div class="flex gap-1 flex-none">' +
@@ -3347,7 +3387,7 @@
           '</div>' +
         '</div>' +
         '<div class="text-[13px] leading-relaxed" style="color:#8F7A85;white-space:pre-wrap;">' + esc2((le.text || '').slice(0, 300)) + ((le.text || '').length > 300 ? '…' : '') + '</div>' +
-        (names ? '<div class="text-[10px]" style="color:var(--t-ink-3);">仅用于：' + esc2(names) + '</div>' : '<div class="text-[10px]" style="color:var(--t-ink-3);">适用于所有角色</div>') +
+        '<div class="text-[10px]" style="color:var(--t-ink-3);">' + esc2(target) + '</div>' +
       '</div>';
     }).join('');
 
@@ -3369,21 +3409,28 @@
 
   /* ---------- 世界书条目编辑 sheet ---------- */
   var loreEditingId = '';
-  var lorePickedType = 'world';
+  var lorePickedScope = 'chat';
   var lorePickedChars = {};
+  var lorePickedWorlds = {};
   var loreSheetEl = document.getElementById('loreSheet');
-  function lorePaintTypeRow() {
-    var row = document.getElementById('loreTypeRow');
+  function lorePaintScopeRow() {
+    var row = document.getElementById('loreScopeRow');
     if (!row) return;
-    row.innerHTML = Object.keys(LORE_TYPES).map(function (k) {
-      var t = LORE_TYPES[k];
-      var on = lorePickedType === k;
-      return '<button type="button" class="tap" data-lore-type="' + k + '" style="padding:6px 12px;border-radius:999px;font-size:11.5px;' +
+    row.innerHTML = Object.keys(LORE_SCOPES).map(function (k) {
+      var t = LORE_SCOPES[k];
+      var on = lorePickedScope === k;
+      return '<button type="button" class="tap" data-lore-scope="' + k + '" style="padding:6px 12px;border-radius:999px;font-size:11.5px;' +
         (on ? 'background:' + t.color + ';color:#fff;border:1px solid ' + t.color + ';' : 'background:rgba(255,255,255,.6);color:var(--t-ink-2);border:1px solid var(--t-glass-border);') + '">' + esc2(t.name) + '</button>';
     }).join('');
-    row.querySelectorAll('[data-lore-type]').forEach(function (b) {
-      b.addEventListener('click', function () { lorePickedType = b.getAttribute('data-lore-type'); lorePaintTypeRow(); });
+    row.querySelectorAll('[data-lore-scope]').forEach(function (b) {
+      b.addEventListener('click', function () { lorePickedScope = b.getAttribute('data-lore-scope'); lorePaintScopeRow(); });
     });
+    var h = document.getElementById('loreScopeHint');
+    if (h) h.textContent = (LORE_SCOPES[lorePickedScope] || LORE_SCOPES.chat).hint || '';
+    var cb = document.getElementById('loreCharBlock');
+    var wb = document.getElementById('loreWorldBlock');
+    if (cb) cb.style.display = (lorePickedScope === 'encounter') ? 'none' : '';
+    if (wb) wb.style.display = (lorePickedScope === 'encounter') ? '' : 'none';
   }
   function lorePaintCharList() {
     var box = document.getElementById('loreCharList');
@@ -3401,19 +3448,38 @@
       });
     });
   }
+  function lorePaintWorldList() {
+    var box = document.getElementById('loreWorldList');
+    if (!box) return;
+    box.innerHTML = WORLD_BOOK.map(function (w) {
+      var on = !!lorePickedWorlds[w.id];
+      return '<button type="button" class="tap" data-lore-world="' + w.id + '" style="padding:6px 12px;border-radius:999px;font-size:11.5px;' +
+        (on ? 'background:linear-gradient(135deg,#DCD0F0,#B9A7DB);color:#fff;border:1px solid #B9A7DB;' : 'background:rgba(255,255,255,.6);color:var(--t-ink-2);border:1px solid var(--t-glass-border);') + '">' + esc2(w.title || '未命名') + '</button>';
+    }).join('');
+    box.querySelectorAll('[data-lore-world]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-lore-world');
+        lorePickedWorlds[id] = !lorePickedWorlds[id];
+        lorePaintWorldList();
+      });
+    });
+  }
   function loreSheetOpen(le) {
     if (!loreSheetEl) loreSheetEl = document.getElementById('loreSheet');
     if (!loreSheetEl) return;
     loreEditingId = le ? le.id : '';
-    lorePickedType = le ? (le.type || 'world') : 'world';
+    lorePickedScope = le ? (le.scope || 'chat') : 'chat';
     lorePickedChars = {};
+    lorePickedWorlds = {};
     (le && le.chars ? le.chars : []).forEach(function (id) { lorePickedChars[id] = true; });
+    (le && le.worlds ? le.worlds : []).forEach(function (id) { lorePickedWorlds[id] = true; });
     var t = document.getElementById('loreSheetTitle');
     if (t) t.textContent = le ? '编辑世界书条目' : '新建世界书条目';
     var ti = document.getElementById('loreTitle'); if (ti) ti.value = le ? (le.title || '') : '';
     var tx = document.getElementById('loreText'); if (tx) tx.value = le ? (le.text || '') : '';
-    lorePaintTypeRow();
+    lorePaintScopeRow();
     lorePaintCharList();
+    lorePaintWorldList();
     loreSheetEl.classList.add('open');
   }
   function loreSheetClose() { if (loreSheetEl) loreSheetEl.classList.remove('open'); }
@@ -3422,11 +3488,12 @@
     var text = (document.getElementById('loreText').value || '').trim();
     if (!title) { toast('先给条目起个标题'); return; }
     var chars = Object.keys(lorePickedChars).filter(function (k) { return lorePickedChars[k]; });
+    var worlds = Object.keys(lorePickedWorlds).filter(function (k) { return lorePickedWorlds[k]; });
     if (loreEditingId) {
       var le = loreById(loreEditingId);
-      if (le) { le.title = title; le.text = text; le.type = lorePickedType; le.chars = chars; }
+      if (le) { le.title = title; le.text = text; le.scope = lorePickedScope; le.chars = chars; le.worlds = worlds; }
     } else {
-      LORE.push({ id: 'le' + Date.now().toString(36), title: title, text: text, type: lorePickedType, chars: chars });
+      LORE.push({ id: 'le' + Date.now().toString(36), title: title, text: text, scope: lorePickedScope, chars: chars, worlds: worlds });
     }
     lorePersist();
     loreSheetClose();
@@ -3481,11 +3548,9 @@
     box.querySelectorAll('[data-wb-enter]').forEach(function (b) {
       b.addEventListener('click', function () {
         var prevW = state.activeWorldId;
-        state.activeWorldId = b.getAttribute('data-wb-enter');
-        if (prevW && prevW !== state.activeWorldId) encounterRemember(prevW);
-        worldbookPersistActive();
-        renderWorldbookPage();
-        toast('已进入线下世界');
+        var wid = b.getAttribute('data-wb-enter');
+        if (prevW && prevW !== wid) encounterRemember(prevW);
+        openEncounter(wid);        // 直接进入「邂逅场景」内页
       });
     });
     box.querySelectorAll('[data-wb-exit]').forEach(function (b) {
@@ -3597,6 +3662,109 @@
     toast(wbEditingId ? '线下世界已更新' : '线下世界已创建');
   }
 
+  (function bindEncounterOnce() {
+    var back = document.getElementById('encBack');
+    if (back && !back._b) { back._b = true; back.addEventListener('click', function () {
+      var ov = document.getElementById('ov-encounter'); if (ov) closeOverlay(ov);
+    }); }
+    var end = document.getElementById('encEnd');
+    if (end && !end._b) { end._b = true; end.addEventListener('click', encEnd); }
+    var send = document.getElementById('encSend');
+    if (send && !send._b) { send._b = true; send.addEventListener('click', encSend); }
+    var inp = document.getElementById('encInput');
+    if (inp && !inp._b) {
+      inp._b = true;
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); encSend(); }
+      });
+      inp.addEventListener('input', function () {
+        inp.style.height = 'auto';
+        inp.style.height = Math.min(92, inp.scrollHeight) + 'px';
+      });
+    }
+  })();
+
+  /* ---------- 邂逅场景（线下剧情）内页 ---------- */
+  var encCharId = '';
+  var encStartIdx = 0;
+
+  function encCurWorld() { return state.activeWorldId ? worldbookById(state.activeWorldId) : null; }
+  function encCurChar() {
+    var w = encCurWorld();
+    if (!w) return charById(state.currentChar);
+    if (w.chars && w.chars.length) return charById(w.chars[0]);
+    return charById(state.currentChar);
+  }
+  function openEncounter(worldId) {
+    state.activeWorldId = worldId;
+    worldbookPersistActive();
+    var c = encCurChar();
+    encCharId = c ? c.id : state.currentChar;
+    state.currentChar = encCharId;      // 让 respondChat / push 走这个角色
+    var msgs = charChats(encCharId);
+    encStartIdx = msgs.length;      // 只显示「从进入邂逅之后」的对话
+    openOverlay('encounter');
+    renderEncounter();
+  }
+  function renderEncounter() {
+    var w = encCurWorld();
+    var c = charById(encCharId) || charById(state.currentChar);
+    if (!w) return;
+    var t = document.getElementById('encTitle'); if (t) t.textContent = w.title || '邂逅';
+    var sub = document.getElementById('encSub');
+    if (sub) sub.textContent = ((w.time || '') + (c ? ' · ' + (c.name || '') : '')).trim();
+    var scene = document.getElementById('encScene');
+    if (scene) {
+      var tx = (w.text || '').trim();
+      if (tx) { scene.style.display = ''; scene.textContent = tx; } else { scene.style.display = 'none'; }
+    }
+    var story = document.getElementById('encStory');
+    if (!story) return;
+    var msgs = charChats(encCharId || state.currentChar);
+    var shown = msgs.slice(encStartIdx);
+    if (!shown.length) {
+      story.innerHTML = '<div class="enc-empty">' + esc2((w.text || '') ? '此刻，你就在' + (w.title || '这里') + '。' : '') +
+        '<br>写下你要说的话，或你的动作…</div>';
+      return;
+    }
+    story.innerHTML = shown.map(function (m) {
+      if (!m) return '';
+      if (m.pat) return '<div class="enc-line enc-narr">' + (m.patHtml || '') + '</div>';
+      if (m.recalled) return '';
+      var tx = '';
+      if (m.kind === 'voice') tx = '[语音] ' + (m.text || '');
+      else if (m.kind === 'sticker') tx = '［表情包］';
+      else if (m.kind === 'image') tx = '［图片］';
+      else if (m.kind === 'redpacket') tx = '［红包］' + (m.note || '');
+      else if (m.kind === 'transfer') tx = '［转账］' + (m.note || '');
+      else tx = m.zh && String(m.zh).trim() ? m.zh : (m.text || '');
+      var who = m.me ? '我' : (c && (c.name || c.note)) || 'TA';
+      return '<div class="enc-line">' +
+        '<span class="enc-who' + (m.me ? ' me' : '') + '">' + esc2(who) + '</span>' +
+        '<span class="enc-text">' + esc2(tx) + '</span></div>';
+    }).join('');
+    story.scrollTop = story.scrollHeight;
+  }
+  function encSend() {
+    var inp = document.getElementById('encInput');
+    var text = (inp && inp.value || '').trim();
+    if (!text) { toast('写点什么'); return; }
+    if (chatBusy) { toast('稍等，TA 正在回应…'); return; }
+    inp.value = '';
+    pushMyMessage({ me: true, text: text });
+    respondChat();
+    setTimeout(renderEncounter, 60);
+  }
+  function encEnd() {
+    var wid = state.activeWorldId;
+    state.activeWorldId = '';
+    worldbookPersistActive();
+    if (wid) encounterRemember(wid);
+    var ov = document.getElementById('ov-encounter');
+    if (ov) closeOverlay(ov);
+    if (typeof renderWorldbookPage === 'function') renderWorldbookPage();
+    toast('已结束邂逅 · 这次相遇已记进 TA 的记忆');
+  }
   (function bindWbSheetOnce() {
     var add = document.getElementById('wbAdd');
     if (add && !add._bound) { add._bound = true; add.addEventListener('click', function () { wbSheetOpen(null); }); }
@@ -5993,9 +6161,21 @@
     if (w) prompt += '已绑定的世界书设定：' + w + '。';
     var mems = memoryLoad(c.id);
     if (mems.length) prompt += '\n【你一直记得关于对方的这些事】' + mems.join('；') + '。请自然地体现出你记得这些，不要生硬罗列。\n';
-    // 世界书：世界观 / 角色关系 / 指令 / 格式（绑定该角色的或对所有角色生效的）
+    // 世界书（scope=voice）：TA 用语音回复时注入，让语气/情绪更真实
+    if (state.voiceReply && typeof LORE !== 'undefined' && LORE && LORE.length) {
+      var voiceLore = LORE.filter(function (le) {
+        if (le.scope !== 'voice') return false;
+        return !(le.chars && le.chars.length) || le.chars.indexOf(c.id) >= 0;
+      });
+      if (voiceLore.length) {
+        prompt += '\n\n【语音语气设定（TA 说这句话时会用语音说出来，请让口吻贴合这些设定）】\n';
+        voiceLore.forEach(function (le) { prompt += '· ' + (le.title || '未命名') + '：' + (le.text || '') + '\n'; });
+      }
+    }
+    // 世界书（scope=chat）：聊天时注入
     if (typeof LORE !== 'undefined' && LORE && LORE.length) {
       var loreHits = LORE.filter(function (le) {
+        if ((le.scope || 'chat') !== 'chat') return false;
         return !(le.chars && le.chars.length) || le.chars.indexOf(c.id) >= 0;
       });
       if (loreHits.length) {
@@ -6034,6 +6214,17 @@
             if (refTexts) prompt += '参考世界观：' + refTexts + '。';
           }
           prompt += '请描绘你们在现实中的见面（环境、动作、细节），让回复有现场感，贴合这个线下场景的氛围。';
+          // 邂逅（线下）世界书：scope=encounter，绑定了这个世界的（或所有线下世界）
+          if (typeof LORE !== 'undefined' && LORE && LORE.length) {
+            var encLore = LORE.filter(function (le) {
+              if (le.scope !== 'encounter') return false;
+              return !(le.worlds && le.worlds.length) || le.worlds.indexOf(aw.id) >= 0;
+            });
+            if (encLore.length) {
+              prompt += '\n【这段邂逅的世界设定（请始终遵守）】\n';
+              encLore.forEach(function (le) { prompt += '· ' + (le.title || '未命名') + '：' + (le.text || '') + '\n'; });
+            }
+          }
         }
       }
     }
@@ -6481,6 +6672,10 @@
       renderChat();
       renderConvs();
       bondOnMessage(state.currentChar);
+      try {
+        var _encOv = document.getElementById('ov-encounter');
+        if (_encOv && _encOv.classList.contains('open')) renderEncounter();
+      } catch (e) {}
     };
     var cfg = apiActive();
     var userText = last.text || '';
