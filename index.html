@@ -2884,9 +2884,24 @@
   // 读取 .txt 直接读文本；.docx 是 ZIP 包，需解压 word/document.xml 并提取文字
   function readTextFile(file, cb) {
     var reader = new FileReader();
-    reader.onload = function () { cb(String(reader.result || '')); };
+    reader.onload = function () {
+      var buf = reader.result;
+      var text = '';
+      try {
+        // 先按 UTF-8 严格解码；不合法（比如 GBK 编码的中文 txt）就退回 GBK/GB18030
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+        } catch (e1) {
+          try { text = new TextDecoder('gb18030').decode(buf); }
+          catch (e2) { text = new TextDecoder('utf-8').decode(buf); }
+        }
+      } catch (e) {
+        text = String(buf || '');
+      }
+      cb(text);
+    };
     reader.onerror = function () { toast('读取文件失败'); };
-    reader.readAsText(file, 'utf-8');
+    reader.readAsArrayBuffer(file);
   }
 
   // 解析 docx：从 zip 中央目录拿 word/document.xml 的 local header 位置 → 解压 deflate-raw → 提取 <w:t> 文本
@@ -7313,9 +7328,17 @@
     return new Promise(function (resolve) {
       try {
         var fr = new FileReader();
-        fr.onload = function () { resolve(String(fr.result || '')); };
+        fr.onload = function () {
+          var buf = fr.result || new ArrayBuffer(0);
+          try {
+            resolve(new TextDecoder('utf-8', { fatal: true }).decode(buf));
+          } catch (e1) {
+            try { resolve(new TextDecoder('gb18030').decode(buf)); }
+            catch (e2) { resolve(''); }
+          }
+        };
         fr.onerror = function () { resolve(''); };
-        fr.readAsText(file, 'utf-8');
+        fr.readAsArrayBuffer(file);
       } catch (e) { resolve(''); }
     });
   }
