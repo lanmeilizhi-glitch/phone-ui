@@ -5550,18 +5550,31 @@
 
   // 调用 MiniMax TTS：返回 Promise<string>（data:audio/mpeg;base64,...）
   function voiceApiTTS(text) {
-    return new Promise(function (resolve, reject) {
-      if (!voiceApiReady()) { reject(new Error('未配置语音接口')); return; }
-      var u = VOICE_API.url.replace(/\/+$/, '');
-      if (VOICE_API.groupId && u.indexOf('GroupId=') < 0) u += (u.indexOf('?') >= 0 ? '&' : '?') + 'GroupId=' + encodeURIComponent(VOICE_API.groupId);
+    if (!voiceApiReady()) return Promise.reject(new Error('未配置语音接口'));
+    var u = VOICE_API.url.replace(/\/+$/, '');
+    if (VOICE_API.groupId && u.indexOf('GroupId=') < 0) u += (u.indexOf('?') >= 0 ? '&' : '?') + 'GroupId=' + encodeURIComponent(VOICE_API.groupId);
+    // 候选模型（大小写/版本都可能被接口挑剔时逐个试）
+    var cur = VOICE_API.model || 'Speech-02-HD';
+    var cands = [cur];
+    var fix = voiceModelNorm(cur);
+    if (fix && cands.indexOf(fix) < 0) cands.push(fix);
+    if (cands.indexOf(fix.toLowerCase()) < 0) cands.push(fix.toLowerCase());
+    ['speech-02-hd', 'speech-02-turbo', 'speech-01-hd', 'speech-01-turbo'].forEach(function (m) {
+      if (cands.indexOf(m) < 0) cands.push(m);
+    });
+    var i = 0;
+    var lastErr = null;
+    function attempt() {
+      if (i >= cands.length) return Promise.reject(lastErr || new Error('语音接口失败'));
+      var modelName = cands[i++];
       var body = {
-        model: voiceModelNorm(VOICE_API.model || 'Speech-02-HD'),
+        model: modelName,
         text: String(text || ''),
         stream: false,
         voice_setting: { voice_id: VOICE_API.voiceId || 'male-qn-qingse', speed: 1, vol: 1, pitch: 0, temperature: VOICE_API.temp },
         audio_setting: { sample_rate: 32000, bitrate: 128000, format: 'mp3', channel: 1 }
       };
-      fetch(u, {
+      return fetch(u, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + VOICE_API.key },
         body: JSON.stringify(body)
@@ -5569,30 +5582,45 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       }).then(function (data) {
-        // 官方返回：data.audio 是 hex 字符串；有些中转返回 audio 是 base64 或 data URL
         var a = data && data.data && data.data.audio;
         if (!a && data && data.audio) a = data.audio;
         if (!a) {
-          // 把 MiniMax 自己报的错显示出来（模型不对 / 音色不对 等），并附上本次用的模型名
           var br = data && data.base_resp;
           var detail = br && (br.status_msg || ('status_code=' + br.status_code));
           if (!detail && data && data.msg) detail = data.msg;
           if (!detail && data && data.error && data.error.message) detail = data.error.message;
-          throw new Error((detail ? ('没有返回音频：' + detail) : '没有返回音频') + '（model=' + body.model + '）');
+          var mErr = new Error((detail ? ('没有返回音频：' + detail) : '没有返回音频') + '（model=' + modelName + '）');
+          mErr._modelIssue = /model|模型|not supported|invalid/i.test(String(detail || ''));
+          throw mErr;
         }
         var out;
         if (/^data:/.test(a)) out = a;
         else if (/^[0-9a-fA-F]+$/.test(a)) {
           var bytes = new Uint8Array(a.length / 2);
-          for (var i = 0; i < bytes.length; i++) bytes[i] = parseInt(a.substr(i * 2, 2), 16);
+          for (var k = 0; k < bytes.length; k++) bytes[k] = parseInt(a.substr(k * 2, 2), 16);
           var bin = '';
           for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
           out = 'data:audio/mpeg;base64,' + btoa(bin);
         } else out = 'data:audio/mpeg;base64,' + a;
-        resolve(out);
-      })['catch'](reject);
-    });
+        // 成功了：如果这个候选跟当前存的 model 不一样，就把它写回去（下次直接用对的）
+        if (modelName !== VOICE_API.model) {
+          VOICE_API.model = modelName;
+          try { voiceApiSave(); } catch (e) {}
+          try { var sm = document.getElementById('vaModel'); if (sm) { var f = false; for (var t2 = 0; t2 < sm.options.length; t2++) { if (sm.options[t2].value === modelName) { f = true; break; } } if (!f) { var op = document.createElement('option'); op.value = modelName; op.textContent = modelName; sm.appendChild(op); } sm.value = modelName; } } catch (e) {}
+        }
+        return out;
+      })['catch'](function (e) {
+        lastErr = e;
+        // 只有像是“模型不支持”的错，才继续换下一个候选
+        if (e && e._modelIssue) { return attempt(); }
+        // 也兼容 detail 里没有关键词但报了 model 的情况
+        if (/model/i.test(String((e && e.message) || ''))) return attempt();
+        throw e;
+      });
+    }
+    return attempt();
   }
+
   /* ---------- 语音识别 STT（MiniMax speech_to_text） ---------- */
   function voiceSttReady() { return !!(VOICE_API.key && (VOICE_API.sttUrl || '').trim()); }
   // 把音频 Blob 或 dataURL 转成 File 后上传识别；返回 Promise<{text, duration}>
