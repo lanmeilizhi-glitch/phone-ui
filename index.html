@@ -862,6 +862,11 @@
   .voice-send{ flex:none; width:38px; height:38px; border-radius:999px; display:flex; align-items:center; justify-content:center;
     background:linear-gradient(135deg,#F0A9C2,#E293B1); box-shadow:0 3px 10px rgba(226,147,177,.4); }
   .voice-send:active{ transform:scale(.93); }
+  .voice-record-wrap{ display:flex; align-items:center; gap:10px; margin-top:10px; }
+  .voice-rec-btn{ flex:none; display:flex; align-items:center; gap:6px; padding:8px 14px; border-radius:999px; font-size:12px; color:#fff;
+    background:linear-gradient(135deg,#F6CCDC,#EFAFC7); box-shadow:0 3px 10px rgba(226,147,177,.35); }
+  .voice-rec-btn.recording{ background:linear-gradient(135deg,#E293B1,#C2708F); animation:recPulse 1s ease-in-out infinite; }
+  @keyframes recPulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.04);} }
   /* 语音播放状态：波形跳动 */
   @keyframes voiceBar{ 0%,100%{ transform:scaleY(.5);} 50%{ transform:scaleY(1.15);} }
   .voice-bubble.playing .wave i{ animation:voiceBar .6s ease-in-out infinite; transform-origin:center; }
@@ -889,6 +894,22 @@
     background:rgba(255,255,255,.86); border:1px solid rgba(246,204,220,.95); color:#A9637F; }
   .plus-btn:active{ transform:scale(.94); }
   .plus-btn[data-on="1"]{ background:linear-gradient(135deg,#F6CCDC,#EFAFC7); color:#7A4B5D; transform:rotate(45deg); }
+  /* 输入栏左侧：语音 / 键盘 切换 */
+  .voice-toggle{ position:relative; width:38px; height:38px; border-radius:999px; display:flex; align-items:center; justify-content:center; flex:none;
+    background:rgba(255,255,255,.86); border:1px solid rgba(246,204,220,.95); color:#A9637F; }
+  .voice-toggle:active{ transform:scale(.94); }
+  .voice-toggle .ic{ position:absolute; transition:opacity .2s ease, transform .2s ease; }
+  .voice-toggle .vt-ic-keyboard{ opacity:0; transform:scale(.6) rotate(-30deg); }
+  .voice-toggle[data-mode="voice"]{ background:linear-gradient(135deg,#F6CCDC,#EFAFC7); color:#7A4B5D; }
+  .voice-toggle[data-mode="voice"] .vt-ic-mic{ opacity:0; transform:scale(.6) rotate(30deg); }
+  .voice-toggle[data-mode="voice"] .vt-ic-keyboard{ opacity:1; transform:none; }
+  /* 按住说话 */
+  .voice-hold{ flex:1; height:38px; border-radius:999px; display:flex; align-items:center; justify-content:center; gap:6px;
+    background:rgba(255,255,255,.8); border:1px solid rgba(246,204,220,.95); color:var(--t-ink); font-size:13.5px; }
+  .voice-hold[hidden]{ display:none; }
+  .voice-hold.recording{ background:linear-gradient(135deg,#E293B1,#C2708F); color:#fff; border-color:#E293B1; animation:recPulse 1s ease-in-out infinite; }
+  .voice-hold.recording #voiceHoldLabel{ color:#fff; }
+  .voice-hold:active{ transform:scale(.99); }
   .import-hint{ font-size:11px; color:var(--t-ink-2); line-height:1.7; }
   .import-hint[data-state="ok"]{ color:#B47889; }
   .import-hint[data-state="fail"]{ color:#D07A86; }
@@ -1050,6 +1071,9 @@
     </symbol>
     <symbol id="i-mic" viewBox="0 0 24 24">
      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" x2="12" y1="19" y2="22" />
+    </symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24">
+     <rect width="20" height="16" x="2" y="4" rx="2" /><path d="M6 8h.01" /><path d="M10 8h.01" /><path d="M14 8h.01" /><path d="M18 8h.01" /><path d="M8 12h.01" /><path d="M12 12h.01" /><path d="M16 12h.01" /><path d="M7 16h10" />
     </symbol>
     <symbol id="i-video" viewBox="0 0 24 24">
      <path d="m22 8-6 4 6 4V8Z" /><rect x="2" y="6" width="14" height="12" rx="2" />
@@ -1242,7 +1266,15 @@
      <button id="chatQuoteCancel" class="tap" aria-label="取消引用"><svg class="ic" style="width:14px;height:14px"><use href="#i-x"/></svg></button>
     </div>
     <div class="glass rounded-3xl px-2.5 py-2 flex items-end gap-2">
+     <button id="voiceToggle" class="voice-toggle tap" data-mode="text" aria-label="切换语音 / 键盘">
+      <svg class="ic vt-ic-mic" style="width:18px;height:18px"><use href="#i-mic" /></svg>
+      <svg class="ic vt-ic-keyboard" style="width:18px;height:18px"><use href="#i-keyboard" /></svg>
+     </button>
      <textarea id="chatInput" class="flex-1 bg-transparent text-[14px] no-bar" rows="1" style="color:var(--t-ink);max-height:92px;resize:none;outline:none;padding:6px 2px" placeholder="输入消息…" autocomplete="off"></textarea>
+     <button id="voiceHold" class="voice-hold tap" hidden>
+      <svg class="ic" style="width:16px;height:16px"><use href="#i-mic" /></svg>
+      <span id="voiceHoldLabel">按住 说话</span>
+     </button>
      <button id="chatPlus" class="plus-btn tap" data-on="0" aria-label="更多功能">
       <svg class="ic" style="width:18px;height:18px">
        <use href="#i-plus" />
@@ -1263,11 +1295,6 @@
     <div id="chatPlusPanel" class="plus-panel">
      <div class="glass rounded-3xl p-3 mt-2.5">
       <div class="grid grid-cols-2 gap-2.5">
-       <button id="fnVoice" class="plus-tile tap"><span class="tk"> 
-         <svg class="ic" style="width:20px;height:20px">
-          <use href="#i-mic" />
-         </svg> 
-        </span> <span>发语音</span></button>
        <button id="fnSticker" class="plus-tile tap"><span class="tk"> 
          <svg class="ic" style="width:20px;height:20px">
           <use href="#i-smile" />
@@ -1838,9 +1865,33 @@
      <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">识别接口地址</span>
       <input id="vaSttUrl" class="field" maxlength="200" placeholder="https://api.minimax.cn/v1/speech_to_text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
      <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">识别模型</span>
-      <input id="vaSttModel" class="field" maxlength="60" placeholder="asr-1.0" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">识别语言（可选）</span>
-      <input id="vaSttLang" class="field" maxlength="12" placeholder="zh / en / ja / ko，留空 = 自动混合识别" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <select id="vaSttModel" class="field" style="width:100%;height:40px;font-size:13px">
+       <option value="asr-1.0">asr-1.0</option>
+      </select></label>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">识别语言</span>
+      <select id="vaSttLang" class="field" style="width:100%;height:40px;font-size:13px">
+       <option value="">自动（混合语言识别）</option>
+       <option value="zh">zh · 中文</option>
+       <option value="en">en · 英语</option>
+       <option value="ja">ja · 日语</option>
+       <option value="ko">ko · 韩语</option>
+       <option value="yue">yue · 粤语</option>
+       <option value="th">th · 泰语</option>
+       <option value="vi">vi · 越南语</option>
+       <option value="id">id · 印尼语</option>
+       <option value="ms">ms · 马来语</option>
+       <option value="fil">fil · 菲律宾语</option>
+       <option value="ar">ar · 阿拉伯语</option>
+       <option value="tr">tr · 土耳其语</option>
+       <option value="fr">fr · 法语</option>
+       <option value="de">de · 德语</option>
+       <option value="es">es · 西班牙语</option>
+       <option value="it">it · 意大利语</option>
+       <option value="pt">pt · 葡萄牙语</option>
+       <option value="pl">pl · 波兰语</option>
+       <option value="ru">ru · 俄语</option>
+       <option value="uk">uk · 乌克兰语</option>
+      </select></label>
      <div class="flex gap-3 pt-1">
       <button id="vaTest" class="media-btn tap">试听</button>
       <button id="vaCancel" class="media-btn tap">取消</button>
@@ -6540,6 +6591,10 @@
         '<input id="voiceInput" class="field flex-1" maxlength="60" placeholder="写一句想说的话，作为语音发出去…" autocomplete="off">' +
         '<button id="voiceSend" class="voice-send tap">' + icon('mic', 15, '#fff') + '</button>' +
       '</div>' +
+      '<div class="voice-record-wrap">' +
+        '<button id="voiceRecBtn" class="voice-rec-btn tap">' + icon('mic', 16, '#fff') + '<span>按住说话</span></button>' +
+        '<span id="voiceRecHint" class="text-[11px]" style="color:var(--t-ink-3)">按住录音，松开后自动识别成语音发送</span>' +
+      '</div>' +
       '<div class="text-[11px] px-1 mt-3" style="color:var(--t-ink-2)">或者点一句快捷语音：</div>' +
       VOICE_LINES.map(function (t, i) {
         return '<button class="voice-opt tap" data-voice="' + i + '">' +
@@ -6547,11 +6602,96 @@
           '<span class="flex-1 truncate">' + esc2(t) + '</span>' +
           '<span class="text-[10px]" style="color:var(--t-ink-3)">' + (2 + i) + '″</span></button>';
       }).join('');
+    bindVoiceRecBtn();
   }
+  /* ---------- 发语音面板：按住说话 → STT → 语音消息发出 ---------- */
+  var vRec = { btn: null, recorder: null, chunks: [], stream: null, on: false };
+  function voiceHint(t) { toast(t); }
+  function voiceHoldLabelSet(t) { var l = document.getElementById('voiceHoldLabel'); if (l) l.textContent = t; }
+  function voiceRecStart() {
+    if (vRec.on) return;
+    if (!voiceSttReady()) { voiceHint('先在「接口设置 → 语音接口」填好 Key'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { voiceHint('这个浏览器不支持录音'); return; }
+    vRec.on = true;
+    if (vRec.btn) vRec.btn.classList.add('recording');
+    voiceHoldLabelSet('松开 发送');
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      vRec.stream = stream; vRec.chunks = [];
+      try { vRec.recorder = new MediaRecorder(stream); } catch (e) { vRec.on = false; voiceHint('录音启动失败'); return; }
+      vRec.recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) vRec.chunks.push(ev.data); };
+      vRec.recorder.onstop = function () {
+        vRec.on = false;
+        voiceHoldLabelSet('按住 说话');
+        if (vRec.btn) vRec.btn.classList.remove('recording');
+        if (vRec.stream) { try { vRec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} vRec.stream = null; }
+        var blob = new Blob(vRec.chunks, { type: (vRec.recorder && vRec.recorder.mimeType) || 'audio/webm' });
+        if (!blob.size) { voiceHint('没录到声音，再试一次'); return; }
+        voiceHint('正在识别…');
+        blobToWavBlob(blob).then(function (wav) { return voiceApiSTT(wav, 'audio/wav', 'voice.wav'); }, function () { return voiceApiSTT(blob, blob.type, 'voice.webm'); })
+          .then(function (r) {
+            var txt = (r && r.text || '').trim();
+            if (!txt) { voiceHint('没听清，再说一次'); return; }
+            sendVoice(txt);
+          })['catch'](function (e) { voiceHint('识别失败：' + ((e && e.message) || '请求失败')); });
+      };
+      vRec.recorder.start();
+    })['catch'](function (e) {
+      vRec.on = false;
+      if (vRec.btn) vRec.btn.classList.remove('recording');
+      voiceHint('麦克风权限被拒绝：' + (e && e.message));
+    });
+  }
+  function voiceRecStop() {
+    if (vRec.recorder && vRec.recorder.state === 'recording') vRec.recorder.stop();
+  }
+  function bindVoiceRecBtn() {
+    var b = document.getElementById('voiceHold');
+    if (!b) b = document.getElementById('voiceRecBtn');
+    if (!b) return;
+    if (b._bound) return; b._bound = true;
+    vRec.btn = b; vRec.on = false;
+    var down = function (e) { e.preventDefault(); voiceRecStart(); };
+    var up = function (e) { e.preventDefault(); voiceRecStop(); };
+    b.addEventListener('pointerdown', down);
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointerleave', up);
+    b.addEventListener('pointercancel', up);
+    b.addEventListener('touchstart', function (e) { e.preventDefault(); voiceRecStart(); }, { passive: false });
+    b.addEventListener('touchend', function (e) { e.preventDefault(); voiceRecStop(); }, { passive: false });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+  // 输入栏左侧切换：键盘 <-> 语音
+  var voiceMode = 'text';
+  function voiceModeSet(mode) {
+    voiceMode = (mode === 'voice') ? 'voice' : 'text';
+    var tg = document.getElementById('voiceToggle');
+    if (tg) tg.setAttribute('data-mode', voiceMode);
+    var inp = document.getElementById('chatInput');
+    var hold = document.getElementById('voiceHold');
+    if (voiceMode === 'voice') {
+      if (inp) inp.style.display = 'none';
+      if (hold) hold.hidden = false;
+      plusPanelClose();
+    } else {
+      if (inp) inp.style.display = '';
+      if (hold) hold.hidden = true;
+      if (inp) { try { inp.focus(); } catch (e) {} }
+    }
+  }
+  function initVoiceToggle() {
+    var tg = document.getElementById('voiceToggle');
+    if (tg && !tg._bound) {
+      tg._bound = true;
+      tg.addEventListener('click', function () { voiceModeSet(voiceMode === 'voice' ? 'text' : 'voice'); });
+    }
+    bindVoiceRecBtn();
+  }
+
   function sendVoice(text) {
     var dur = Math.max(1, Math.min(9, Math.round(text.length / 4))) + '″';
     pushMyMessage({ me: true, kind: 'voice', text: text, dur: dur });
     plusPanelClose();
+    if (typeof voiceModeSet === 'function') voiceModeSet('text');
     var c = charById(state.currentChar);
     if (c && c.autoReply) {
       scheduleAutoReply(c);
@@ -7557,10 +7697,10 @@
   })();
 
   function bindChatUi() {
+    if (typeof initVoiceToggle === 'function') initVoiceToggle();
     bindMaybe('#chatSend', sendChat);
     bindMaybe('#chatRespond', respondChat);
     bindMaybe('#chatPlus', plusPanelToggle);
-    bindMaybe('#fnVoice', openVoicePanel);
     bindMaybe('#fnSticker', openStickerPanel);
     bindMaybe('#fnRedPacket', function () { rpSheetOpen('redpacket'); });
     bindMaybe('#fnGenImage', openGenImagePanel);
