@@ -6042,11 +6042,24 @@
       var choice = data && data.choices && data.choices[0];
       var text = '';
       if (choice) {
-        if (choice.message && choice.message.content) text = choice.message.content;
-        else if (typeof choice.text === 'string') text = choice.text;
+        var mc = choice.message && choice.message.content;
+        if (typeof mc === 'string') text = mc;
+        else if (Object.prototype.toString.call(mc) === '[object Array]') {
+          // content 数组：挑 text 部分的 text 拼起来
+          text = mc.map(function (p) { return (p && (p.text || p.content)) || ''; }).join('');
+        } else if (mc) text = String(mc);
+        if (!text && typeof choice.text === 'string') text = choice.text;
+        // 有些推理模型 content 为空，内容在 reasoning_content 里
+        if (!text && choice.message && choice.message.reasoning_content) text = String(choice.message.reasoning_content);
+        if (!text && choice.reasoning_content) text = String(choice.reasoning_content);
       }
       text = String(text || '').replace(/\s+$/, '').slice(0, 600);
-      if (!text) throw new Error('返回内容为空');
+      if (!text) {
+        // 错误再详细点，方便排查
+        var err = data && (data.error || data.base_resp);
+        var em = err && (err.message || err.status_msg || ('code ' + err.code));
+        throw new Error('返回内容为空' + (em ? ('：' + em) : ''));
+      }
       return text;
     });
   }
