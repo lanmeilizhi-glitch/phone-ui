@@ -5232,7 +5232,6 @@
       return timeSep + '<div class="chat-row' + (isNew ? ' msg-new' : '') + (isUnreadRow ? ' new-msg-row' : '') + '" data-msg-idx="' + idx + '" style="justify-content:' + (m.me ? 'flex-end' : 'flex-start') + '">' +
         (m.me ? '' : '<span class="wx-avatar-lg heart-ava chat-avatar-tap" data-cp-act="profile">' + avatarHtml(himAvatar, charWord(curChar), 'him') + '</span>') +
         '<div class="bubble-col' + (m.me ? ' ms' : '') + '">' + bubbleInner(m, idx) +
-        (m.source === 'api' ? '<div class="chat-source" data-kind="api">来自配置的 API</div>' : '') +
         msgTime +
         receipt +
         '</div>' +
@@ -5977,6 +5976,7 @@
       + '或者你自己愿意主动给对方发，你可以按自己的性格、人设和你们的关系，决定要不要发，以及发多少钱（金额要合理，像日常心意：6.66、8.88、52.00、99.99、131.40、520 之类，也可以按人设更大或更小）。'
       + '决定发的話，在回复的最后单独一行写：\n[[红包:金额:备注]]  或  [[转账:金额:备注]]\n'
       + '（金额只写数字，备注不超过 10 个字，不要加其它符号）。不想发就不要写这个标记，只正常聊天即可。';
+    prompt += '\n【重要】只输出角色的台词本身。不要输出思考过程、计划、自我说明（例如 “Continuing our conversation…” “I am now…”, **步骤** 之类），不要用 ** 或 Markdown 标记，不要解释你在做什么。像真人在聊天一样直接说。';
     if (extra) prompt += '\n' + extra;
     return prompt;
   }
@@ -6049,9 +6049,7 @@
           text = mc.map(function (p) { return (p && (p.text || p.content)) || ''; }).join('');
         } else if (mc) text = String(mc);
         if (!text && typeof choice.text === 'string') text = choice.text;
-        // 有些推理模型 content 为空，内容在 reasoning_content 里
-        if (!text && choice.message && choice.message.reasoning_content) text = String(choice.message.reasoning_content);
-        if (!text && choice.reasoning_content) text = String(choice.reasoning_content);
+        // 注意：不要把 reasoning_content（模型的思考过程）当正文，会露出“自言自语”
       }
       text = String(text || '').replace(/\s+$/, '').slice(0, 600);
       if (!text) {
@@ -6311,7 +6309,7 @@
     var list = $('#chatList');
     var typing = document.createElement('div');
     typing.className = 'chat-row';
-    typing.innerHTML = '<span class="wx-avatar-lg">' + charWord(c) + '</span>' +
+    typing.innerHTML = '<span class="wx-avatar-lg heart-ava"><span class="heart-shape him' + (c.avatar ? ' avatar-img" style="background-image:url(' + c.avatar + ')"' : '"') + '>' + (c.avatar ? '' : esc2(charWord(c))) + '</span></span>' +
       '<div class="bubble bubble-him typing"><i></i><i></i><i></i></div>';
     if (list) { list.appendChild(typing); list.scrollTop = list.scrollHeight; }
     var finish = function (reply, kind) {
@@ -6398,7 +6396,7 @@
     var row = list ? list.querySelector('.chat-row[data-msg-idx="' + idx + '"]') : null;
     var typing = document.createElement('div');
     typing.className = 'chat-row';
-    typing.innerHTML = '<span class="wx-avatar-lg">' + charWord(c) + '</span>' +
+    typing.innerHTML = '<span class="wx-avatar-lg heart-ava"><span class="heart-shape him' + (c.avatar ? ' avatar-img" style="background-image:url(' + c.avatar + ')"' : '"') + '>' + (c.avatar ? '' : esc2(charWord(c))) + '</span></span>' +
       '<div class="bubble bubble-him typing"><i></i><i></i><i></i></div>';
     if (row && row.parentNode) {
       row.parentNode.insertBefore(typing, row);
