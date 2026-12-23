@@ -802,6 +802,13 @@
   .wx-avatar-lg img{ width:100%; height:100%; object-fit:cover; }
   .chat-time{ text-align:center; font-size:10.5px; color:var(--t-ink-3); padding:2px 0 6px; letter-spacing:.5px; }
   /* 气泡 App 编辑器 */
+  .bubble-guide-wrap{ position:relative; display:inline-block; line-height:0; }
+  .bubble-guide-img{ max-width:100%; max-height:180px; border-radius:12px; display:block; }
+  .bubble-guide{ position:absolute; pointer-events:none; }
+  .bubble-guide.gh-t, .bubble-guide.gh-b{ left:0; right:0; height:0; border-top:1.5px dashed #E0567E; }
+  .bubble-guide.gv-l, .bubble-guide.gv-r{ top:0; bottom:0; width:0; border-left:1.5px dashed #E0567E; }
+  .bubble-guide-label{ position:absolute; left:6px; transform:translateY(-100%); font-size:9px; line-height:1.4; padding:1px 6px;
+    border-radius:6px; background:#E0567E; color:#fff; }
   .bubble-img-preview{ display:flex; align-items:center; justify-content:center; min-height:60px; }
   .bubble-num{ width:40px; text-align:right; font-size:11px; color:var(--t-accent); flex:none; }
   .bubble-preview-area{ min-height:70px; display:flex; align-items:center; justify-content:flex-start; padding:4px 2px; }
@@ -3584,6 +3591,22 @@
       'padding:' + (pd.t||0) + 'px ' + (pd.r||0) + 'px ' + (pd.b||0) + 'px ' + (pd.l||0) + 'px;">' +
       '这是气泡文字的预览，来看看效果怎么样～</div>';
     area.innerHTML = pv;
+    bubbleSyncGuides();
+  }
+  // 参考线跟随滑块实时更新
+  function bubbleSyncGuides() {
+    var conf = bubbleCur();
+    var sl = conf.slice || {};
+    var wrap = document.querySelector('#bubbleImgPreview .bubble-guide-wrap');
+    if (!wrap) return;
+    var t = wrap.querySelector('.gh-t'), b = wrap.querySelector('.gh-b'),
+        l = wrap.querySelector('.gv-l'), r = wrap.querySelector('.gv-r'),
+        lab = wrap.querySelector('.bubble-guide-label');
+    if (t) t.style.top = (sl.t || 0) + '%';
+    if (b) b.style.bottom = (sl.b || 0) + '%';
+    if (l) l.style.left = (sl.l || 0) + '%';
+    if (r) r.style.right = (sl.r || 0) + '%';
+    if (lab) { lab.style.top = (sl.t || 0) + '%'; lab.textContent = '切片上 ' + (sl.t || 0) + '%'; }
   }
   function renderBubblePage() {
     var mv = document.getElementById('bubbleModeVal');
@@ -3591,13 +3614,24 @@
     renderBubbleTabs();
     renderBubbleSliceRows();
     bubblePreview();
-    // 图片预览
+    // 图片预览（带九宫格参考线）
     var pv = document.getElementById('bubbleImgPreview');
     if (pv) {
       var conf = bubbleCur();
-      pv.innerHTML = conf.img
-        ? '<img src="' + conf.img + '" style="max-width:100%;max-height:160px;border-radius:12px">'
-        : '<div class="text-[11px]" style="color:var(--t-ink-3)">还没有图片</div>';
+      if (!conf.img) {
+        pv.innerHTML = '<div class="text-[11px]" style="color:var(--t-ink-3)">还没有图片</div>';
+      } else {
+        var sl = conf.slice || {};
+        pv.innerHTML = '<div class="bubble-guide-wrap">' +
+          '<img src="' + conf.img + '" class="bubble-guide-img">' +
+          '<i class="bubble-guide gh-t" style="top:' + (sl.t || 0) + '%"></i>' +
+          '<i class="bubble-guide gh-b" style="bottom:' + (sl.b || 0) + '%"></i>' +
+          '<i class="bubble-guide gv-l" style="left:' + (sl.l || 0) + '%"></i>' +
+          '<i class="bubble-guide gv-r" style="right:' + (sl.r || 0) + '%"></i>' +
+          '<span class="bubble-guide-label" style="top:' + (sl.t || 0) + '%">切片上 ' + (sl.t || 0) + '%</span>' +
+          '</div>' +
+          '<div class="text-[10px] mt-1" style="color:var(--t-ink-3)">虚线 = 切片边界（虚线内是会被拉伸的中间区域）</div>';
+      }
     }
   }
   (function bindBubbleOnce() {
