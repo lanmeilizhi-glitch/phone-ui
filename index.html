@@ -3480,7 +3480,9 @@
 
     box.querySelectorAll('[data-wb-enter]').forEach(function (b) {
       b.addEventListener('click', function () {
+        var prevW = state.activeWorldId;
         state.activeWorldId = b.getAttribute('data-wb-enter');
+        if (prevW && prevW !== state.activeWorldId) encounterRemember(prevW);
         worldbookPersistActive();
         renderWorldbookPage();
         toast('已进入线下世界');
@@ -3488,10 +3490,12 @@
     });
     box.querySelectorAll('[data-wb-exit]').forEach(function (b) {
       b.addEventListener('click', function () {
+        var prevW = state.activeWorldId;
         state.activeWorldId = '';
         worldbookPersistActive();
+        if (prevW) encounterRemember(prevW);
         renderWorldbookPage();
-        toast('已回到线上');
+        toast('已回到线上 · 这次邂逅已记进 TA 的记忆');
       });
     });
     box.querySelectorAll('[data-wb-edit]').forEach(function (b) {
@@ -3505,7 +3509,7 @@
         var wid = b.getAttribute('data-wb-del');
         window.showCustomConfirm('删除线下世界', '确定要删除这个线下世界吗？', function () {
           WORLD_BOOK = WORLD_BOOK.filter(function (w) { return w.id !== wid; });
-          if (state.activeWorldId === wid) { state.activeWorldId = ''; worldbookPersistActive(); }
+          if (state.activeWorldId === wid) { state.activeWorldId = ''; worldbookPersistActive(); encounterRemember(wid); }
           worldbookPersist();
           renderWorldbookPage();
         });
@@ -5971,7 +5975,7 @@
   }
 
   /* ---------- 聊天：优先使用配置的 API，失败回退本地回应 ---------- */
-  var CHAT_MEMORY = 10;
+  var CHAT_MEMORY = 30;
   function worldTextOf(ids) {
     var out = [];
     (ids || []).forEach(function (id) {
@@ -9433,6 +9437,35 @@
 
   /* ===== 偏好记忆（按角色） ===== */
   var MEMORY_KEY_PREFIX = 'phone.memory.';
+  // 离开「邂逅」时，把这次相遇写成一条记忆（之后聊天会“记得”）
+  function encounterRemember(worldId) {
+    try {
+      var w = worldbookById(worldId);
+      if (!w) return;
+      var ids = (w.chars && w.chars.length) ? w.chars : [state.currentChar];
+      ids.forEach(function (cid) {
+        if (!charById(cid)) return;
+        var msgs = (state.chats && state.chats[cid]) || [];
+        // 取最近的几条文字消息做摘要
+        var texts = [];
+        for (var i = msgs.length - 1; i >= 0 && texts.length < 4; i--) {
+          var m = msgs[i];
+          if (!m || m.pat || m.recalled) continue;
+          if (m.kind === 'voice' || m.kind === 'sticker' || m.kind === 'redpacket' || m.kind === 'transfer' || m.kind === 'image') {
+            if (m.text) texts.unshift((m.me ? '我：' : '') + String(m.text).slice(0, 30));
+            continue;
+          }
+          if (m.text) texts.unshift((m.me ? '我：' : '') + String(m.text).slice(0, 30));
+        }
+        var memo = '邂逅 · ' + (w.title || '') + (w.time ? '（' + w.time + '）' : '') + '——'
+          + (texts.length ? texts.join(' / ') : (w.text || '').slice(0, 40));
+        memo = memo.slice(0, 80);
+        var arr = memoryLoad(cid);
+        if (arr.indexOf(memo) < 0) { arr.push(memo); memorySave(cid, arr); }
+      });
+    } catch (e) {}
+  }
+
   function memoryLoad(charId) {
     try {
       var raw = localStorage.getItem(MEMORY_KEY_PREFIX + charId);
