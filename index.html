@@ -5074,10 +5074,10 @@
     }
     // 双语：同一个气泡里，上面外语（英/日/韩），虚线分隔，下面中文翻译
     if (!m.me && state.bilingual && (m.foreign || m.en || m.zh)) {
+      var _zh = String(m.zh || '').trim();
       return '<div class="bubble bubble-him bilingual">' + bubbleQuoteHtml(m) +
         '<div class="bil-en">' + esc2(m.foreign || m.en || m.text || '') + '</div>' +
-        '<div class="bil-sep"></div>' +
-        '<div class="bil-zh">' + esc2(m.zh || '') + '</div>' +
+        (_zh ? ('<div class="bil-sep"></div><div class="bil-zh">' + esc2(_zh) + '</div>') : '') +
       '</div>';
     }
     return '<div class="bubble ' + (m.me ? 'bubble-me' : 'bubble-him') + '">' + bubbleQuoteHtml(m) + esc2(m.text) + '</div>';
@@ -6277,6 +6277,9 @@
       var zh = lines.slice(1).join(' ').replace(/^\[ZH\]\s*/i, '').trim();
       if (fl && zh) return { foreign: fl, zh: zh };
     }
+    // 只给了外语那半（没有 [ZH]）：去掉 [EN]/[JA] 这类标记，当纯外语显示
+    var half = /^\s*\[[A-Z]{2,3}\]\s*([\s\S]+)$/.exec(s);
+    if (half && half[1].trim()) return { foreign: half[1].trim(), zh: '' };
     return null;
   }
 
