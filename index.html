@@ -2209,8 +2209,15 @@
       <div id="loreScopeRow" class="flex flex-wrap gap-2"></div>
       <div class="text-[10px] px-1" style="color:var(--t-ink-3)" id="loreScopeHint"></div>
      </div>
-     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">内容</span>
-      <textarea id="loreText" class="field" rows="6" style="width:100%;resize:vertical;line-height:1.7" placeholder="写下世界观设定、角色的独家记忆、给 AI 的指令或格式要求…"></textarea></label>
+     <div class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+       <span class="text-[11px] px-1" style="color:var(--t-ink-2)">内容</span>
+       <label class="media-btn tap" style="padding:4px 10px;font-size:11px;display:inline-flex;align-items:center;cursor:pointer;position:relative;overflow:hidden;">导入文本(txt/docx)
+        <input id="loreDocFile" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+       </label>
+      </div>
+      <textarea id="loreText" class="field" rows="6" style="width:100%;resize:vertical;line-height:1.7" placeholder="写下世界观设定、角色的独家记忆、给 AI 的指令或格式要求…"></textarea>
+     </div>
      <div class="flex flex-col gap-1.5" id="loreCharBlock">
       <span class="text-[11px] px-1" style="color:var(--t-ink-2)">仅用于这些角色（不选 = 所有角色）</span>
       <div id="loreCharList" class="flex flex-wrap gap-2"></div>
@@ -3811,6 +3818,29 @@
     if (sv && !sv._bound) { sv._bound = true; sv.addEventListener('click', loreSaveFromSheet); }
     var el = document.getElementById('loreSheet');
     if (el && !el._bound) { el._bound = true; el.addEventListener('click', function (e) { if (e.target === el) loreSheetClose(); }); }
+    var ldoc = document.getElementById('loreDocFile');
+    if (ldoc && !ldoc._bound) {
+      ldoc._bound = true;
+      ldoc.addEventListener('change', function () {
+        var f = this.files && this.files[0];
+        this.value = '';
+        if (!f) return;
+        var fname = (f.name || '').toLowerCase();
+        var fill = function (text) {
+          if (!text || !text.trim()) { toast('文件里没有读到文字'); return; }
+          text = text.trim();
+          var ta = document.getElementById('loreText');
+          if (ta) ta.value = text;
+          // 标题为空 → 用文件名补
+          var ti = document.getElementById('loreTitle');
+          if (ti && !ti.value.trim()) ti.value = (f.name || '').replace(/\.[^.]+$/, '').slice(0, 24);
+          toast('已导入 ' + text.length + ' 字');
+        };
+        if (fname.endsWith('.docx')) readDocxFile(f, fill);
+        else if (fname.endsWith('.txt')) readTextFile(f, fill);
+        else toast('仅支持 .txt 和 .docx');
+      });
+    }
   })();
 
   /* ========== 人设卡系统（桌面「人设书」）==========
