@@ -801,6 +801,11 @@
     font-size:13px; color:#8A5570; background:linear-gradient(150deg,#FFE9F0,#F3C9DA); overflow:hidden; flex:none; }
   .wx-avatar-lg img{ width:100%; height:100%; object-fit:cover; }
   .chat-time{ text-align:center; font-size:10.5px; color:var(--t-ink-3); padding:2px 0 6px; letter-spacing:.5px; }
+  /* 气泡 App 编辑器 */
+  .bubble-img-preview{ display:flex; align-items:center; justify-content:center; min-height:60px; }
+  .bubble-num{ width:40px; text-align:right; font-size:11px; color:var(--t-accent); flex:none; }
+  .bubble-preview-area{ min-height:70px; display:flex; align-items:center; justify-content:flex-start; padding:4px 2px; }
+  .bubble-preview-area .bubble{ max-width:78%; }
   /* 世界书：按用途分组的折叠列表 */
   .lore-group{ display:flex; flex-direction:column; gap:8px; }
   .lore-group-head{ display:flex; align-items:center; gap:8px; padding:6px 2px; }
@@ -2129,12 +2134,12 @@
      </div>
 
      <div class="flex flex-col gap-1.5 mt-1">
-      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">绑定世界书（可多选）</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">绑定邂逅（可多选）</span>
       <div class="glass-soft rounded-2xl p-3 flex flex-col gap-2">
         <div class="flex items-center justify-between tap" onclick="toggleAccordion('accWorld')">
           <div class="flex flex-col">
-            <span class="text-[13px]" style="color:var(--t-ink)">选择世界背景</span>
-            <span class="text-[10px]" style="color:var(--t-ink-2)">为你们的羁绊设定世界观</span>
+            <span class="text-[13px]" style="color:var(--t-ink)">选择邂逅场景</span>
+            <span class="text-[10px]" style="color:var(--t-ink-2)">线下相遇的时间与地点</span>
           </div>
           <svg class="ic transition-transform" id="ic-accWorld" style="color:var(--t-accent);width:16px;height:16px"><use href="#i-chevron-right"/></svg>
         </div>
@@ -2188,6 +2193,62 @@
      <button id="encSend" class="send-btn tap" aria-label="发送">
       <svg class="ic" style="width:17px;height:17px"><use href="#i-send" /></svg>
      </button>
+    </div>
+   </div>
+  </div>
+  <!-- ================= 覆盖层：气泡（聊天气泡样式） ================= -->
+  <div class="overlay" id="ov-bubble">
+   <div class="flex items-center gap-3 px-4 pt-5 pb-3">
+    <button data-close class="tap w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--t-glass-a)">
+     <svg class="ic" style="width:18px;height:18px"><use href="#i-chevron-left" /></svg>
+    </button>
+    <div class="flex-1 min-w-0">
+     <div class="text-[15px] font-bold" style="color:var(--t-ink)">气泡</div>
+     <div class="text-[11px]" style="color:var(--t-ink-2)">上传气泡图片 · 调整切片 · 应用到聊天</div>
+    </div>
+   </div>
+   <div class="flex-1 overflow-y-auto no-bar px-4 pb-8 flex flex-col gap-4">
+    <div class="set-card">
+     <button class="set-row tap" id="bubbleModeBtn">
+      <svg class="ic set-ic"><use href="#i-grid" /></svg>
+      <span class="set-row-title flex-1">编辑方式</span>
+      <span class="set-row-val" id="bubbleModeVal">一键通用</span>
+      <svg class="ic set-arrow"><use href="#i-chevron-left" /></svg>
+     </button>
+    </div>
+    <div class="set-group">
+     <div class="set-group-title">上传气泡图片</div>
+     <div class="set-card">
+      <div class="set-row set-row-static" style="flex-direction:column;align-items:stretch;gap:10px">
+       <div class="flex gap-3" id="bubbleTabs"></div>
+       <label class="media-btn tap" style="position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:12px">
+        上传气泡图片（送给这一套）
+        <input id="bubbleFile" type="file" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0">
+       </label>
+       <div id="bubbleImgPreview" class="bubble-img-preview"></div>
+      </div>
+     </div>
+    </div>
+    <div class="set-group">
+     <div class="set-group-title">调整切片（九宫格拉伸区域）</div>
+     <div class="set-card">
+      <div class="set-row set-row-static" style="flex-direction:column;align-items:stretch;gap:10px">
+       <div id="bubbleSliceRows"></div>
+       <div class="text-[10px]" style="color:var(--t-ink-3)">切片 = 四角不拉伸，边和中间拉伸。数字是原图上的像素（切多少）。</div>
+      </div>
+     </div>
+    </div>
+    <div class="set-group">
+     <div class="set-group-title">预览</div>
+     <div class="set-card">
+      <div class="set-row set-row-static" style="flex-direction:column;align-items:stretch;gap:10px">
+       <div class="bubble-preview-area" id="bubblePreviewArea"></div>
+      </div>
+     </div>
+    </div>
+    <div class="flex gap-3">
+     <button id="bubbleReset" class="media-btn tap">恢复默认</button>
+     <button id="bubbleSaveBtn" class="media-btn tap" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#4A2F3B;border-color:rgba(255,255,255,.9)">保存并应用</button>
     </div>
    </div>
   </div>
@@ -2286,7 +2347,7 @@
       <div id="wbCharList" class="flex flex-col gap-1.5"></div>
      </div>
      <div class="flex flex-col gap-1.5">
-      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">绑定世界书（可多选，引用已有世界观）</span>
+      <span class="text-[11px] px-1" style="color:var(--t-ink-2)">引用其他邂逅（可多选）</span>
       <div id="wbRefList" class="flex flex-col gap-1.5"></div>
      </div>
      <div class="flex flex-col gap-1.5">
@@ -2803,6 +2864,7 @@
     if (id === 'worldbook') renderWorldbookPage();
     if (id === 'lore') { if (typeof loreLoad === 'function' && !LORE.length) loreLoad(); renderLorePage(); }
     if (id === 'encounter' && typeof renderEncounter === 'function') renderEncounter();
+    if (id === 'bubble' && typeof renderBubblePage === 'function') renderBubblePage();
     if (id === 'widgets') renderWidgetsPage();
     if (id === 'applib') renderAppLib();
     if (id === 'theme') renderThemePage();
@@ -3388,6 +3450,208 @@
 
   // ========== 邂逅页面渲染 ==========
   var wbEditingId = '';
+  /* ---------- 世界书（世界观 / 角色关系 / 指令 / 格式） ---------- */  /* ---------- 气泡 App：自选聊天气泡样式（九宫格切片） ---------- */
+  var BUBBLE_KEY = 'phone.bubble';
+  var BUBBLE = {
+    mode: 'common',   // common = 一键通用；split = 我/TA 分开
+    common: { img: '', slice: { t: 22, r: 22, b: 22, l: 22 }, pad: { t: 8, r: 12, b: 8, l: 12 } },
+    me:     { img: '', slice: { t: 22, r: 22, b: 22, l: 22 }, pad: { t: 8, r: 12, b: 8, l: 12 } },
+    him:    { img: '', slice: { t: 22, r: 22, b: 22, l: 22 }, pad: { t: 8, r: 12, b: 8, l: 12 } },
+    on: false         // 是否启用自定义气泡
+  };
+  var bubbleEditTab = 'common';   // 当前编辑的 tab：common / me / him
+
+  function bubbleLoad() {
+    try {
+      var raw = localStorage.getItem(BUBBLE_KEY);
+      if (!raw) return;
+      var b = JSON.parse(raw);
+      if (b && typeof b === 'object') {
+        if (b.mode) BUBBLE.mode = b.mode;
+        BUBBLE.on = !!b.on;
+        ['common', 'me', 'him'].forEach(function (k) {
+          if (b[k]) {
+            BUBBLE[k].img = b[k].img || '';
+            if (b[k].slice) BUBBLE[k].slice = b[k].slice;
+            if (b[k].pad) BUBBLE[k].pad = b[k].pad;
+          }
+        });
+      }
+    } catch (e) {}
+    bubbleEditTab = (BUBBLE.mode === 'split') ? 'me' : 'common';
+  }
+  function bubblePersist() {
+    try { localStorage.setItem(BUBBLE_KEY, JSON.stringify(BUBBLE)); } catch (e) { toast('气泡样式存不下了'); }
+  }
+  function bubbleCur() { return BUBBLE[bubbleEditTab] || BUBBLE.common; }
+
+  // 把设置应用成一段 CSS，注入 <style id="bubbleCustomCss">
+  function bubbleApply() {
+    var st = document.getElementById('bubbleCustomCss');
+    if (!st) {
+      st = document.createElement('style');
+      st.id = 'bubbleCustomCss';
+      document.head.appendChild(st);
+    }
+    if (!BUBBLE.on) { st.textContent = ''; return; }
+    function rule(cls, conf) {
+      if (!conf || !conf.img) return '';
+      var sl = conf.slice || {}, pd = conf.pad || {};
+      return '.' + cls + '{' +
+        'background:none !important;' +
+        'border-style:solid;border-color:transparent;border-width:0;' +
+        'border-image-source:url("' + String(conf.img).replace(/"/g, '\\"') + '");' +
+        'border-image-slice:' + (sl.t||0) + '% ' + (sl.r||0) + '% ' + (sl.b||0) + '% ' + (sl.l||0) + '% fill;' +
+        'border-image-width:' + (sl.t||0) + '% ' + (sl.r||0) + '% ' + (sl.b||0) + '% ' + (sl.l||0) + '%;' +
+        'border-image-repeat:stretch;' +
+        'padding:' + (pd.t||0) + 'px ' + (pd.r||0) + 'px ' + (pd.b||0) + 'px ' + (pd.l||0) + 'px;' +
+        '}';
+    }
+    var css = '';
+    if (BUBBLE.mode === 'common') {
+      css += rule('bubble-me', BUBBLE.common) + rule('bubble-him', BUBBLE.common);
+    } else {
+      css += rule('bubble-me', BUBBLE.me) + rule('bubble-him', BUBBLE.him);
+    }
+    st.textContent = css;
+  }
+
+  function renderBubbleTabs() {
+    var box = document.getElementById('bubbleTabs');
+    if (!box) return;
+    var tabs = (BUBBLE.mode === 'split') ? [['me', '我（我发的）'], ['him', 'TA（TA 发的）']] : [['common', '通用']];
+    if (tabs.every(function (t) { return t[0] !== bubbleEditTab; })) bubbleEditTab = tabs[0][0];
+    box.innerHTML = tabs.map(function (t) {
+      var on = bubbleEditTab === t[0];
+      return '<button class="tap" data-bubble-tab="' + t[0] + '" style="flex:1;padding:8px 0;border-radius:12px;font-size:12.5px;' +
+        (on ? 'background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#fff;' : 'background:rgba(255,255,255,.6);color:var(--t-ink-2);border:1px solid var(--t-glass-border);') + '">' + esc2(t[1]) + '</button>';
+    }).join('');
+    box.querySelectorAll('[data-bubble-tab]').forEach(function (b) {
+      b.addEventListener('click', function () { bubbleEditTab = b.getAttribute('data-bubble-tab'); renderBubblePage(); });
+    });
+  }
+  function renderBubbleSliceRows() {
+    var box = document.getElementById('bubbleSliceRows');
+    if (!box) return;
+    var conf = bubbleCur();
+    var sl = conf.slice || {}, pd = conf.pad || {};
+    var keys = [['t', '上'], ['r', '右'], ['b', '下'], ['l', '左']];
+    var html = '';
+    keys.forEach(function (k) {
+      html += '<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t-ink-2)">' +
+        '<span style="width:36px">' + k[1] + ' 切片</span>' +
+        '<input type="range" min="0" max="50" step="1" value="' + (sl[k[0]] || 0) + '" data-bubble-slice="' + k[0] + '" style="flex:1;accent-color:#E293B1">' +
+        '<span class="bubble-num" data-bubble-slice-val="' + k[0] + '">' + (sl[k[0]] || 0) + '%</span></label>';
+    });
+    keys.forEach(function (k) {
+      html += '<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t-ink-2)">' +
+        '<span style="width:36px">' + k[1] + ' 内边距</span>' +
+        '<input type="range" min="0" max="30" step="1" value="' + (pd[k[0]] || 0) + '" data-bubble-pad="' + k[0] + '" style="flex:1;accent-color:#E293B1">' +
+        '<span class="bubble-num" data-bubble-pad-val="' + k[0] + '">' + (pd[k[0]] || 0) + 'px</span></label>';
+    });
+    box.innerHTML = html;
+    box.querySelectorAll('[data-bubble-slice]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        var k = inp.getAttribute('data-bubble-slice');
+        bubbleCur().slice[k] = parseInt(inp.value, 10) || 0;
+        var v = box.querySelector('[data-bubble-slice-val="' + k + '"]');
+        if (v) v.textContent = bubbleCur().slice[k] + '%';
+        bubblePreview();
+      });
+    });
+    box.querySelectorAll('[data-bubble-pad]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        var k = inp.getAttribute('data-bubble-pad');
+        bubbleCur().pad[k] = parseInt(inp.value, 10) || 0;
+        var v = box.querySelector('[data-bubble-pad-val="' + k + '"]');
+        if (v) v.textContent = bubbleCur().pad[k] + 'px';
+        bubblePreview();
+      });
+    });
+  }
+  function bubblePreview() {
+    var area = document.getElementById('bubblePreviewArea');
+    if (!area) return;
+    var conf = bubbleCur();
+    if (!conf.img) { area.innerHTML = '<div class="text-[11px] text-center" style="color:var(--t-ink-3)">还没上传气泡图片</div>'; return; }
+    var sl = conf.slice || {}, pd = conf.pad || {};
+    var pv = '<div class="bubble ' + (bubbleEditTab === 'him' ? 'bubble-him' : 'bubble-me') + '" style="' +
+      'background:none;border-style:solid;border-color:transparent;border-width:0;' +
+      'border-image-source:url(' + conf.img + ');' +
+      'border-image-slice:' + (sl.t||0) + '% ' + (sl.r||0) + '% ' + (sl.b||0) + '% ' + (sl.l||0) + '% fill;' +
+      'border-image-width:' + (sl.t||0) + '% ' + (sl.r||0) + '% ' + (sl.b||0) + '% ' + (sl.l||0) + '%;' +
+      'border-image-repeat:stretch;' +
+      'padding:' + (pd.t||0) + 'px ' + (pd.r||0) + 'px ' + (pd.b||0) + 'px ' + (pd.l||0) + 'px;">' +
+      '这是气泡文字的预览，来看看效果怎么样～</div>';
+    area.innerHTML = pv;
+  }
+  function renderBubblePage() {
+    var mv = document.getElementById('bubbleModeVal');
+    if (mv) mv.textContent = (BUBBLE.mode === 'split') ? '我 / TA 分开编辑' : '一键通用';
+    renderBubbleTabs();
+    renderBubbleSliceRows();
+    bubblePreview();
+    // 图片预览
+    var pv = document.getElementById('bubbleImgPreview');
+    if (pv) {
+      var conf = bubbleCur();
+      pv.innerHTML = conf.img
+        ? '<img src="' + conf.img + '" style="max-width:100%;max-height:160px;border-radius:12px">'
+        : '<div class="text-[11px]" style="color:var(--t-ink-3)">还没有图片</div>';
+    }
+  }
+  (function bindBubbleOnce() {
+    var mbtn = document.getElementById('bubbleModeBtn');
+    if (mbtn && !mbtn._b) {
+      mbtn._b = true;
+      mbtn.addEventListener('click', function () {
+        BUBBLE.mode = (BUBBLE.mode === 'common') ? 'split' : 'common';
+        bubbleEditTab = (BUBBLE.mode === 'split') ? 'me' : 'common';
+        renderBubblePage();
+      });
+    }
+    var f = document.getElementById('bubbleFile');
+    if (f && !f._b) {
+      f._b = true;
+      f.addEventListener('change', function () {
+        var file = this.files && this.files[0];
+        this.value = '';
+        if (!file) return;
+        readImage(file, 600, 0.92, function (url) {
+          bubbleCur().img = url;
+          renderBubblePage();
+          toast('图片已上传，可继续调整切片');
+        });
+      });
+    }
+    var sv = document.getElementById('bubbleSaveBtn');
+    if (sv && !sv._b) {
+      sv._b = true;
+      sv.addEventListener('click', function () {
+        BUBBLE.on = true;
+        bubblePersist();
+        bubbleApply();
+        if (typeof renderChat === 'function') renderChat();
+        toast('气泡样式已保存并应用');
+      });
+    }
+    var rs = document.getElementById('bubbleReset');
+    if (rs && !rs._b) {
+      rs._b = true;
+      rs.addEventListener('click', function () {
+        window.showCustomConfirm('恢复默认气泡', '会清除自定义气泡图片与切片，回到默认样式，确定吗？', function () {
+          BUBBLE.on = false; BUBBLE.mode = 'common';
+          BUBBLE.common = { img: '', slice: { t: 22, r: 22, b: 22, l: 22 }, pad: { t: 8, r: 12, b: 8, l: 12 } };
+          BUBBLE.me = JSON.parse(JSON.stringify(BUBBLE.common));
+          BUBBLE.him = JSON.parse(JSON.stringify(BUBBLE.common));
+          bubbleEditTab = 'common';
+          bubblePersist(); bubbleApply(); renderBubblePage();
+          toast('已恢复默认气泡');
+        });
+      });
+    }
+  })();
+
   /* ---------- 世界书（世界观 / 角色关系 / 指令 / 格式） ---------- */
   var LORE_KEY = 'phone.lore';
   var LORE = [];   // [{ id, title, type, text, chars: [] }]
@@ -8803,10 +9067,11 @@
     widgets:    { name: '小组件',    icon: 'i-grid',    open: 'widgets',   page: 2, order: 2 },
     game:       { name: '游戏厅',    icon: 'i-game',    open: 'soon',      page: 2, order: 3, dataName: '游戏厅' },
     takeout:    { name: '点外卖',    icon: 'i-bag',     open: 'soon',      page: 2, order: 4, dataName: '点外卖' },
-    theme:      { name: '美化主题',  icon: 'i-palette', open: 'theme',     page: 2, order: 5 }
+    theme:      { name: '美化主题',  icon: 'i-palette', open: 'theme',     page: 2, order: 5 },
+    bubble:     { name: '气泡',      icon: 'i-smile',   open: 'bubble',    page: 2, order: 6 }
   };
   var APP_ORDER = ['partner', 'phonecheck', 'bond', 'worldbook', 'persona', 'memory', 'lore',
-                   'theater', 'widgets', 'game', 'takeout', 'theme'];
+                   'theater', 'widgets', 'game', 'takeout', 'theme', 'bubble'];
   // 被收纳进 App 库的 app（id 列表）
   var APP_HIDDEN_KEY = 'phone.apphidden';
   var HIDDEN_APPS = [];
@@ -8829,7 +9094,7 @@
         DESK = deskDefaultLayout();
         localStorage.setItem(DESK_KEY, JSON.stringify(DESK));
       }
-      localStorage.setItem(DESK_INIT_KEY, '5');
+      localStorage.setItem(DESK_INIT_KEY, '6');
     } else if (localStorage.getItem(DESK_INIT_KEY) === '1') {
       // v1 → v2 迁移：第一屏默认布局调整 —— 删掉 page1 的 note，名片 3→2 行，app 紧跟到名片下方
       var changed = false;
@@ -8889,6 +9154,14 @@
       deskSave();
       localStorage.setItem(DESK_INIT_KEY, '5');
     }
+    // v5 → v6：桌面新增「气泡」app
+    if (localStorage.getItem(DESK_INIT_KEY) === '5' && !DESK.some(function (d) { return d.kind === 'app' && d.type === 'bubble'; })) {
+      var bubbleItem = { id: deskUid('a'), kind: 'app', type: 'bubble', page: 2, col: 0, row: 0, w: 1, h: 1 };
+      deskPlaceAuto(bubbleItem);
+      DESK.push(bubbleItem);
+      deskSave();
+      localStorage.setItem(DESK_INIT_KEY, '6');
+    }
     // 兼容：老 WIDGETS（无 col/row）→ 迁移到 DESK
     migrateOldWidgets();
     // 修正被写坏的坐标（col/row 为 null / NaN 等）→ 重新自动排位
@@ -8934,7 +9207,7 @@
       items.push({ id: deskUid('a'), kind: 'app', type: aid, page: 1, col: i % 4, row: 3 + Math.floor(i / 4), w: 1, h: 1 });
     });
     // 第二屏：5 个 app
-    var p2apps = ['theater', 'widgets', 'game', 'takeout', 'theme'];
+    var p2apps = ['theater', 'widgets', 'game', 'takeout', 'theme', 'bubble'];
     p2apps.forEach(function (aid, i) {
       items.push({ id: deskUid('a'), kind: 'app', type: aid, page: 2, col: i % 4, row: Math.floor(i / 4), w: 1, h: 1 });
     });
@@ -11174,6 +11447,8 @@
   maskLoad();
   worldbookLoad();
   loreLoad();
+  bubbleLoad();
+  bubbleApply();
   pcardLoad();
   widgetLoad();
   deskLoad();
