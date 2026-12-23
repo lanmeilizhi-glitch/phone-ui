@@ -810,6 +810,7 @@
   .bubble-guide-label{ position:absolute; left:6px; transform:translateY(-100%); font-size:9px; line-height:1.4; padding:1px 6px;
     border-radius:6px; background:#E0567E; color:#fff; }
   .bubble-img-preview{ display:flex; align-items:center; justify-content:center; min-height:60px; }
+  .bubble-whitebar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   .bubble-num{ width:40px; text-align:right; font-size:11px; color:var(--t-accent); flex:none; }
   .bubble-preview-area{ min-height:70px; display:flex; align-items:center; justify-content:flex-start; padding:4px 2px; }
   .bubble-preview-area .bubble{ max-width:78%; }
@@ -2233,6 +2234,15 @@
         <input id="bubbleFile" type="file" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0">
        </label>
        <div id="bubbleImgPreview" class="bubble-img-preview"></div>
+       <div class="bubble-whitebar">
+        <button id="bubbleWhiteBtn" class="media-btn tap" style="flex:none;padding:8px 12px;font-size:12px">一键去白底</button>
+        <button id="bubbleWhiteUndo" class="media-btn tap" style="flex:none;padding:8px 12px;font-size:12px;display:none">还原原图</button>
+        <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--t-ink-2);flex:1">
+          <span>白度阈值</span>
+          <input id="bubbleWhiteThr" type="range" min="200" max="255" step="1" value="240" style="flex:1;accent-color:#E293B1">
+          <span class="bubble-num" id="bubbleWhiteThrVal">240</span>
+        </label>
+       </div>
       </div>
      </div>
     </div>
@@ -3467,6 +3477,51 @@
     on: false         // 是否启用自定义气泡
   };
   var bubbleEditTab = 'common';   // 当前编辑的 tab：common / me / him
+  var bubbleOrigImg = {};   // tab -> 原图（去白底前，供「还原原图」）
+
+  // 从边缘连通的「白色」抠掉（flood fill），返回新的 PNG dataURL
+  function bubbleRemoveWhite(imgUrl, thr, cb) {
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function () {
+      try {
+        var W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+        var cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        var ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        var id = ctx.getImageData(0, 0, W, H);
+        var d = id.data;
+        var isWhite = function (i) {
+          return d[i] >= thr && d[i + 1] >= thr && d[i + 2] >= thr && d[i + 3] > 0;
+        };
+        var visited = new Uint8Array(W * H);
+        var stack = [];
+        function push(x, y) {
+          if (x < 0 || y < 0 || x >= W || y >= H) return;
+          var k = y * W + x;
+          if (visited[k]) return;
+          if (!isWhite(k * 4)) return;
+          visited[k] = 1;
+          stack.push(k);
+        }
+        for (var x = 0; x < W; x++) { push(x, 0); push(x, H - 1); }
+        for (var y = 0; y < H; y++) { push(0, y); push(W - 1, y); }
+        while (stack.length) {
+          var k = stack.pop();
+          var px = k % W, py = (k - px) / W;
+          d[k * 4 + 3] = 0;
+          push(px - 1, py); push(px + 1, py); push(px, py - 1); push(px, py + 1);
+        }
+        ctx.putImageData(id, 0, 0);
+        cb(cv.toDataURL('image/png'));
+      } catch (e) { cb(''); }
+    };
+    img.onerror = function () { cb(''); };
+    img.src = imgUrl;
+  }
+
+  var bubbleEditTab = 'common';   // 当前编辑的 tab：common / me / him
 
   function bubbleLoad() {
     try {
@@ -3611,6 +3666,8 @@
   function renderBubblePage() {
     var mv = document.getElementById('bubbleModeVal');
     if (mv) mv.textContent = (BUBBLE.mode === 'split') ? '我 / TA 分开编辑' : '一键通用';
+    var wu = document.getElementById('bubbleWhiteUndo');
+    if (wu) wu.style.display = bubbleOrigImg[bubbleEditTab] ? '' : 'none';
     renderBubbleTabs();
     renderBubbleSliceRows();
     bubblePreview();
@@ -3652,6 +3709,7 @@
         this.value = '';
         if (!file) return;
         readImage(file, 600, 0.92, function (url) {
+          bubbleOrigImg[bubbleEditTab] = url;
           bubbleCur().img = url;
           renderBubblePage();
           toast('图片已上传，可继续调整切片');
@@ -3667,6 +3725,42 @@
         bubbleApply();
         if (typeof renderChat === 'function') renderChat();
         toast('气泡样式已保存并应用');
+      });
+    }
+    var wb = document.getElementById('bubbleWhiteBtn');
+    if (wb && !wb._b) {
+      wb._b = true;
+      wb.addEventListener('click', function () {
+        var conf = bubbleCur();
+        if (!conf.img) { toast('先上传气泡图片'); return; }
+        if (!bubbleOrigImg[bubbleEditTab]) bubbleOrigImg[bubbleEditTab] = conf.img;
+        var thr = parseInt((document.getElementById('bubbleWhiteThr') || {}).value, 10) || 240;
+        toast('正在去白底…');
+        bubbleRemoveWhite(conf.img, thr, function (out) {
+          if (!out) { toast('去白底失败'); return; }
+          conf.img = out;
+          renderBubblePage();
+          toast('已去白底（可调阈值再点，或点「还原原图」）');
+        });
+      });
+    }
+    var wu = document.getElementById('bubbleWhiteUndo');
+    if (wu && !wu._b) {
+      wu._b = true;
+      wu.addEventListener('click', function () {
+        var orig = bubbleOrigImg[bubbleEditTab];
+        if (!orig) { toast('没有可还原的原图'); return; }
+        bubbleCur().img = orig;
+        renderBubblePage();
+        toast('已还原原图');
+      });
+    }
+    var wt = document.getElementById('bubbleWhiteThr');
+    if (wt && !wt._b) {
+      wt._b = true;
+      wt.addEventListener('input', function () {
+        var v = document.getElementById('bubbleWhiteThrVal');
+        if (v) v.textContent = wt.value;
       });
     }
     var rs = document.getElementById('bubbleReset');
