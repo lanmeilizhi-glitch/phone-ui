@@ -5563,12 +5563,12 @@
         var a = data && data.data && data.data.audio;
         if (!a && data && data.audio) a = data.audio;
         if (!a) {
-          // 把 MiniMax 自己报的错显示出来（模型不对 / 音色不对 等）
+          // 把 MiniMax 自己报的错显示出来（模型不对 / 音色不对 等），并附上本次用的模型名
           var br = data && data.base_resp;
           var detail = br && (br.status_msg || ('status_code=' + br.status_code));
           if (!detail && data && data.msg) detail = data.msg;
           if (!detail && data && data.error && data.error.message) detail = data.error.message;
-          throw new Error(detail ? ('没有返回音频：' + detail) : '没有返回音频');
+          throw new Error((detail ? ('没有返回音频：' + detail) : '没有返回音频') + '（model=' + body.model + '）');
         }
         var out;
         if (/^data:/.test(a)) out = a;
