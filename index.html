@@ -6103,6 +6103,32 @@
     }
     return reply;
   }
+  // 补译：双语开着但模型没按格式回时，把这句话翻成中文补上 m.zh
+  function translateToZh(text, cb) {
+    var cfg = apiActive();
+    if (!cfg || !cfg.url) { cb(''); return; }
+    var body = {
+      model: cfg.model || '',
+      temperature: 0.3,
+      max_tokens: 400,
+      messages: [
+        { role: 'system', content: '你是翻译。把用户给的那句话翻译成自然的中文，只输出中文译文本身，不要解释、不要引号。' },
+        { role: 'user', content: String(text || '').slice(0, 600) }
+      ]
+    };
+    fetch(apiEndpoint(cfg, '/chat/completions'), {
+      method: 'POST',
+      headers: apiHeaders(cfg),
+      body: JSON.stringify(body)
+    }).then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then(function (data) {
+        var ch = data && data.choices && data.choices[0];
+        var t = ch && ch.message && ch.message.content;
+        if (typeof t !== 'string') t = ch && ch.text;
+        cb(String(t || '').replace(/^\s*["“]|["”]\s*$/g, '').trim());
+      })['catch'](function () { cb(''); });
+  }
+
   function apiChat(cfg, c, history, extraSystem) {
     var body = {
       model: cfg.model || '',
@@ -6405,6 +6431,14 @@
       if (state.bilingual) {
         var parsed = parseBilingualReply(reply);
         if (parsed) { msg.foreign = parsed.foreign; msg.en = parsed.foreign; msg.zh = parsed.zh; msg.text = parsed.foreign; }
+        else {
+          // 模型没按双语格式回：异步补一句中文翻译，填到 msg.zh
+          translateToZh(reply, function (zh) {
+            if (!zh) return;
+            msg.zh = zh;
+            try { renderChat(); } catch (e) {}
+          });
+        }
       }
       msg._fresh = true;
       // 语音回复：开启后 TA 的话会用 TTS 合成语音发出来
@@ -6495,6 +6529,13 @@
       if (state.bilingual) {
         var parsed = parseBilingualReply(reply);
         if (parsed) { nm.foreign = parsed.foreign; nm.en = parsed.foreign; nm.zh = parsed.zh; nm.text = parsed.foreign; }
+        else {
+          translateToZh(reply, function (zh) {
+            if (!zh) return;
+            nm.zh = zh;
+            try { renderChat(); } catch (e) {}
+          });
+        }
       }
       nm._fresh = true;
       var cur = charChats(state.currentChar);
