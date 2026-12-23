@@ -857,6 +857,7 @@
   .voice-opt{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:11px 13px; border-radius:14px;
     background:var(--t-glass-a); border:1px solid rgba(246,204,220,.7); font-size:13px; color:var(--t-ink); }
   .voice-opt:active{ background:#fff; }
+  .stt-sep{ height:1px; background:rgba(var(--t-shadow),.16); margin:4px 0; }
   .voice-compose{ display:flex; align-items:center; gap:8px; }
   .voice-send{ flex:none; width:38px; height:38px; border-radius:999px; display:flex; align-items:center; justify-content:center;
     background:linear-gradient(135deg,#F0A9C2,#E293B1); box-shadow:0 3px 10px rgba(226,147,177,.4); }
@@ -1454,16 +1455,17 @@
   </div>
   <!-- ================= 覆盖层：通话 ================= -->
   <div class="overlay" id="ov-call">
-   <div class="flex-1 flex flex-col items-center justify-center gap-6 px-8">
-    <div class="text-[13px] tracking-widest" style="color:var(--t-ink-2)">正在呼叫</div>
-    <div class="w-32 h-32 rounded-full p-1 soft-shadow" style="background:linear-gradient(135deg,#F6CCDC,#FFF)">
-     <div class="w-full h-full rounded-full flex items-center justify-center font-song text-4xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889">柚</div>
+   <div class="flex-1 flex flex-col items-center gap-4 px-6 pt-8 pb-6">
+    <div class="text-[13px] tracking-widest" style="color:var(--t-ink-2)">语音通话</div>
+    <div class="w-28 h-28 rounded-full p-1 soft-shadow" style="background:linear-gradient(135deg,#F6CCDC,#FFF)">
+     <div id="callAvatar" class="w-full h-full rounded-full flex items-center justify-center font-song text-3xl" style="background:linear-gradient(150deg,#FFE9F0,#F6CCDC);color:#B47889;background-size:cover;background-position:center">柚</div>
     </div>
-    <div class="font-song text-2xl" style="color:var(--t-ink)">小柚</div>
+    <div id="callName" class="font-song text-2xl" style="color:var(--t-ink)">小柚</div>
     <div id="callStatus" class="text-[13px]" style="color:var(--t-ink-2)">等待对方接听…</div>
-    <div class="flex items-center gap-8 pt-6">
-     <button class="w-14 h-14 rounded-full flex items-center justify-center tap" style="background:var(--t-glass-a);color:var(--t-ink)">
-      <svg class="ic" style="width:20px;height:20px">
+    <div id="callLog" class="flex-1 w-full overflow-y-auto no-bar flex flex-col gap-2 py-2" style="max-height:38vh"></div>
+    <div class="flex items-center gap-8 pt-2">
+     <button id="callMic" class="w-16 h-16 rounded-full flex items-center justify-center tap soft-shadow" style="background:linear-gradient(135deg,#F6CCDC,#EFAFC7);color:#fff">
+      <svg class="ic" style="width:22px;height:22px">
        <use href="#i-mic" />
       </svg>
      </button>
@@ -1472,12 +1474,8 @@
        <use href="#i-phone" />
       </svg>
      </button>
-     <button class="w-14 h-14 rounded-full flex items-center justify-center tap" style="background:var(--t-glass-a);color:var(--t-ink)">
-      <svg class="ic" style="width:20px;height:20px">
-       <use href="#i-video" />
-      </svg>
-     </button>
     </div>
+    <div id="callMicHint" class="text-[11px]" style="color:var(--t-ink-3)">按住说话（需要麦克风权限 + 语音识别接口）</div>
    </div>
   </div>
   <!-- ================= 覆盖层：设置 ================= -->
@@ -1834,6 +1832,15 @@
       <input id="vaTemp" type="range" min="0" max="1" step="0.1" value="0.7" style="width:100%;accent-color:#E293B1">
       <div class="text-[10px] px-1" style="color:var(--t-ink-3)">越低越稳、越高越有情绪起伏（0~1）</div>
      </div>
+     <!-- 语音识别（STT） -->
+     <div class="stt-sep"></div>
+     <div class="text-[11px] px-1" style="color:var(--t-ink-2)">语音识别（STT · 把你说的话转成文字）</div>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">识别接口地址</span>
+      <input id="vaSttUrl" class="field" maxlength="200" placeholder="https://api.minimax.cn/v1/speech_to_text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">识别模型</span>
+      <input id="vaSttModel" class="field" maxlength="60" placeholder="asr-1.0" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+     <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">识别语言（可选）</span>
+      <input id="vaSttLang" class="field" maxlength="12" placeholder="zh / en / ja / ko，留空 = 自动混合识别" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
      <div class="flex gap-3 pt-1">
       <button id="vaTest" class="media-btn tap">试听</button>
       <button id="vaCancel" class="media-btn tap">取消</button>
@@ -2640,7 +2647,7 @@
     if (id === 'phonecheck') renderPhoneCheck();
     if (id === 'api') apiRenderList();
     if (id === 'theater') renderStory();
-    if (id === 'call') startCallTimer();
+    if (id === 'call') { startCallTimer(); if (typeof callInit === 'function') callInit(); }
     if (id === 'persona-card') renderPersonaCardOverlay();
     if (id === 'worldbook') renderWorldbookPage();
     if (id === 'lore') { if (typeof loreLoad === 'function' && !LORE.length) loreLoad(); renderLorePage(); }
@@ -5381,7 +5388,7 @@
 
   /* ---------- 语音接口（MiniMax TTS） ---------- */
   var VOICE_API_KEY = 'phone.voiceapi';
-  var VOICE_API = { url: 'https://api.minimaxi.com/v1/t2a_v2', key: '', groupId: '', model: 'speech-02-hd', voiceId: 'male-qn-qingse', temp: 0.7 };
+  var VOICE_API = { url: 'https://api.minimaxi.com/v1/t2a_v2', key: '', groupId: '', model: 'speech-02-hd', voiceId: 'male-qn-qingse', temp: 0.7, sttUrl: 'https://api.minimax.cn/v1/speech_to_text', sttModel: 'asr-1.0', sttLang: '' };
   function voiceApiLoad() {
     try {
       var raw = localStorage.getItem(VOICE_API_KEY);
@@ -5394,6 +5401,9 @@
         if (p.model) VOICE_API.model = p.model;
         if (p.voiceId) VOICE_API.voiceId = p.voiceId;
         if (typeof p.temp === 'number') VOICE_API.temp = p.temp;
+        if (p.sttUrl) VOICE_API.sttUrl = p.sttUrl;
+        if (p.sttModel) VOICE_API.sttModel = p.sttModel;
+        if (typeof p.sttLang === 'string') VOICE_API.sttLang = p.sttLang;
       }
     } catch (e) {}
   }
@@ -5417,6 +5427,10 @@
     if (v) v.value = VOICE_API.voiceId || '';
     if (t) t.value = String(VOICE_API.temp != null ? VOICE_API.temp : 0.7);
     if (tv) tv.textContent = String(VOICE_API.temp != null ? VOICE_API.temp : 0.7);
+    var su = document.getElementById('vaSttUrl'), sm = document.getElementById('vaSttModel'), sl = document.getElementById('vaSttLang');
+    if (su) su.value = VOICE_API.sttUrl || '';
+    if (sm) sm.value = VOICE_API.sttModel || '';
+    if (sl) sl.value = VOICE_API.sttLang || '';
     voiceSheet.classList.add('open');
   }
   function voiceSheetClose() { if (voiceSheet) voiceSheet.classList.remove('open'); }
@@ -5427,7 +5441,10 @@
       groupId: (document.getElementById('vaGroup').value || '').trim(),
       model: (document.getElementById('vaModel').value || '').trim(),
       voiceId: (document.getElementById('vaVoice').value || '').trim(),
-      temp: parseFloat(document.getElementById('vaTemp').value) || 0
+      temp: parseFloat(document.getElementById('vaTemp').value) || 0,
+      sttUrl: (document.getElementById('vaSttUrl').value || '').trim(),
+      sttModel: (document.getElementById('vaSttModel').value || '').trim(),
+      sttLang: (document.getElementById('vaSttLang').value || '').trim()
     };
   }
   function voiceSheetSave() {
@@ -5437,6 +5454,9 @@
     VOICE_API.model = v.model || 'speech-02-hd';
     VOICE_API.voiceId = v.voiceId || VOICE_API.voiceId;
     VOICE_API.temp = v.temp;
+    VOICE_API.sttUrl = v.sttUrl || 'https://api.minimax.cn/v1/speech_to_text';
+    VOICE_API.sttModel = v.sttModel || 'asr-1.0';
+    VOICE_API.sttLang = v.sttLang || '';
     voiceApiSave();
     var sum = document.getElementById('voiceApiSummary');
     if (sum) sum.textContent = voiceApiSummaryText();
@@ -5494,6 +5514,55 @@
       })['catch'](reject);
     });
   }
+  /* ---------- 语音识别 STT（MiniMax speech_to_text） ---------- */
+  function voiceSttReady() { return !!(VOICE_API.key && (VOICE_API.sttUrl || '').trim()); }
+  // 把音频 Blob 或 dataURL 转成 File 后上传识别；返回 Promise<{text, duration}>
+  function voiceApiSTT(audio, mime, filename) {
+    return new Promise(function (resolve, reject) {
+      if (!voiceSttReady()) { reject(new Error('未配置语音识别（在语音接口里填 Key）')); return; }
+      // 统一成 Blob
+      var toBlob = function (cb) {
+        if (audio instanceof Blob) { cb(audio); return; }
+        if (typeof audio === 'string' && /^data:/.test(audio)) {
+          try {
+            var parts = audio.split(',');
+            var bin = atob(parts[1] || '');
+            var arr = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            var mt = (audio.match(/^data:([^;]+)/) || [])[1] || mime || 'audio/wav';
+            cb(new Blob([arr], { type: mt }));
+            return;
+          } catch (e) { reject(new Error('音频数据解析失败')); return; }
+        }
+        reject(new Error('没有可识别的音频'));
+      };
+      toBlob(function (blob) {
+        var fd = new FormData();
+        fd.append('model', VOICE_API.sttModel || 'asr-1.0');
+        var name = filename || ('voice.' + (/wav/.test(blob.type) ? 'wav' : /mp3/.test(blob.type) ? 'mp3' : /m4a|mp4/.test(blob.type) ? 'm4a' : 'webm'));
+        fd.append('file', blob, name);
+        fd.append('response_format', 'json');
+        fd.append('stream', 'false');
+        var headers = { 'Authorization': 'Bearer ' + VOICE_API.key };
+        if (VOICE_API.sttLang) headers['language'] = VOICE_API.sttLang;
+        fetch(VOICE_API.sttUrl, { method: 'POST', headers: headers, body: fd })
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function (data) {
+            var t = data && (data.text || (data.data && data.data.text));
+            if (t == null) {
+              // 有时返回 base_resp 错误
+              var br = data && data.base_resp;
+              throw new Error((br && (br.status_msg || ('status_code=' + br.status_code))) || '没有返回识别文字');
+            }
+            resolve({ text: String(t).trim(), duration: (data && data.duration) || 0 });
+          })['catch'](reject);
+      });
+    });
+  }
+
   var _voiceAudio = null;
   var voicePlayState = { idx: -1, paused: false };
   function playVoiceDataUrl(url) {
@@ -8715,6 +8784,170 @@
     }, 1000);
   }
   function stopCallTimer() { if (callTimer) { clearInterval(callTimer); callTimer = null; } }
+  (function bindCallMicOnce() {
+    var mic = document.getElementById('callMic');
+    if (!mic || mic._bound) return;
+    mic._bound = true;
+    var start = function (e) { e.preventDefault(); callStartRec(); };
+    var end = function (e) { e.preventDefault(); callStopRec(); };
+    mic.addEventListener('pointerdown', start);
+    mic.addEventListener('pointerup', end);
+    mic.addEventListener('pointerleave', end);
+    mic.addEventListener('pointercancel', end);
+    mic.addEventListener('touchstart', function (e) { e.preventDefault(); callStartRec(); }, { passive: false });
+    mic.addEventListener('touchend', function (e) { e.preventDefault(); callStopRec(); }, { passive: false });
+  })();
+  /* ---------- 语音通话：按住说话 → STT → TA 回复 → TTS ---------- */
+  var callRecorder = null, callChunks = [], callStream = null, callListening = false;
+  function callChar() { return charById(state.currentChar) || { name: 'TA', id: state.currentChar }; }
+  function callLogAdd(who, text, cls) {
+    var log = document.getElementById('callLog');
+    if (!log) return;
+    var d = document.createElement('div');
+    d.style.cssText = 'font-size:12px;line-height:1.5;padding:6px 10px;border-radius:12px;max-width:86%;' + (who === 'me'
+      ? 'align-self:flex-end;background:rgba(246,204,220,.65);color:var(--t-ink);'
+      : 'align-self:flex-start;background:rgba(255,255,255,.7);color:var(--t-ink);');
+    d.textContent = (who === 'me' ? '我：' : (callChar().name || 'TA') + '：') + text;
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+  }
+  function callInit() {
+    var c = callChar();
+    var av = document.getElementById('callAvatar');
+    if (av) {
+      if (c.avatar) { av.style.backgroundImage = 'url(' + c.avatar + ')'; av.style.color = 'transparent'; }
+      else { av.style.backgroundImage = ''; av.style.color = '#B47889'; av.textContent = charWord(c); }
+    }
+    var nm = document.getElementById('callName'); if (nm) nm.textContent = c.name || 'TA';
+    var lg = document.getElementById('callLog'); if (lg) lg.innerHTML = '';
+    var hint = document.getElementById('callMicHint');
+    if (hint) hint.textContent = voiceSttReady() ? '按住中间的麦克风说话' : '先在「接口设置 → 语音接口」里填好 Key 和语音识别';
+  }
+  function callStopRecorder() {
+    if (callRecorder && callRecorder.state !== 'inactive') { try { callRecorder.stop(); } catch (e) {} }
+    if (callStream) { try { callStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} callStream = null; }
+  }
+  function callStartRec() {
+    if (callListening) return;
+    var hint = document.getElementById('callMicHint');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      if (hint) hint.textContent = '这个浏览器不支持录音';
+      return;
+    }
+    if (!voiceSttReady()) {
+      if (hint) hint.textContent = '先在「接口设置 → 语音接口」里填好 Key 和语音识别';
+      return;
+    }
+    callListening = true;
+    if (hint) hint.textContent = '正在录音…松开发送';
+    var mic = document.getElementById('callMic');
+    if (mic) mic.style.background = 'linear-gradient(135deg,#E293B1,#D2708F)';
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      callStream = stream;
+      callChunks = [];
+      try {
+        callRecorder = new MediaRecorder(stream);
+      } catch (e) {
+        callListening = false; callStopRecorder();
+        if (hint) hint.textContent = '录音启动失败：' + (e && e.message);
+        return;
+      }
+      callRecorder.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) callChunks.push(ev.data); };
+      callRecorder.onstop = function () {
+        callListening = false;
+        if (mic) mic.style.background = 'linear-gradient(135deg,#F6CCDC,#EFAFC7)';
+        var blob = new Blob(callChunks, { type: (callRecorder && callRecorder.mimeType) || 'audio/webm' });
+        if (!blob.size) { if (hint) hint.textContent = '没录到声音'; return; }
+        callAfterRecord(blob);
+      };
+      callRecorder.start();
+    })['catch'](function (e) {
+      callListening = false;
+      if (hint) hint.textContent = '麦克风权限被拒绝或不可用：' + (e && e.message);
+    });
+  }
+  function callStopRec() {
+    if (callRecorder && callRecorder.state === 'recording') { callRecorder.stop(); }
+  }
+  // 录音 Blob → 识别 → 发消息 → 等 TA 回复 → TTS 播放
+  function callAfterRecord(blob) {
+    var hint = document.getElementById('callMicHint');
+    if (hint) hint.textContent = '正在识别…';
+    // 转 wav（MiniMax 支持列表里没有 webm，统一转 wav 最稳）
+    blobToWavBlob(blob).then(function (wav) {
+      return voiceApiSTT(wav, 'audio/wav', 'call.wav');
+    }, function () {
+      return voiceApiSTT(blob, blob.type, 'call.webm');
+    }).then(function (r) {
+      var text = (r && r.text || '').trim();
+      if (!text) { if (hint) hint.textContent = '没听清，再说一次'; return; }
+      callLogAdd('me', text);
+      if (hint) hint.textContent = '已发送：' + text;
+      var c = callChar();
+      var msgs = charChats(c.id);
+      var beforeLen = msgs.length;
+      pushMyMessage({ me: true, text: text });
+      respondChat();
+      if (hint) hint.textContent = 'TA 正在回复…';
+      // 等 TA 的回复出现
+      var wait = setInterval(function () {
+        var cur = charChats(c.id);
+        if (cur.length > beforeLen && !cur[cur.length - 1].me) {
+          clearInterval(wait);
+          var reply = cur[cur.length - 1];
+          callLogAdd('ta', reply.text || '');
+          if (hint) hint.textContent = '按住中间的麦克风说话';
+          // TTS 读出 TA 的回复
+          if (voiceApiReady()) {
+            voiceApiTTS(reply.text || '').then(function (url) { playVoiceDataUrl(url); })['catch'](function () {});
+          }
+        }
+      }, 250);
+      // 最多等 30 秒
+      setTimeout(function () { clearInterval(wait); }, 30000);
+    })['catch'](function (e) {
+      if (hint) hint.textContent = '识别失败：' + ((e && e.message) || '请求失败');
+    });
+  }
+  // 把录音的 webm/blob 转成 wav（用 WebAudio 解码再编码）
+  function blobToWavBlob(blob) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var fr = new FileReader();
+        fr.onload = function () {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          var ctx = new Ctx();
+          var buf = fr.result;
+          ctx.decodeAudioData(buf, function (audioBuf) {
+            try { resolve(encodeWav(audioBuf)); } catch (e) { reject(e); }
+          }, function (e) { reject(e || new Error('解码失败')); });
+        };
+        fr.onerror = function () { reject(new Error('读取录音失败')); };
+        fr.readAsArrayBuffer(blob);
+      } catch (e) { reject(e); }
+    });
+  }
+  function encodeWav(audioBuf) {
+    var numCh = 1, sampleRate = audioBuf.sampleRate;
+    var ch0 = audioBuf.getChannelData(0);
+    var len = ch0.length;
+    var buffer = new ArrayBuffer(44 + len * 2);
+    var view = new DataView(buffer);
+    var writeStr = function (off, str) { for (var i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+    writeStr(0, 'RIFF'); view.setUint32(4, 36 + len * 2, true); writeStr(8, 'WAVE');
+    writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, numCh, true); view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * numCh * 2, true); view.setUint16(32, numCh * 2, true); view.setUint16(34, 16, true);
+    writeStr(36, 'data'); view.setUint32(40, len * 2, true);
+    var off = 44;
+    for (var i = 0; i < len; i++) {
+      var s = Math.max(-1, Math.min(1, ch0[i]));
+      view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      off += 2;
+    }
+    return new Blob([view], { type: 'audio/wav' });
+  }
+
 
   /* ---------- 通用模块内容 ---------- */
   function soonBody() {
