@@ -1842,7 +1842,10 @@
      <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">GroupId</span>
       <input id="vaGroup" class="field" maxlength="80" placeholder="MiniMax 控制台里的 GroupId" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
      <label class="flex flex-col gap-1.5"><span class="text-[11px] px-1" style="color:var(--t-ink-2)">模型</span>
-      <input id="vaModel" class="field" maxlength="60" placeholder="speech-02-hd / speech-02-turbo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <select id="vaModel" class="field" style="width:100%;height:40px;font-size:13px">
+       <option value="Speech-02-HD">Speech-02-HD</option>
+       <option value="Speech-02-Turbo">Speech-02-Turbo</option>
+      </select></label>
      <div class="flex items-center gap-3">
       <button id="vaFetch" class="api-mini tap flex items-center gap-1.5" style="padding:8px 14px;font-size:12px">
        <svg class="ic" style="width:14px;height:14px"><use href="#i-refresh" /></svg>
@@ -5046,7 +5049,7 @@
         icon('volume', 15, 'currentColor') +
         '<span class="wave">' + bars + '</span>' +
         '<span class="voice-dur">' + esc2(m.dur || '') + '</span></div>' +
-        '<div class="voice-text">' + esc2(m.text || '') + '</div>';
+        '<div class="voice-text">' + esc2((m.zh && String(m.zh).trim()) ? m.zh : (m.text || '')) + '</div>';
     }
     // 红包 / 转账
     if (m.kind === 'redpacket' || m.kind === 'transfer') {
@@ -5477,7 +5480,14 @@
     if (u) u.value = VOICE_API.url || '';
     if (k) k.value = VOICE_API.key || '';
     if (g) g.value = VOICE_API.groupId || '';
-    if (m) m.value = VOICE_API.model || '';
+    if (m) {
+      // 若存的模型不在下拉里（旧值），补一个 option，避免 value 被清空
+      var curModel = VOICE_API.model || 'Speech-02-HD';
+      var hasOpt = false;
+      for (var i = 0; i < m.options.length; i++) { if (m.options[i].value === curModel) { hasOpt = true; break; } }
+      if (!hasOpt) { var op = document.createElement('option'); op.value = curModel; op.textContent = curModel; m.appendChild(op); }
+      m.value = curModel;
+    }
     if (v) v.value = VOICE_API.voiceId || '';
     if (t) t.value = String(VOICE_API.temp != null ? VOICE_API.temp : 0.7);
     if (tv) tv.textContent = String(VOICE_API.temp != null ? VOICE_API.temp : 0.7);
@@ -9979,7 +9989,7 @@
       var hint = document.getElementById('vaFetchHint');
       if (hint) hint.textContent = '正在拉取…';
       // 常用 TTS 模型兜底（MiniMax 的 /models 列表可能只返回对话模型）
-      var TTS_PRESET = ['Speech-2.8-HD', 'Speech-2.8-Turbo', 'Speech-2.6-HD', 'Speech-2.6-Turbo', 'Speech-02-HD', 'Speech-02-Turbo'];
+      var TTS_PRESET = ['Speech-02-HD', 'Speech-02-Turbo'];
       var pickTTS = function (names) {
         var isTts = function (n) { return /speech|tts|audio|voice/i.test(n) && !/video|music|image/i.test(n); };
         var filtered = names.filter(isTts);
