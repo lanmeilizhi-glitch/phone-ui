@@ -2886,14 +2886,30 @@
     var reader = new FileReader();
     reader.onload = function () {
       var buf = reader.result;
+      // 有些「.txt」其实是改了后缀的 docx（zip，开头是 PK\x03\x04）→ 按 docx 处理
+      try {
+        var _b = new Uint8Array(buf, 0, Math.min(4, buf.byteLength || 0));
+        if (_b.length >= 2 && _b[0] === 0x50 && _b[1] === 0x4B) {
+          readDocxFile(file, cb);
+          return;
+        }
+      } catch (e0) {}
       var text = '';
       try {
-        // 先按 UTF-8 严格解码；不合法（比如 GBK 编码的中文 txt）就退回 GBK/GB18030
-        try {
-          text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
-        } catch (e1) {
-          try { text = new TextDecoder('gb18030').decode(buf); }
-          catch (e2) { text = new TextDecoder('utf-8').decode(buf); }
+        var _u8 = new Uint8Array(buf, 0, Math.min(4, buf.byteLength || 0));
+        // UTF-16（Windows 记事本「Unicode」存的长这样）
+        if (_u8.length >= 2 && _u8[0] === 0xFF && _u8[1] === 0xFE) {
+          text = new TextDecoder('utf-16le').decode(buf);
+        } else if (_u8.length >= 2 && _u8[0] === 0xFE && _u8[1] === 0xFF) {
+          text = new TextDecoder('utf-16be').decode(buf);
+        } else {
+          // 先按 UTF-8 严格解码；不合法（比如 GBK 编码的中文 txt）就退回 GBK/GB18030
+          try {
+            text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+          } catch (e1) {
+            try { text = new TextDecoder('gb18030').decode(buf); }
+            catch (e2) { text = new TextDecoder('utf-8').decode(buf); }
+          }
         }
       } catch (e) {
         text = String(buf || '');
