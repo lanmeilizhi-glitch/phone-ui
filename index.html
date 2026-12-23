@@ -801,6 +801,24 @@
     font-size:13px; color:#8A5570; background:linear-gradient(150deg,#FFE9F0,#F3C9DA); overflow:hidden; flex:none; }
   .wx-avatar-lg img{ width:100%; height:100%; object-fit:cover; }
   .chat-time{ text-align:center; font-size:10.5px; color:var(--t-ink-3); padding:2px 0 6px; letter-spacing:.5px; }
+  /* 世界书：按用途分组的折叠列表 */
+  .lore-group{ display:flex; flex-direction:column; gap:8px; }
+  .lore-group-head{ display:flex; align-items:center; gap:8px; padding:6px 2px; }
+  .lore-group-dot{ width:8px; height:8px; border-radius:99px; flex:none; }
+  .lore-group-name{ font-size:12.5px; color:var(--t-ink); font-weight:bold; }
+  .lore-group-count{ font-size:11px; color:var(--t-ink-3); }
+  .lore-group-arrow{ margin-left:auto; transform:rotate(-90deg); transition:transform .2s ease; color:var(--t-ink-3); display:flex; }
+  .lore-group-arrow.open{ transform:rotate(90deg); }
+  .lore-group-body{ display:flex; flex-direction:column; gap:8px; }
+  .lore-row{ background:var(--t-glass-a); border:1px solid var(--t-glass-border); border-radius:16px; overflow:hidden; }
+  .lore-row-main{ display:flex; align-items:center; gap:6px; padding:10px 12px; }
+  .lore-row-title{ flex:1; min-width:0; display:flex; align-items:center; gap:8px; text-align:left; }
+  .lore-row-name{ font-size:14px; font-weight:600; color:var(--t-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lore-row-arrow{ flex:none; transform:rotate(-90deg); transition:transform .2s ease; color:var(--t-ink-3); display:flex; }
+  .lore-row-arrow.open{ transform:rotate(90deg); }
+  .lore-mini-btn{ flex:none; padding:4px 10px; font-size:11px; color:var(--t-accent);
+    border:1px solid rgba(226,147,177,.4); border-radius:12px; background:var(--t-glass-b); }
+  .lore-row-body{ padding:0 14px 12px 14px; }
   /* 邂逅场景：剧本式文字（不是气泡） */
   .enc-line{ display:flex; gap:8px; align-items:baseline; line-height:1.85; font-size:13.5px; }
   .enc-who{ flex:none; font-family:var(--app-song); font-size:12.5px; color:var(--t-accent); letter-spacing:.5px; }
@@ -3395,6 +3413,9 @@
     for (var i = 0; i < LORE.length; i++) if (LORE[i].id === id) return LORE[i];
     return null;
   }
+  var loreFoldOpen = {};   // scope -> 是否展开
+  var loreItemOpen = {};   // lore id -> 是否显示正文
+
   window.renderLorePage = function () {
     var box = document.getElementById('loreList');
     if (!box) return;
@@ -3402,33 +3423,72 @@
       box.innerHTML = '<div class="glass rounded-3xl p-7 flex flex-col items-center gap-3">' +
         '<svg class="ic ic-lg" style="color:var(--t-accent)"><use href="#i-book"/></svg>' +
         '<div class="text-[13px]" style="color:var(--t-ink)">还没有世界书条目</div>' +
-        '<div class="text-[11px] text-center leading-6" style="color:var(--t-ink-2)">写一点世界观、角色的独家记忆与约定，<br>或给 AI 的指令 / 格式规则。它们会让 TA 的世界更真实。</div>' +
+        '<div class="text-[11px] text-center leading-6" style="color:var(--t-ink-2)">写一点世界观、角色的独家记忆与约定，<br>或给 AI 的指令 / 格式要求。它们会让 TA 的世界更真实。</div>' +
         '</div>';
       return;
     }
-    box.innerHTML = LORE.map(function (le) {
-      var sc = LORE_SCOPES[le.scope] || LORE_SCOPES.chat;
-      var names = (le.chars || []).map(function (cid) { var c = charById(cid); return c ? c.name : '(已删)'; }).join('、');
-      var wnames = (le.worlds || []).map(function (w) { var ww = worldbookById(w); return ww ? ww.title : '(已删)'; }).join('、');
-      var target = le.scope === 'encounter'
-        ? (wnames ? '用于世界：' + wnames : '适用于所有线下世界')
-        : (names ? '仅用于：' + names : '适用于所有角色');
-      return '<div class="glass rounded-2xl p-5 flex flex-col gap-2" data-lore-card="' + le.id + '">' +
-        '<div class="flex items-center justify-between gap-2">' +
-          '<div class="flex items-center gap-2 min-w-0">' +
-            '<span style="font-size:10px;padding:2px 8px;border-radius:999px;color:#fff;background:' + sc.color + ';flex:none;">' + esc2(sc.name) + '</span>' +
-            '<span class="text-[15px] font-bold truncate" style="color:var(--t-ink)">' + esc2(le.title || '未命名条目') + '</span>' +
-          '</div>' +
-          '<div class="flex gap-1 flex-none">' +
-            '<button class="tap" data-lore-edit="' + le.id + '" style="padding:5px 10px;font-size:11px;color:var(--t-accent);border:1px solid rgba(226,147,177,.4);border-radius:12px;background:var(--t-glass-b);">编辑</button>' +
-            '<button class="tap" data-lore-del="' + le.id + '" style="padding:5px 10px;font-size:11px;color:#B36D82;border:1px solid rgba(226,147,177,.4);border-radius:12px;background:var(--t-glass-b);">删除</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="text-[13px] leading-relaxed" style="color:#8F7A85;white-space:pre-wrap;">' + esc2((le.text || '').slice(0, 300)) + ((le.text || '').length > 300 ? '…' : '') + '</div>' +
-        '<div class="text-[10px]" style="color:var(--t-ink-3);">' + esc2(target) + '</div>' +
-      '</div>';
-    }).join('');
+    // 按用途分组
+    var groups = ['chat', 'encounter', 'voice'];
+    var html = '';
+    groups.forEach(function (gk) {
+      var list = LORE.filter(function (le) { return (le.scope || 'chat') === gk; });
+      if (!list.length) return;
+      var sc = LORE_SCOPES[gk] || LORE_SCOPES.chat;
+      var open = !!loreFoldOpen[gk];
+      html += '<div class="lore-group">' +
+        '<button class="lore-group-head tap" data-lore-group="' + gk + '">' +
+          '<span class="lore-group-dot" style="background:' + sc.color + '"></span>' +
+          '<span class="lore-group-name">' + esc2(sc.name) + '</span>' +
+          '<span class="lore-group-count">' + list.length + '</span>' +
+          '<span class="lore-group-arrow' + (open ? ' open' : '') + '">' +
+            '<svg class="ic" style="width:14px;height:14px"><use href="#i-chevron-left"/></svg>' +
+          '</span>' +
+        '</button>' +
+        '<div class="lore-group-body" style="' + (open ? '' : 'display:none') + '">';
 
+      list.forEach(function (le) {
+        var itemOpen = !!loreItemOpen[le.id];
+        var names = (le.chars || []).map(function (cid) { var c = charById(cid); return c ? c.name : '(已删)'; }).join('、');
+        var wnames = (le.worlds || []).map(function (w) { var ww = worldbookById(w); return ww ? ww.title : '(已删)'; }).join('、');
+        var target = le.scope === 'encounter'
+          ? (wnames ? '用于世界：' + wnames : '适用于所有线下世界')
+          : (names ? '仅用于：' + names : '适用于所有角色');
+        html += '<div class="lore-row" data-lore-card="' + le.id + '">' +
+          '<div class="lore-row-main">' +
+            '<button class="lore-row-title tap" data-lore-toggle="' + le.id + '">' +
+              '<span class="lore-row-name">' + esc2(le.title || '未命名条目') + '</span>' +
+              '<span class="lore-row-arrow' + (itemOpen ? ' open' : '') + '"><svg class="ic" style="width:13px;height:13px"><use href="#i-chevron-left"/></svg></span>' +
+            '</button>' +
+            '<button class="tap lore-mini-btn" data-lore-edit="' + le.id + '">编辑</button>' +
+            '<button class="tap lore-mini-btn" data-lore-del="' + le.id + '" style="color:#B36D82">删除</button>' +
+          '</div>' +
+          (itemOpen
+            ? ('<div class="lore-row-body">' +
+                '<div class="text-[13px] leading-relaxed" style="color:#8F7A85;white-space:pre-wrap;">' + esc2(le.text || '') + '</div>' +
+                '<div class="text-[10px] mt-1" style="color:var(--t-ink-3);">' + esc2(target) + '</div>' +
+              '</div>')
+            : '') +
+        '</div>';
+      });
+
+      html += '</div></div>';
+    });
+    box.innerHTML = html;
+
+    box.querySelectorAll('[data-lore-group]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var gk = b.getAttribute('data-lore-group');
+        loreFoldOpen[gk] = !loreFoldOpen[gk];
+        renderLorePage();
+      });
+    });
+    box.querySelectorAll('[data-lore-toggle]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-lore-toggle');
+        loreItemOpen[id] = !loreItemOpen[id];
+        renderLorePage();
+      });
+    });
     box.querySelectorAll('[data-lore-edit]').forEach(function (b) {
       b.addEventListener('click', function () { var le = loreById(b.getAttribute('data-lore-edit')); if (le) loreSheetOpen(le); });
     });
@@ -6252,6 +6312,10 @@
       prompt += '\n\n【以下是 TA 必须完整理解并熟记的人设卡设定】\n';
       boundCards.forEach(function (pc) {
         var txt = window._pcardTextCache[pc.id] || '';
+        if (window._pcardTextCache[pc.id] == null && typeof pcardGetText === 'function') {
+          // 缓存还没就绪：异步读一次，下次请求就能带上
+          pcardGetText(pc.id, function () {});
+        }
         prompt += '—— 人设卡《' + pc.name + '》 ——\n' + txt + '\n';
       });
       prompt += '请完全掌握上述设定中的人物性格、关系与经历，以其中的身份与视角自然回应，不要出戏。\n';
@@ -6306,12 +6370,25 @@
       prompt += '用中文以第一人称回复正在和你聊天的「' + meId.name + '」，'
         + '保持温柔、生活化、有画面感的口吻，回复控制在 60 字以内，不要使用 Markdown，不要说明自己是 AI。';
     }
+    // 说话量（persona 里的 talkStyle）
+    var _ts = c.talkStyle || 'normal';
+    if (_ts === 'talkative') prompt += '\n【说话习惯】你话比较多，喜欢连着说，可以分成 2~4 条短消息，每条一行（用换行分隔）。';
+    else if (_ts === 'concise') prompt += '\n【说话习惯】你说话简短克制，一次只回 1 条很短的话。';
+    else prompt += '\n【说话习惯】你可以一次回 1~2 条短消息，每条约一两句（如果想多说可以换行分成两条）。';
+    // 现实边界：没进「邂逅」时是隔着屏幕的，别把对方当成“在身边”
+    if (!state.activeWorldId) {
+      prompt += '\n\n【现实边界 · 必须遵守】你们此刻是隔着手机/网络聊天的，不在同一个空间。'
+        + '无论人设里有没有写异地、异国，都不要写「我就在你身边」「我抱着你」「我牵你的手」这种现实里面对面的描写，也不要说自己正在对方身边。'
+        + '只有出现【现在是线下模式】的提示时，你们才是真的见面了；那时才可以写面对面的场景。'
+        + '不要编造你们现实中见过面或见过面的事（除非设定里明确写过）。';
+    }
     // 红包/转账：用户可能要红包，TA 可以按人设决定发不发
     prompt += '\n【关于红包 / 转账】如果对方的话里表达了想要红包或转账（例如“给我转点”“发个红包”“请我吃饭”），'
       + '或者你自己愿意主动给对方发，你可以按自己的性格、人设和你们的关系，决定要不要发，以及发多少钱（金额要合理，像日常心意：6.66、8.88、52.00、99.99、131.40、520 之类，也可以按人设更大或更小）。'
       + '决定发的話，在回复的最后单独一行写：\n[[红包:金额:备注]]  或  [[转账:金额:备注]]\n'
       + '（金额只写数字，备注不超过 10 个字，不要加其它符号）。不想发就不要写这个标记，只正常聊天即可。';
     prompt += '\n【重要】只输出角色的台词本身。不要输出思考过程、计划、自我说明（例如 “Continuing our conversation…” “I am now…”, **步骤** 之类），不要用 ** 或 Markdown 标记，不要解释你在做什么。像真人在聊天一样直接说。';
+    prompt += '\n不要用括号写动作或拟声词（如 （breath）、（sighs）、（emm）、(笑) 这类），也不要在台词里标注情绪，只写你说出口的话。';
     if (extra) prompt += '\n' + extra;
     return prompt;
   }
@@ -6708,7 +6785,19 @@
           try { renderChat(); } catch (e) {}
         })['catch'](function () { /* TTS 失败就保持文字 */ });
       }
-      if (reply) msgs.push(msg);
+      if (reply) {
+        // 多条气泡：非双语时，模型用换行分隔的多句话 → 拆成多条消息气泡
+        var _parts = (!state.bilingual && !msg.kind)
+          ? String(reply).split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean)
+          : [];
+        if (_parts.length > 1) {
+          _parts.slice(0, 4).forEach(function (pt) {
+            msgs.push({ me: false, text: pt, source: kind, read: true, t: Date.now(), _fresh: true });
+          });
+        } else {
+          msgs.push(msg);
+        }
+      }
       // TA 主动发了红包 / 转账
       if (hasPacket) {
         var pk = rpParsed.packet;
