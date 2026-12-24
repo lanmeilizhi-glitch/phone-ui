@@ -901,32 +901,36 @@
     border:1px solid rgba(246,204,220,.6); color:#8A6B78; line-height:1.5; }
   .plus-panel{ max-height:0; overflow:hidden; transition:max-height .34s cubic-bezier(.22,.9,.3,1); }
   .plus-panel.open{ max-height:70vh; overflow-y:auto; -webkit-overflow-scrolling:touch; }
-  .plus-tile{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:14px 0 12px;
-    border-radius:18px; background:var(--t-glass-a); border:1px solid rgba(255,255,255,.95); }
-  .plus-tile:active{ background:#fff; }
-  .plus-tile[data-on="1"]{ background:linear-gradient(150deg,#FCE3EC,#F6CCDC); border-color:#EFA6BA; }
-  .plus-tile[data-on="1"] .tk{ background:linear-gradient(150deg,#F6CCDC,#E293B1); color:#fff; }
+  .plus-row{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px 4px; }
+  .plus-tile{ display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:6px;
+    padding:4px 0 2px; border-radius:14px; background:transparent; border:none; }
+  .plus-tile:active{ background:rgba(255,255,255,.45); }
+  .plus-tile .tk{ width:56px; height:56px; border-radius:16px; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,.88); border:1px solid rgba(255,255,255,.95);
+    box-shadow:0 2px 10px rgba(var(--t-shadow),.10); color:#7E7684; transition:background .18s, color .18s, transform .18s; }
+  .plus-tile:active .tk{ transform:scale(.94); }
+  .plus-tile[data-on="1"] .tk{ background:linear-gradient(150deg,#F6CCDC,#E293B1); color:#fff; border-color:#EFA6BA; }
   .plus-tile[data-on="1"] span{ color:#B36D82; }
-  .plus-tile .tk{ width:44px; height:44px; border-radius:999px; display:flex; align-items:center; justify-content:center;
-    background:linear-gradient(150deg,#FCE3EC,#F3C9DA); color:#A9637F; }
-  .plus-tile span{ font-size:11px; color:var(--t-ink); }
+  .plus-tile span{ font-size:11px; line-height:1.1; color:var(--t-ink); }
   .sticker-viewer{ position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center;
     background:rgba(40,25,35,.55); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
     opacity:0; pointer-events:none; visibility:hidden; transition:opacity .25s ease; }
   .sticker-viewer.open{ opacity:1; pointer-events:auto; visibility:visible; }
   .sticker-viewer img{ max-width:84vw; max-height:70vh; border-radius:16px; box-shadow:0 12px 40px rgba(0,0,0,.35); background:#fff; }
-  .sticker-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .sticker-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
   .sticker-search-wrap{ display:flex; align-items:center; gap:6px; margin-top:10px; }
   .sticker-search{ flex:1; height:34px; padding:0 12px; font-size:12.5px; border-radius:999px; }
   .sticker-search-wrap button{ flex:none; width:28px; height:28px; border-radius:999px; display:flex; align-items:center; justify-content:center;
     background:rgba(255,255,255,.6); color:var(--t-ink-3); border:1px solid var(--t-glass-border); }
-  .sticker-cell{ position:relative; padding:6px; border-radius:14px; background:rgba(255,255,255,.72);
-    border:1px solid rgba(246,204,220,.7); }
-  .sticker-cell img{ width:100%; aspect-ratio:1/1; object-fit:contain; display:block; border-radius:10px; }
-  .sticker-cell .sn{ font-size:9.5px; color:var(--t-ink-2); margin-top:4px; text-align:center; overflow:hidden;
-    text-overflow:ellipsis; white-space:nowrap; }
-  .sticker-cell .sd{ position:absolute; top:4px; right:4px; width:20px; height:20px; border-radius:999px;
-    background:rgba(255,255,255,.92); color:#C9788F; display:flex; align-items:center; justify-content:center; }
+  .sticker-cell{ position:relative; padding:0; border-radius:14px; background:transparent; border:none;
+    display:flex; align-items:center; justify-content:center; aspect-ratio:1/1; }
+  .sticker-cell:active{ background:rgba(246,204,220,.35); }
+  .sticker-cell img{ width:100%; height:100%; object-fit:contain; display:block; border-radius:10px; }
+  .sticker-cell .sn{ display:none; }
+  .sticker-cell .sd{ position:absolute; top:2px; right:2px; width:18px; height:18px; border-radius:999px;
+    background:rgba(255,255,255,.88); color:#C9788F; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 1px 4px rgba(var(--t-shadow),.18); opacity:.72; }
+  .sticker-cell:active .sd{ opacity:1; }
   .voice-opt{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:11px 13px; border-radius:14px;
     background:var(--t-glass-a); border:1px solid rgba(246,204,220,.7); font-size:13px; color:var(--t-ink); }
   .voice-opt:active{ background:#fff; }
@@ -980,6 +984,7 @@
   .voice-hold{ flex:1; height:38px; border-radius:999px; display:flex; align-items:center; justify-content:center; gap:6px;
     background:rgba(255,255,255,.8); border:1px solid rgba(246,204,220,.95); color:var(--t-ink); font-size:13.5px; }
   .voice-hold[hidden]{ display:none; }
+  [hidden]{ display:none !important; }
   .voice-hold.recording{ background:linear-gradient(135deg,#E293B1,#C2708F); color:#fff; border-color:#E293B1; animation:recPulse 1s ease-in-out infinite; }
   .voice-hold.recording #voiceHoldLabel{ color:#fff; }
   .voice-hold:active{ transform:scale(.99); }
@@ -1367,7 +1372,7 @@
     </div>
     <div id="chatPlusPanel" class="plus-panel">
      <div class="glass rounded-3xl p-3 mt-2.5">
-      <div class="grid grid-cols-2 gap-2.5">
+      <div class="plus-row">
        <button id="fnSticker" class="plus-tile tap"><span class="tk"> 
          <svg class="ic" style="width:20px;height:20px">
           <use href="#i-smile" />
@@ -6912,15 +6917,24 @@
     });
   }
   function chatHistoryForApi(msgs) {
-    var tail = msgs.filter(function (m) { return !m.recalled; }).slice(-CHAT_MEMORY);
-    return tail.map(function (m) {
+    var tail = msgs.filter(function (m) {
+      if (!m || m.recalled || m._pending || m.pat) return false;
+      if (m.kind === 'image' && !m.data) return false;
+      return true;
+    }).slice(-CHAT_MEMORY);
+    var out = [];
+    tail.forEach(function (m) {
       var text = m.text || '';
       if (m.kind === 'sticker') text = '[发了一个表情包：' + (m.text || '') + ']';
       if (m.kind === 'voice') text = '[语音] ' + (m.text || '');
+      if (m.kind === 'image') text = '[发了一张图片' + (m.text ? '：' + m.text : '') + ']';
       if (m.kind === 'redpacket') text = '[发了一个红包，备注：' + (m.note || '') + '，金额 ￥' + (m.amount != null ? m.amount : '') + ']';
       if (m.kind === 'transfer') text = '[发起了一笔转账，备注：' + (m.note || '') + '，金额 ￥' + (m.amount != null ? m.amount : '') + ']';
-      return { role: m.me ? 'user' : 'assistant', content: text };
+      text = String(text || '').trim();
+      if (!text) return;                              // 空消息不发给模型
+      out.push({ role: m.me ? 'user' : 'assistant', content: text });
     });
+    return out;
   }
 
   /* ---------- 发送与响应分离：发送只发自己的消息，点响应才让 TA 回复 ---------- */
@@ -7279,7 +7293,7 @@
     var cfg = apiActive();
     var userText = last.text || '';
     if (cfg && cfg.url) {
-      apiChat(cfg, c, chatHistoryForApi(msgs.slice(0, -1)))
+      apiChat(cfg, c, chatHistoryForApi(msgs))
         .then(function (reply) { finish(reply, 'api'); })
         ['catch'](function (err) {
           finish(localReply(c, userText), 'local');
@@ -7522,12 +7536,19 @@
   })();
 
   var plusPanel = $('#chatPlusPanel');
+  function plusTileOn(id) {
+    ['fnSticker', 'fnRedPacket', 'fnTransfer', 'fnGenImage'].forEach(function (t) {
+      var b = document.getElementById(t);
+      if (b) b.setAttribute('data-on', (id && t === id) ? '1' : '0');
+    });
+  }
   function plusPanelClose() {
     if (plusPanel) { plusPanel.classList.remove('open'); plusPanel.style.maxHeight = ''; }
     var pb = $('#chatPlus'); if (pb) pb.setAttribute('data-on', '0');
     var vp = $('#voicePanel'); if (vp) vp.hidden = true;
     var sp = $('#stickerPanel'); if (sp) sp.hidden = true;
     var gp = $('#genImagePanel'); if (gp) gp.hidden = true;
+    plusTileOn(null);
   }
   function plusPanelFit() {
     if (!plusPanel || !plusPanel.classList.contains('open')) return;
@@ -7670,6 +7691,7 @@
           '<span class="text-[10px]" style="color:var(--t-ink-3)">' + (2 + i) + '″</span></button>';
       }).join('');
     bindVoiceRecBtn();
+    plusTileOn(null);
     if (typeof plusPanelFit === 'function') { plusPanelFit(); setTimeout(plusPanelFit, 60); }
   }
   /* ---------- 发语音面板：按住说话 → STT → 语音消息发出 ---------- */
@@ -7785,13 +7807,13 @@
     var box = $('#stickerGrid');
     if (!box) return;
     if (!stickerState.list.length) {
-      box.innerHTML = '<div class="text text-[11px] col-span-3 text-center py-3" style="color:var(--t-ink-3)">还没有表情包，点上方「导入文件」。</div>';
+      box.innerHTML = '<div class="text text-[11px] text-center py-3" style="color:var(--t-ink-3);grid-column:1/-1">还没有表情包，点上方「导入文件」。</div>';
       return;
     }
     var kw = String(stickerState.keyword || '').trim().toLowerCase();
     var shown = kw ? stickerState.list.filter(function (s) { return String(s.name || '').toLowerCase().indexOf(kw) >= 0; }) : stickerState.list;
     if (!shown.length) {
-      box.innerHTML = '<div class="text text-[11px] col-span-3 text-center py-3" style="color:var(--t-ink-3)">没有匹配「' + esc2(kw) + '」的表情包</div>';
+      box.innerHTML = '<div class="text text-[11px] text-center py-3" style="color:var(--t-ink-3);grid-column:1/-1">没有匹配「' + esc2(kw) + '」的表情包</div>';
       return;
     }
     box.innerHTML = shown.map(function (s) {
@@ -7808,9 +7830,11 @@
     var sp = $('#stickerPanel');
     var gp = $('#genImagePanel');
     if (!sp) return;
+    if (!sp.hidden) { sp.hidden = true; plusTileOn(null); plusPanelFit(); return; }
     if (vp) vp.hidden = true;
     if (gp) gp.hidden = true;
     sp.hidden = false;
+    plusTileOn('fnSticker');
     renderStickers();
     if (typeof plusPanelFit === 'function') { plusPanelFit(); setTimeout(plusPanelFit, 60); }
   }
@@ -7818,9 +7842,11 @@
   function openGenImagePanel() {
     var vp = $('#voicePanel'), sp = $('#stickerPanel'), gp = $('#genImagePanel');
     if (!gp) return;
+    if (!gp.hidden) { gp.hidden = true; plusTileOn(null); plusPanelFit(); return; }
     if (vp) vp.hidden = true;
     if (sp) sp.hidden = true;
     gp.hidden = false;
+    plusTileOn('fnGenImage');
     if (typeof plusPanelFit === 'function') { plusPanelFit(); setTimeout(plusPanelFit, 60); }
     var inp = document.getElementById('genImagePrompt');
     if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
