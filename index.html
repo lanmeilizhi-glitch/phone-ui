@@ -930,6 +930,10 @@
   .sticker-cell .sd{ position:absolute; top:2px; right:2px; width:18px; height:18px; border-radius:999px;
     background:rgba(255,255,255,.88); color:#C9788F; display:flex; align-items:center; justify-content:center;
     box-shadow:0 1px 4px rgba(var(--t-shadow),.18); opacity:.72; }
+  .sticker-cell .se{ position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:999px;
+    background:rgba(255,255,255,.88); color:#C9788F; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 1px 4px rgba(var(--t-shadow),.18); opacity:.72; }
+  .sticker-cell:active .se{ opacity:1; }
   .sticker-cell:active .sd{ opacity:1; }
   .sticker-cell .sticker-link{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
     justify-content:center; gap:4px; font-size:10px; color:var(--t-ink-2); text-align:center; padding:4px; }
@@ -7843,6 +7847,8 @@
       return '<div class="sticker-cell' + (isLink ? ' stk-is-link' : '') + '" data-sticker="' + s.id + '">' +
         inner +
         '<div class="sn">' + esc2(s.name) + '</div>' +
+        '<button class="se tap" data-sticker-rename="' + s.id + '" aria-label="改名">' +
+        '<svg class="ic" style="width:12px;height:12px"><use href="#i-edit"/></svg></button>' +
         '<button class="sd tap" data-sticker-del="' + s.id + '" aria-label="删除">' +
         '<svg class="ic" style="width:12px;height:12px"><use href="#i-x"/></svg></button>' +
         '</div>';
@@ -8158,21 +8164,82 @@
           || /^word\/(header|footer|footnotes|endnotes|comments)\d*\.xml$/.test(nm)
           || /^word\/_rels\/(header|footer)\d*\.xml\.rels$/.test(nm);
       }).then(function (map) {
-        var parts = [];
+        var rels = {};
         Object.keys(map).forEach(function (nm) {
+          if (!/\.rels$/.test(nm)) return;
           var xml = map[nm] || '';
-          // <w:t> 文字（含可能被拆分的链接）
-          var re = /<w:t[^>]*>([\s\S]*?)<\/w:t>/g;
-          var m, line = '';
-          while ((m = re.exec(xml)) !== null) line += m[1];
-          if (line) parts.push(line.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
-          // rels 里的 Target="https://..."
-          var re2 = /Target="(https?:\/\/[^"]+)"/g;
-          while ((m = re2.exec(xml)) !== null) parts.push(m[1].replace(/&amp;/g, '&'));
+          var reRel = /<Relationship\b[^>]*>/g, mm;
+          while ((mm = reRel.exec(xml)) !== null) {
+            var tag = mm[0];
+            var idm = /\bId="([^"]+)"/.exec(tag);
+            var tgm = /\bTarget="([^"]+)"/.exec(tag);
+            if (idm && tgm && /^https?:\/\//i.test(tgm[1])) rels[idm[1]] = tgm[1].replace(/&amp;/g, '&');
+          }
         });
+        function ent(t) { return String(t || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'); }
+        var parts = [];
+        // 正文：超链接（<w:hyperlink r:id>) 的显示文字就是名字 → 输出 "名字 url"
+        var docXml = map['word/document.xml'] || '';
+        var reH = /<w:hyperlink\b[^>]*\br:id="([^"]+)"[^>]*>([\s\S]*?)<\/w:hyperlink>/g, h;
+        while ((h = reH.exec(docXml)) !== null) {
+          var u0 = rels[h[1]];
+          if (!u0) continue;
+          var nm0 = '', rt = /<w:t[^>]*>([\s\S]*?)<\/w:t>/g, tt;
+          while ((tt = rt.exec(h[2])) !== null) nm0 += tt[1];
+          parts.push(ent(nm0).trim() + ' ' + u0);
+        }
+        // 正文按段落拆行（「名字 链接」这种纯文本也认得出）
+        var paras = docXml.split(/<\/w:p>/);
+        paras.forEach(function (para) {
+          var re2 = /<w:t[^>]*>([\s\S]*?)<\/w:t>/g, m2, line = '';
+          while ((m2 = re2.exec(para)) !== null) line += m2[1];
+          line = ent(line).trim();
+          if (line) parts.push(line);
+        });
+        // 页眉/页脚/脚注等其它部件里的文字
+        Object.keys(map).forEach(function (nm) {
+          if (nm === 'word/document.xml' || /\.rels$/.test(nm)) return;
+          var xml2 = map[nm] || '', re3 = /<w:t[^>]*>([\s\S]*?)<\/w:t>/g, m3, line = '';
+          while ((m3 = re3.exec(xml2)) !== null) line += m3[1];
+          line = ent(line).trim();
+          if (line) parts.push(line);
+        });
+        // 兜底：rels 里所有的链接
+        Object.keys(rels).forEach(function (k) { parts.push(rels[k]); });
         return parts.join('\n');
       });
     })['catch'](function () { return ''; });
+  }
+  /* 从文档里链接旁边的文字取中文名（"好喜欢 https://..."、"[好喜欢](https://...)"、url 后面跟名字） */
+  function nameFromUrlContext(text, url) {
+    var t = String(text || '');
+    var idx = t.indexOf(url);
+    if (idx < 0) return '';
+    var ls = t.lastIndexOf('\n', idx - 1) + 1;
+    var le = t.indexOf('\n', idx);
+    if (le < 0) le = t.length;
+    var before = t.slice(ls, idx);
+    var after = t.slice(idx + url.length, le);
+    function clean(x) {
+      x = String(x || '');
+      var md = /\[([^\[\]\n]{1,18})\]/.exec(x);
+      if (md) return md[1].trim();
+      x = x.replace(/^[\s\-–—:：,，、|·*•>#（(【\["'“”]+/, '');
+      x = x.replace(/[\s\-–—:：,，、|·*•>（(【\["'“”]+$/, '');
+      x = x.replace(/[\]】)）」'",。.!！?？]+$/, '');
+      return x.trim();
+    }
+    function pick(x) {
+      x = clean(x);
+      if (!x || x.length > 14) return '';
+      if (!/[\u4e00-\u9fff]/.test(x)) return '';
+      return x;
+    }
+    var n = pick(before);
+    if (n) return n;
+    n = pick(after);
+    if (n) return n;
+    return '';
   }
   function stickerNameFromUrl(url) {
     var s = String(url || '');
@@ -8217,11 +8284,12 @@
             return { stickers: [], emptyDoc: true, docName: base };
           }
           return Promise.all(urls.map(function (u) {
+            var nm = nameFromUrlContext(txt, u) || stickerNameFromUrl(u);
             return fetchUrlAsDataUrl(u).then(function (data) {
-              return { name: stickerNameFromUrl(u), data: data, url: '' };
+              return { name: nm, data: data, url: '' };
             })['catch'](function () {
               // 下载失败：保留成「链接表情」，点开能看/复制链接
-              return { name: stickerNameFromUrl(u), data: '', url: u };
+              return { name: nm, data: '', url: u };
             });
           })).then(function (stk) {
             return { stickers: stk, docLinks: urls.length, docName: base };
@@ -9064,6 +9132,25 @@
     }
     var sg = $('#stickerGrid');
     if (sg) sg.addEventListener('click', function (e) {
+      var rnb = e.target.closest('[data-sticker-rename]');
+      if (rnb) {
+        var rid = rnb.getAttribute('data-sticker-rename');
+        var rr = null;
+        for (var rk = 0; rk < stickerState.list.length; rk++) {
+          if (stickerState.list[rk].id === rid) { rr = stickerState.list[rk]; break; }
+        }
+        if (rr) {
+          window.showCustomPrompt('表情包名字（写中文 TA 才看得懂）', rr.name || '', function (v) {
+            var nv = String(v || '').trim().slice(0, 14);
+            if (!nv) return;
+            rr.name = nv;
+            stickerPersist();
+            renderStickers();
+            toast('已改名：' + nv);
+          });
+        }
+        return;
+      }
       var del = e.target.closest('[data-sticker-del]');
       if (del) {
         var did = del.getAttribute('data-sticker-del');
