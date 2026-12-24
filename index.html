@@ -7835,12 +7835,11 @@
     box.innerHTML = shown.map(function (s) {
       var src = s.data || s.url || '';
       var isLink = !s.data && !!s.url;
-      var inner = isLink
-        ? '<div class="sticker-link"><svg class="ic" style="width:22px;height:22px"><use href="#i-link"/></svg>' +
-            '<span>' + esc2(s.name || '链接') + '</span></div>'
-        : '<img src="' + src + '" alt="" onerror="this.parentNode.classList.add(\'stk-broken\');this.style.display=\'none\';">' +
-          '<div class="sticker-link sticker-link-fb"><svg class="ic" style="width:22px;height:22px"><use href="#i-link"/></svg>' +
-            '<span>' + esc2(s.name || '链接') + '</span></div>';
+      var inner = (src
+        ? '<img src="' + src + '" alt="" onerror="this.parentNode.classList.add(\'stk-broken\');this.style.display=\'none\';">'
+        : '') +
+        '<div class="sticker-link' + (src ? ' sticker-link-fb' : '') + '"><svg class="ic" style="width:22px;height:22px"><use href="#i-link"/></svg>' +
+          '<span>' + esc2(s.name || '链接') + '</span></div>';
       return '<div class="sticker-cell' + (isLink ? ' stk-is-link' : '') + '" data-sticker="' + s.id + '">' +
         inner +
         '<div class="sn">' + esc2(s.name) + '</div>' +
