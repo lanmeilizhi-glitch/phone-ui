@@ -7803,25 +7803,49 @@
       toast('语音已发送，点「响应」让 TA 回复');
     }
   }
+  var STICKER_DB_KEY = 'stickers:list';
+  /* 过滤坏数据（旧版本把文档本身当表情存的那些） */
+  function stickerClean(arr) {
+    if (Object.prototype.toString.call(arr) !== '[object Array]') return [];
+    return arr.filter(function (s) {
+      if (!s) return false;
+      if (s.url) return true;
+      if (s.data && /^data:/i.test(s.data) && !/^data:image\//i.test(s.data)) return false;
+      return !!s.data;
+    });
+  }
   function stickerPersist() {
-    try { localStorage.setItem(STICKER_KEY, JSON.stringify(stickerState.list)); }
-    catch (err) { toast('表情包太多，本机存不下了'); }
+    var json = '';
+    try { json = JSON.stringify(stickerState.list); } catch (e) { return; }
+    // 大头存 IndexedDB（容量大）；localStorage 只当缓存，满了也不怕
+    try { imgDBSave(STICKER_DB_KEY, json); } catch (e) {}
+    try { localStorage.setItem(STICKER_KEY, json); }
+    catch (err) {
+      // localStorage 满了：清掉旧缓存，表情包靠 IndexedDB 那份
+      try { localStorage.removeItem(STICKER_KEY); } catch (e2) {}
+      toast('本地存储满了：表情包已改存大容量存储');
+    }
   }
   function stickerLoad() {
+    // 1) localStorage 先读（旧数据 / 快）
     try {
       var raw = localStorage.getItem(STICKER_KEY);
-      if (!raw) return;
-      var arr = JSON.parse(raw);
-      if (Object.prototype.toString.call(arr) === '[object Array]') {
-        stickerState.list = arr.filter(function (s) {
-          if (!s) return false;
-          if (s.url) return true;
-          // 过滤掉旧版本把文档本身当表情存下来的坏数据（data 不是图片）
-          if (s.data && /^data:/i.test(s.data) && !/^data:image\//i.test(s.data)) return false;
-          return !!s.data;
-        });
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Object.prototype.toString.call(arr) === '[object Array]') stickerState.list = stickerClean(arr);
       }
     } catch (err) { stickerState.list = []; }
+    // 2) IndexedDB 那份是权威的新数据（localStorage 写不进时只有这份）
+    try {
+      imgDBGet(STICKER_DB_KEY).then(function (json) {
+        if (!json) return;
+        try {
+          var arr2 = JSON.parse(json);
+          stickerState.list = stickerClean(arr2);
+          try { if (typeof renderStickers === 'function') renderStickers(); } catch (e) {}
+        } catch (e) {}
+      })['catch'](function () {});
+    } catch (e) {}
   }
   function renderStickers() {
     var box = $('#stickerGrid');
