@@ -931,6 +931,15 @@
     background:rgba(255,255,255,.88); color:#C9788F; display:flex; align-items:center; justify-content:center;
     box-shadow:0 1px 4px rgba(var(--t-shadow),.18); opacity:.72; }
   .sticker-cell:active .sd{ opacity:1; }
+  .sticker-cell .sticker-link{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:4px; font-size:10px; color:var(--t-ink-2); text-align:center; padding:4px; }
+  .sticker-cell .sticker-link span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+  .sticker-cell .sticker-link-fb{ display:none; }
+  .sticker-cell.stk-broken .sticker-link-fb{ display:flex; }
+  .sticker-cell.stk-is-link{ background:rgba(246,204,220,.22); border:1px dashed rgba(226,147,177,.5); }
+  .gen-image-bubble .gen-image-link{ display:none; }
+  .gen-image-bubble.gen-image-broken .gen-image-link{ display:flex; align-items:center; justify-content:center; gap:6px;
+    padding:16px 12px; font-size:11.5px; color:var(--t-ink-2); }
   .voice-opt{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:11px 13px; border-radius:14px;
     background:var(--t-glass-a); border:1px solid rgba(246,204,220,.7); font-size:13px; color:var(--t-ink); }
   .voice-opt:active{ background:#fff; }
@@ -5775,7 +5784,8 @@
         return '<div class="gen-image-bubble gen-image-pending"><div class="gen-image-skel"><i></i><i></i><i></i></div>' +
           (m.text ? '<div class="gen-image-cap">' + (m._pending ? '正在画图… ' : '') + esc2(m.text) + '</div>' : '') + '</div>';
       }
-      return '<div class="gen-image-bubble" data-sticker-view="1"><img src="' + m.data + '" alt="">' +
+      return '<div class="gen-image-bubble" data-sticker-view="1"><img src="' + m.data + '" alt="" onerror="this.parentNode.classList.add(\'gen-image-broken\');this.style.display=\'none\';">' +
+        '<div class="gen-image-link"><svg class="ic" style="width:20px;height:20px"><use href="#i-link"/></svg><span>点开看原链接</span></div>' +
         (m.text ? '<div class="gen-image-cap">' + esc2(m.text) + '</div>' : '') + '</div>';
     }
     if (m.kind === 'voice') {
@@ -7799,7 +7809,13 @@
       if (!raw) return;
       var arr = JSON.parse(raw);
       if (Object.prototype.toString.call(arr) === '[object Array]') {
-        stickerState.list = arr.filter(function (s) { return s && s.data; });
+        stickerState.list = arr.filter(function (s) {
+          if (!s) return false;
+          if (s.url) return true;
+          // 过滤掉旧版本把文档本身当表情存下来的坏数据（data 不是图片）
+          if (s.data && /^data:/i.test(s.data) && !/^data:image\//i.test(s.data)) return false;
+          return !!s.data;
+        });
       }
     } catch (err) { stickerState.list = []; }
   }
@@ -7817,8 +7833,16 @@
       return;
     }
     box.innerHTML = shown.map(function (s) {
-      return '<div class="sticker-cell" data-sticker="' + s.id + '">' +
-        '<img src="' + s.data + '" alt="">' +
+      var src = s.data || s.url || '';
+      var isLink = !s.data && !!s.url;
+      var inner = isLink
+        ? '<div class="sticker-link"><svg class="ic" style="width:22px;height:22px"><use href="#i-link"/></svg>' +
+            '<span>' + esc2(s.name || '链接') + '</span></div>'
+        : '<img src="' + src + '" alt="" onerror="this.parentNode.classList.add(\'stk-broken\');this.style.display=\'none\';">' +
+          '<div class="sticker-link sticker-link-fb"><svg class="ic" style="width:22px;height:22px"><use href="#i-link"/></svg>' +
+            '<span>' + esc2(s.name || '链接') + '</span></div>';
+      return '<div class="sticker-cell' + (isLink ? ' stk-is-link' : '') + '" data-sticker="' + s.id + '">' +
+        inner +
         '<div class="sn">' + esc2(s.name) + '</div>' +
         '<button class="sd tap" data-sticker-del="' + s.id + '" aria-label="删除">' +
         '<svg class="ic" style="width:12px;height:12px"><use href="#i-x"/></svg></button>' +
@@ -7894,7 +7918,18 @@
         toast('已开始保存图片');
       } catch (e) { toast('保存失败，试试长按图片另存'); }
     };
-    if (m.data) { go(m.data); return; }
+    if (m.data) {
+      if (/^https?:\/\//i.test(m.data)) {
+        // 外链图片：先 fetch 成 blob 再存（跨域时退回直接开链接）
+        fetch(m.data).then(function (r) { return r.blob(); }).then(function (b) {
+          go(URL.createObjectURL(b));
+        })['catch'](function () {
+          try { window.open(m.data, '_blank'); } catch (e) { toast('无法保存，试试长按图片另存'); }
+        });
+        return;
+      }
+      go(m.data); return;
+    }
     if (m.imgKey) { imgDBGet(m.imgKey).then(function (d) { if (d) { m.data = d; go(d); } else go(''); }); return; }
     go('');
   }
@@ -7990,6 +8025,23 @@
     }
     return out.join(' ');
   }
+  /* PDF 里直接扫 http(s) 链接（含未压缩的 /URI 注解、正文） */
+  function extractPdfUrls(bytes) {
+    var s = '';
+    var CHUNK = 0x8000;
+    for (var i = 0; i < bytes.length; i += CHUNK) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + CHUNK, bytes.length)));
+    }
+    var out = [], seen = {}, m;
+    var re = /https?:\/\/[^\s()<>"']+/g;
+    while ((m = re.exec(s)) !== null) {
+      var u = m[0].replace(/[.,;:!?)\]]+$/, '');
+      if (!u || seen[u]) continue;
+      seen[u] = 1; out.push(u);
+      if (out.length >= 40) break;
+    }
+    return out;
+  }
   /* 从 docx（zip）原始字节里抽取 document.xml 的可见文本 */
   function extractDocxText(bytes) {
     var s = '';
@@ -8016,8 +8068,120 @@
     if (!first) first = t;
     return first.slice(0, 12);
   }
-  function addSticker(name, data) {
-    stickerState.list.push({ id: 'st' + Date.now().toString(36) + (++stickerSeq), name: name, data: data });
+  function addSticker(name, data, url) {
+    stickerState.list.push({ id: 'st' + Date.now().toString(36) + (++stickerSeq), name: name, data: data || '', url: url || '' });
+  }
+  /* 从文档文字里抽 http(s) 链接（去重） */
+  function extractUrls(text) {
+    var t = String(text || '');
+    var re = /https?:\/\/[^\s"'<>()\[\]{}，。、；：！？\u3000]+/g;
+    var out = [], seen = {};
+    var m;
+    while ((m = re.exec(t)) !== null) {
+      var u = m[0].replace(/[.,;:!?)\]]+$/, '');
+      if (!u || seen[u]) continue;
+      seen[u] = 1;
+      out.push(u);
+      if (out.length >= 40) break;
+    }
+    return out;
+  }
+  /* 尝试把一个链接下载成 dataURL；不是图片 / 跨域失败就 reject */
+  function fetchUrlAsDataUrl(url) {
+    return fetch(url).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.blob();
+    }).then(function (blob) {
+      if (!/^image\//.test(String(blob.type || ''))) throw new Error('不是图片');
+      return new Promise(function (resolve, reject) {
+        var fr = new FileReader();
+        fr.onload = function () { resolve(String(fr.result || '')); };
+        fr.onerror = function () { reject(new Error('读取失败')); };
+        fr.readAsDataURL(blob);
+      });
+    });
+  }
+  /* 读 docx(zip) 里指定条目 → 返回 {name: TextContent}（含 decompress） */
+  function zipReadTexts(bytes, wanted) {
+    var buf = bytes;
+    var dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    var eocd = -1;
+    for (var i = buf.length - 22; i >= 0 && i >= buf.length - 65557; i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) return Promise.resolve({});
+    var cdOffset = dv.getUint32(eocd + 16, true);
+    var cdCount = dv.getUint16(eocd + 10, true);
+    var entries = {};
+    var p = cdOffset;
+    for (var j = 0; j < cdCount; j++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      var nameLen = dv.getUint16(p + 28, true);
+      var extraLen = dv.getUint16(p + 30, true);
+      var commentLen = dv.getUint16(p + 32, true);
+      var compMethod = dv.getUint16(p + 10, true);
+      var compSize = dv.getUint32(p + 20, true);
+      var localOffset = dv.getUint32(p + 42, true);
+      var name = '';
+      for (var k = 0; k < nameLen; k++) name += String.fromCharCode(buf[p + 46 + k]);
+      if (wanted(name)) entries[name] = { compMethod: compMethod, compSize: compSize, localOffset: localOffset };
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+    var jobs = Object.keys(entries).map(function (nm) {
+      var e = entries[nm];
+      var lh = e.localOffset;
+      if (dv.getUint32(lh, true) !== 0x04034b50) return Promise.resolve(null);
+      var lNameLen = dv.getUint16(lh + 26, true);
+      var lExtraLen = dv.getUint16(lh + 28, true);
+      var dataStart = lh + 30 + lNameLen + lExtraLen;
+      var compData = buf.subarray(dataStart, dataStart + e.compSize);
+      if (e.compMethod === 0) {
+        return Promise.resolve(new TextDecoder('utf-8').decode(compData));
+      }
+      if (typeof DecompressionStream === 'undefined') return Promise.resolve(null);
+      try {
+        var stream = new Blob([compData]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return new Response(stream).text();
+      } catch (err) { return Promise.resolve(null); }
+    });
+    return Promise.all(jobs).then(function (texts) {
+      var out = {};
+      Object.keys(entries).forEach(function (nm, idx) { if (texts[idx] != null) out[nm] = texts[idx]; });
+      return out;
+    })['catch'](function () { return {}; });
+  }
+  /* docx 里所有可能带链接的文本（正文 + rels 关系里的 Target + 页眉页脚脚注） */
+  function docxLinkText(file) {
+    return file.arrayBuffer().then(function (ab) {
+      var bytes = new Uint8Array(ab);
+      return zipReadTexts(bytes, function (nm) {
+        return nm === 'word/document.xml' || nm === 'word/_rels/document.xml.rels'
+          || /^word\/(header|footer|footnotes|endnotes|comments)\d*\.xml$/.test(nm)
+          || /^word\/_rels\/(header|footer)\d*\.xml\.rels$/.test(nm);
+      }).then(function (map) {
+        var parts = [];
+        Object.keys(map).forEach(function (nm) {
+          var xml = map[nm] || '';
+          // <w:t> 文字（含可能被拆分的链接）
+          var re = /<w:t[^>]*>([\s\S]*?)<\/w:t>/g;
+          var m, line = '';
+          while ((m = re.exec(xml)) !== null) line += m[1];
+          if (line) parts.push(line.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
+          // rels 里的 Target="https://..."
+          var re2 = /Target="(https?:\/\/[^"]+)"/g;
+          while ((m = re2.exec(xml)) !== null) parts.push(m[1].replace(/&amp;/g, '&'));
+        });
+        return parts.join('\n');
+      });
+    })['catch'](function () { return ''; });
+  }
+  function stickerNameFromUrl(url) {
+    var s = String(url || '');
+    var base = s.split('#')[0].split('?')[0];
+    var seg = base.split('/').pop() || '';
+    try { seg = decodeURIComponent(seg); } catch (e) {}
+    seg = seg.replace(/\.[A-Za-z0-9]{2,5}$/, '').replace(/[_\-+]+/g, ' ').trim();
+    return (seg || '链接表情').slice(0, 12);
   }
   function importStickers(files) {
     var arr = Array.prototype.slice.call(files || []);
@@ -8025,52 +8189,77 @@
     var hint = $('#stickerHint');
     if (hint) hint.setAttribute('data-state', 'busy');
     setStickerHint('正在识别 ' + arr.length + ' 个文件…', 'busy');
+    // 每个文件 → { stickers:[{name, data, url}], docLinks: n, emptyDoc: bool }
     var jobs = arr.map(function (file) {
       var base = stickerNameFromFile(file);
       var type = String(file.type || '');
       var lower = String(file.name || '').toLowerCase();
       if (type.indexOf('image/') === 0 || /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(lower)) {
-        return readAsDataURL(file).then(function (data) { return { name: base, data: data }; });
+        return readAsDataURL(file).then(function (data) {
+          return { stickers: [{ name: base, data: data, url: '' }] };
+        });
       }
+      // 文档（pdf / docx / txt）→ 只抽里面的 http(s) 链接，不再把文档本身当表情图
+      var readText = null;
       if (/\.pdf$/.test(lower) || type === 'application/pdf') {
-        return readAsDataURL(file).then(function (data) {
-          return file.arrayBuffer().then(function (buf) {
-            var t = extractPdfText(new Uint8Array(buf));
-            return { name: stickerNameFromText(t, base), data: data, doc: true };
+        readText = file.arrayBuffer().then(function (buf) {
+          var b = new Uint8Array(buf);
+          return extractPdfUrls(b).join(' ') + ' ' + extractPdfText(b);
+        });
+      } else if (/\.docx?$/.test(lower) || /word/.test(type)) {
+        readText = docxLinkText(file);
+      } else if (/\.txt$/.test(lower) || type === 'text/plain') {
+        readText = readTxtText(file);
+      }
+      if (readText) {
+        return readText.then(function (txt) {
+          var urls = extractUrls(txt);
+          if (!urls.length) {
+            return { stickers: [], emptyDoc: true, docName: base };
+          }
+          return Promise.all(urls.map(function (u) {
+            return fetchUrlAsDataUrl(u).then(function (data) {
+              return { name: stickerNameFromUrl(u), data: data, url: '' };
+            })['catch'](function () {
+              // 下载失败：保留成「链接表情」，点开能看/复制链接
+              return { name: stickerNameFromUrl(u), data: '', url: u };
+            });
+          })).then(function (stk) {
+            return { stickers: stk, docLinks: urls.length, docName: base };
           });
         });
       }
-      if (/\.docx?$/.test(lower) || /word/.test(type)) {
-        return readAsDataURL(file).then(function (data) {
-          return file.arrayBuffer().then(function (buf) {
-            var t = extractDocxText(new Uint8Array(buf));
-            return { name: stickerNameFromText(t, base), data: data, doc: true };
-          });
-        });
-      }
-      // 纯文本 txt：读文字自动提取表情名
-      if (/\.txt$/.test(lower) || type === 'text/plain') {
-        return readAsDataURL(file).then(function (data) {
-          return readTxtText(file).then(function (t) {
-            return { name: stickerNameFromText(t, base), data: data, doc: true };
-          });
-        });
-      }
-      return readAsDataURL(file).then(function (data) { return { name: base, data: data }; });
+      return readAsDataURL(file).then(function (data) {
+        return { stickers: [{ name: base, data: data, url: '' }] };
+      });
     });
-    Promise.all(jobs).then(function (items) {
-      var ok = 0, doc = 0;
-      items.forEach(function (it) {
-        if (!it || !it.data) return;
-        addSticker(it.name, it.data);
-        ok++;
-        if (it.doc) doc++;
+    Promise.all(jobs).then(function (res) {
+      var ok = 0, links = 0, emptyDocs = [];
+      res.forEach(function (r) {
+        if (!r) return;
+        (r.stickers || []).forEach(function (st) {
+          addSticker(st.name, st.data, st.url);
+          ok++;
+          if (st.url) links++;
+        });
+        if (r.emptyDoc) emptyDocs.push(r.docName);
       });
       stickerPersist();
       renderStickers();
-      setStickerHint('已导入 ' + ok + ' 个' + (doc ? '（其中 ' + doc + ' 个文档已自动识别名字）' : ''), 'ok');
-      toast('表情包已导入 ' + ok + ' 个');
-    })['catch'](function () {
+      if (ok) {
+        var extra = '';
+        if (links) extra += '，含 ' + links + ' 个链接表情';
+        if (emptyDocs.length) extra += '；' + emptyDocs.length + ' 个文档里没找到链接';
+        setStickerHint('已导入 ' + ok + ' 个表情' + extra, 'ok');
+        toast('表情包已导入 ' + ok + ' 个');
+      } else if (emptyDocs.length) {
+        setStickerHint('文档里没找到 http(s) 链接：' + emptyDocs[0], 'fail');
+        toast('文档里没有找到图片链接');
+      } else {
+        setStickerHint('导入失败，换个文件试试', 'fail');
+        toast('导入失败');
+      }
+    })['catch'](function (e) {
       setStickerHint('导入失败，换个文件试试', 'fail');
       toast('导入失败');
     });
@@ -8319,7 +8508,8 @@
         var saveImgBtn = document.getElementById('msgMenuSaveImg');
         if (saveImgBtn) saveImgBtn.style.display = isImg ? '' : 'none';
         var regenImgBtn = document.getElementById('msgMenuRegenImg');
-        if (regenImgBtn) regenImgBtn.style.display = (isImg && imageApiReady()) ? '' : 'none';
+        var isLinkImg = isImg && /^https?:\/\//i.test(String(m.data || ''));
+        if (regenImgBtn) regenImgBtn.style.display = (isImg && !isLinkImg && imageApiReady()) ? '' : 'none';
         // 语音消息：暂停/继续 + 从头播放
         var isVoice = (m.kind === 'voice') && !m.recalled;
         var vPause = document.getElementById('msgMenuVoicePause');
@@ -8888,7 +9078,17 @@
       var sid = cell.getAttribute('data-sticker');
       for (var i = 0; i < stickerState.list.length; i++) {
         if (stickerState.list[i].id === sid) {
-          pushMyMessage({ me: true, kind: 'sticker', text: stickerState.list[i].name, data: stickerState.list[i].data });
+          var _sk = stickerState.list[i];
+          if (!_sk.data && _sk.url) {
+            // 链接表情：复制链接 + 发一条引用外链的图片消息
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(_sk.url)['catch'](function () {});
+            }
+            pushMyMessage({ me: true, kind: 'image', text: _sk.name || '链接图片', data: _sk.url });
+            toast('已复制链接并发出');
+          } else {
+            pushMyMessage({ me: true, kind: 'sticker', text: _sk.name, data: _sk.data });
+          }
           var _c = charById(state.currentChar);
           if (_c && _c.autoReply) scheduleAutoReply(_c);
           plusPanelClose();
